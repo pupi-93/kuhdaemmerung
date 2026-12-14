@@ -3,7 +3,7 @@
    (200 ms Puffer), damit es trotz Handynetz-Jitter flüssig läuft. */
 import {W,H,SEASON,AGES,SEAS,ICON,AGECOST,BUILD,UNIT,TECH,UK,BK,TK,CROPS,OK,RES,
  inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush} from './sim.js';
-import {TW,TH,iso,toWorld,render,groundDirty,buildingAt} from './render.js';
+import {VIEW,bounds,iso,toWorld,render,groundDirty,buildingAt} from './render.js';
 
 const DELAY=.2;
 const $=i=>document.getElementById(i);
@@ -90,7 +90,7 @@ function view(dt){
  const f=b&&b.ts>a.ts?Math.min(1,Math.max(0,(rt-a.ts)/(b.ts-a.ts))):1,base=b||a,units=[];
  for(const u of base.units.values()){
   const o=b&&a.units.get(u.id);
-  if(o){const d=(u.x-o.x)-(u.y-o.y);if(Math.abs(d)>.01)face.set(u.id,d<0?-1:1)}
+  if(o){const d=iso(u.x,u.y)[0]-iso(o.x,o.y)[0];if(Math.abs(d)>.01)face.set(u.id,d<0?-1:1)}
   units.push(o?{...u,x:o.x+(u.x-o.x)*f,y:o.y+(u.y-o.y)*f}:u);
  }
  return{units,blds:[...S.blds.values()],shots:base.shots};
@@ -117,7 +117,7 @@ function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;vw=r.
 addEventListener('resize',resize);
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 function draw(){
- cam.x=Math.max(-H*TW/2,Math.min(W*TW/2,cam.x));cam.y=Math.max(0,Math.min((W+H)*TH/2,cam.y));
+ const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
  render(ctx,{vw,vh,cam,TT,TB,relics,R,S,me,time:rt,sel,mode,face,season:ssn(),dpr:devicePixelRatio||1});
 }
 
@@ -205,12 +205,18 @@ function tap(px,py){
  if(b&&b.p===me)sel=[b.id];
  else{sel=[];if(b&&b.enemy)say('Das Frostnest. Wähle deine Armee und tippe darauf.');else if(b)say(`🤝 ${BUILD[b.k].n} von ${lobby.seats[b.p]?lobby.seats[b.p].name:'Mitspieler'}`)}
 }
-const ptr=new Map();let moved=0,pinch=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1)moved=0;else moved=99;pinch=0});
+const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1)moved=0;else moved=99;pinch=0;ang=null;mid=null});
 cv.addEventListener('pointermove',e=>{
  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
- if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){cam.x-=dx/cam.z;cam.y-=dy/cam.z}}
- else{const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.z=Math.max(.4,Math.min(2,cam.z*d/pinch));pinch=d}
+ if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){cam.x-=dx/cam.z;cam.y-=dy/cam.z}return}
+ /* zwei Finger: Abstand = Zoom, Drehwinkel = Drehung, gemeinsame Höhenbewegung = Neigung (wie Google Maps) */
+ const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+ if(pinch)cam.z=clamp(cam.z*d/pinch,.4,2);
+ if(ang!==null){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;VIEW.a+=da}
+ if(mid)VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3);
+ pinch=d;ang=an;mid=m;
 });
 cv.addEventListener('pointerup',e=>{if(ptr.size===1&&moved<=8){tap((e.offsetX-vw/2)/cam.z+cam.x,(e.offsetY-vh/2)/cam.z+cam.y);lastUI='';ui()}ptr.delete(e.pointerId)});
 cv.addEventListener('wheel',e=>{e.preventDefault();cam.z=Math.max(.4,Math.min(2,cam.z*(e.deltaY<0?1.1:.9)))},{passive:false});
@@ -291,6 +297,7 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 resize();
+$('compass').onclick=()=>{VIEW.a=0;VIEW.k=1};
 const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&name){connect(r0)}else showStart();
 requestAnimationFrame(loop);

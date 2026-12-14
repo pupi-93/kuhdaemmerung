@@ -5,8 +5,15 @@ import {W,H,SEASON,GRASS,FOREST,STONE,GOLD,WATER,CANAL,TRAP,BUILD,id,inb,watered
 
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff'];
-export const iso=(x,y,z=0)=>[(x-y)*TW/2,(x+y)*TH/2-z];
-export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2);return[(a+b)/2,(b-a)/2]};
+/* Blickfeld: a = Drehung um die Kartenmitte (Rad), k = Neigung (1 = Standard, kleiner = flacher, größer = senkrechter) */
+export const VIEW={a:0,k:1};
+const CX=W/2,CY=H/2;
+export const iso=(x,y,z=0)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a),rx=dx*c-dy*s,ry=dx*s+dy*c;return[(rx-ry)*TW/2,(rx+ry)*TH/2*VIEW.k-z*VIEW.k]};
+export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,ry=(b-a)/2,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return[CX+rx*c+ry*s,CY-rx*s+ry*c]};
+/* Tiefe für die Malreihenfolge: größer = näher am Betrachter */
+export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
+/* Bildschirmrechteck der Karte [minX,maxX,minY,maxY] für die Kamera-Begrenzung */
+export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
 export const BH={center:62,house:32,farm:6,lumber:30,mine:28,store:30,barracks:36,mill:40,pasture:14,smithy:44,wall:22,tower:66,market:24,stable:40,academy:60,workshop:34,temple:48,nest:70};
 
@@ -67,8 +74,8 @@ function flag(x,y,z,h,col,t){
 function shadowB(x0,y0,x1,y1){g.globalAlpha=.18;poly([P(x0+.08,y0+.12),P(x1+.18,y0+.12),P(x1+.18,y1+.22),P(x0+.08,y1+.22)],'#000');g.globalAlpha=1}
 
 /* ---------- Boden ---------- */
-const CS=1.5,OX=H*TW/2,OY=TH;
-let gc=null,gctx=null,gDirty=true,gSeason=-1,gTime=0;
+const CS=1.5;let GX=0,GY=0,GW=0,GH=0;
+let gc=null,gctx=null,gDirty=true,gSeason=-1,gTime=0,gKey='';
 export const groundDirty=()=>{gDirty=true};
 const GRASSC=['#7ccb55','#8acb4a','#b9b04a','#e8eef0'];
 function groundTop(x,y,t,s,TT){
@@ -125,10 +132,13 @@ function tile(x,y,TT,s){
  }
 }
 function renderGround(TT,s){
- if(!gc){gc=document.createElement('canvas');gc.width=Math.ceil((W+H)*TW/2*CS);gc.height=Math.ceil(((W+H)*TH/2+OY+LH+4)*CS);gctx=gc.getContext('2d')}
- g=gctx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,gc.width,gc.height);
- g.setTransform(CS,0,0,CS,OX*CS,OY*CS);g.lineCap='round';
- for(let y=0;y<H;y++)for(let x=0;x<W;x++)tile(x,y,TT,s);
+ if(!gc){gc=document.createElement('canvas');gctx=gc.getContext('2d')}
+ const [x0,x1,y0,y1]=bounds();GX=x0-4;GY=y0-4;GW=x1-x0+8;GH=y1-y0+8+LH+WD;
+ gc.width=Math.ceil(GW*CS);gc.height=Math.ceil(GH*CS);
+ g=gctx;g.setTransform(CS,0,0,CS,-GX*CS,-GY*CS);g.lineCap='round';
+ const order=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)order.push([D(x+.5,y+.5),x,y]);
+ order.sort((a,b)=>a[0]-b[0]);
+ for(const [,x,y] of order)tile(x,y,TT,s);
  gDirty=false;gSeason=s;
 }
 
@@ -166,12 +176,12 @@ function natureAt(x,y,t,s,list,time){
   for(let i=0;i<2;i++){
    const ox=.28+.44*i+(hs(x,y,i+3)-.5)*.2,oy=.3+.4*((i+(hs(x,y,7)>.5?1:0))%2)+(hs(x,y,i+5)-.5)*.2,sz=.8+.35*hs(x,y,i+11);
    const con=y<10||hs(x,y,i+13)<.55,[fx,fy]=P(x+ox,y+oy);
-   list.push([x+ox+y+oy,()=>con?conifer(fx,fy,sz,TREE[s][1],snowy):leafy(fx,fy,sz,TREE[s][0],s)]);
+   list.push([D(x+ox,y+oy),()=>con?conifer(fx,fy,sz,TREE[s][1],snowy):leafy(fx,fy,sz,TREE[s][0],s)]);
   }
  }else if(t===STONE||t===GOLD){
   for(let i=0;i<2;i++){
    const ox=.3+.4*i,oy=.35+.3*((i+1)%2),sz=.7+.4*hs(x,y,i+2),[fx,fy]=P(x+ox,y+oy);
-   list.push([x+ox+y+oy,()=>{rock(fx,fy,sz,t===GOLD?'#8f8778':'#9da1a3');if(t===GOLD){crystal(fx-3,fy-6*sz,sz,'#ffd23a');crystal(fx+4,fy-3*sz,sz*.8,'#ffe680')}if(snowy)ell(fx-2,fy-11*sz,5*sz,2*sz,'#f4f8fb')}]);
+   list.push([D(x+ox,y+oy),()=>{rock(fx,fy,sz,t===GOLD?'#8f8778':'#9da1a3');if(t===GOLD){crystal(fx-3,fy-6*sz,sz,'#ffd23a');crystal(fx+4,fy-3*sz,sz*.8,'#ffe680')}if(snowy)ell(fx-2,fy-11*sz,5*sz,2*sz,'#f4f8fb')}]);
   }
  }
 }
@@ -393,9 +403,10 @@ export function render(ctx,st){
  ctx.setTransform(dpr,0,0,dpr,0,0);
  const bg=ctx.createLinearGradient(0,0,0,vh);bg.addColorStop(0,'#1b4a6e');bg.addColorStop(1,'#123552');ctx.fillStyle=bg;ctx.fillRect(0,0,vw,vh);
  if(!R)return;
- if((gDirty&&time-gTime>.3)||gSeason!==season||!gc){renderGround(TT,season);gTime=time;g=ctx}
+ const vk=VIEW.a.toFixed(4)+'|'+VIEW.k.toFixed(3);
+ if((gDirty&&time-gTime>.3)||gSeason!==season||!gc||vk!==gKey){renderGround(TT,season);gTime=time;gKey=vk;g=ctx}
  ctx.translate(vw/2,vh/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
- ctx.drawImage(gc,-OX,-OY,gc.width/CS,gc.height/CS);
+ ctx.drawImage(gc,GX,GY,GW,GH);
  ctx.lineCap='round';
  /* sichtbarer Ausschnitt in Weltkoordinaten */
  const hw=vw/2/cam.z+80,hh=vh/2/cam.z+120,cs=[[cam.x-hw,cam.y-hh],[cam.x+hw,cam.y-hh],[cam.x-hw,cam.y+hh],[cam.x+hw,cam.y+hh]].map(([a,b])=>toWorld(a,b));
@@ -407,7 +418,7 @@ export function render(ctx,st){
   const c=id(x,y),t=TT[c],[sx,sy]=P(x+.5,y+.5);if(!vis(sx,sy))continue;
   if(t===WATER||t===CANAL){const ph=(time*.5+hs(x,y,3))%1,p=P(x+.25+.5*hs(x,y,4),y+.3+.4*ph,-WD);g.globalAlpha=Math.sin(ph*Math.PI)*.6;line([p[0]-5,p[1]],[p[0]+5,p[1]],'#e6f6ff',1.5);g.globalAlpha=1}
   natureAt(x,y,t,season,list,time);
-  if(relics.has(c)&&!TB[c]){const a=Math.sin(time*4+x)*.3+.7;list.push([x+y+1,()=>{g.globalAlpha=.35*a;ell(sx,sy,12,6,'#fff3a0');g.globalAlpha=1;g.fillStyle='#ffe680';g.font=`${16*a+4}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',sx,sy-10-a*4)}])}
+  if(relics.has(c)&&!TB[c]){const a=Math.sin(time*4+x)*.3+.7;list.push([D(x+.5,y+.5),()=>{g.globalAlpha=.35*a;ell(sx,sy,12,6,'#fff3a0');g.globalAlpha=1;g.fillStyle='#ffe680';g.font=`${16*a+4}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText('✦',sx,sy-10-a*4)}])}
  }
  const selSet=new Set(sel);
  const pcolOf=p=>S.n>1&&p>=0?PCOL[p]:p>=0?PCOL[0]:null;
@@ -415,13 +426,13 @@ export function render(ctx,st){
   const [sx,sy]=P(b.x+b.s/2,b.y+b.s/2);if(!vis(sx,sy))continue;
   if(b.k==='farm'){drawFarm(b,TT,time);if(selSet.has(b.id)){g.strokeStyle='#ffe066';g.lineWidth=2;g.beginPath();for(const [a,c] of [[0,0],[1,0],[1,1],[0,1]]){const q=P(b.x+a,b.y+c);g.lineTo(q[0],q[1])}g.closePath();g.stroke()}continue}
   if(selSet.has(b.id)){g.strokeStyle='#ffe066';g.lineWidth=2.5;g.beginPath();for(const [a,c] of [[0,0],[b.s,0],[b.s,b.s],[0,b.s]]){const q=P(b.x+a,b.y+c);g.lineTo(q[0],q[1])}g.closePath();g.stroke()}
-  list.push([b.x+b.y+b.s,()=>drawBuilding(b,{age:b.p>=0&&S.pl[b.p]?S.pl[b.p].age:0,time,pcol:pcolOf(b.p)||'#6ff0ff'})]);
+  list.push([D(b.x+b.s/2,b.y+b.s/2),()=>drawBuilding(b,{age:b.p>=0&&S.pl[b.p]?S.pl[b.p].age:0,time,pcol:pcolOf(b.p)||'#6ff0ff'})]);
  }
  const dg=sel.length&&R.units.find(u=>u.id===sel[0]);
  if(dg&&dg.dig)for(const [x,y] of dg.dig){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([4,3]);g.beginPath();for(const [a,c] of [[.1,.1],[.9,.1],[.9,.9],[.1,.9]]){const q=P(x+a,y+c);g.lineTo(q[0],q[1])}g.closePath();g.stroke();g.setLineDash([])}
  for(const u of R.units){
   const [sx,sy]=P(u.x,u.y);if(!vis(sx,sy))continue;
-  list.push([u.x+u.y,()=>drawUnit(u,{time,pcol:u.z?null:pcolOf(u.p),sel:selSet.has(u.id),flip:face.get(u.id)<0,age:u.p>=0&&S.pl[u.p]?S.pl[u.p].age:0})]);
+  list.push([D(u.x,u.y),()=>drawUnit(u,{time,pcol:u.z?null:pcolOf(u.p),sel:selSet.has(u.id),flip:face.get(u.id)<0,age:u.p>=0&&S.pl[u.p]?S.pl[u.p].age:0})]);
  }
  list.sort((a,b)=>a[0]-b[0]);
  for(const [,f] of list)f();
@@ -441,10 +452,11 @@ export function render(ctx,st){
 }
 /* Gebäude unter einem Bildpunkt (inkl. Dach) für Antippen */
 export function buildingAt(blds,px,py){
- let best=null,bd=-1;
+ let best=null,bd=-1e9;
  for(const b of blds){
-  const l=P(b.x,b.y+b.s)[0],r=P(b.x+b.s,b.y)[0],bot=P(b.x+b.s,b.y+b.s)[1],top=P(b.x,b.y)[1]-BH[b.k];
-  if(px>=l+6&&px<=r-6&&py>=top&&py<=bot-4&&b.x+b.y>bd){bd=b.x+b.y;best=b}
+  const pts=[[b.x,b.y],[b.x+b.s,b.y],[b.x,b.y+b.s],[b.x+b.s,b.y+b.s]].map(([x,y])=>iso(x,y));
+  const l=Math.min(...pts.map(q=>q[0])),r=Math.max(...pts.map(q=>q[0])),top=Math.min(...pts.map(q=>q[1]))-BH[b.k],bot=Math.max(...pts.map(q=>q[1])),dd=D(b.x+b.s/2,b.y+b.s/2);
+  if(px>=l+6&&px<=r-6&&py>=top&&py<=bot-4&&dd>bd){bd=dd;best=b}
  }
  return best;
 }
