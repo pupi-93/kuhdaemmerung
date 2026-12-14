@@ -1,7 +1,7 @@
 /* Kuhdämmerung – Spielsimulation.
    Läuft autoritativ im Durable Object (Online) oder im Browser (Solo).
    Der Zustand ist reines JSON: Einheiten/Gebäude referenzieren sich über IDs. */
-export const W=40,H=44,SEASON=45,DT=0.05;
+export const W=80,H=120,SEASON=45,DT=0.05,SNOW=10,VERSION=4;
 export const GRASS=0,FOREST=1,STONE=2,GOLD=3,WATER=4,CANAL=5,TRAP=6;
 export const AGES=['Steinzeit','Bronzezeit','Eisenzeit','Mittelalter','Pulverzeit'];
 export const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
@@ -26,10 +26,12 @@ export const BUILD={
  academy:{n:'Universität',i:'🎓',hp:220,s:2,age:2,cost:{wood:150,stone:80},req:'smithy',d:'Forschung'},
  workshop:{n:'Werkstatt',i:'🛠️',hp:200,s:2,age:3,cost:{wood:160,gold:40},req:'academy',d:'Belagerung'},
  temple:{n:'Tempel',i:'⛩️',hp:240,s:2,age:3,cost:{stone:150,gold:60},req:'market',d:'heilt Truppen'},
- nest:{n:'Frostnest',i:'❄️',hp:1800,s:3,age:9,cost:{},enemy:true}
+ nest:{n:'Frostnest',i:'❄️',hp:1800,s:3,age:9,cost:{},enemy:true},
+ lair:{n:'Frosthöhle',i:'❄️',hp:900,s:2,age:9,cost:{},enemy:true}
 };
 export const UNIT={
  vil:{n:'Dorfbewohner',hp:40,dmg:3,range:1.1,spd:2.2,cost:{food:40},age:0,at:'center',t:8},
+ dog:{n:'Hütehund',hp:30,dmg:2,range:1.1,spd:4.2,cost:{food:50},age:0,at:'center',t:6,d:'Späher, sieht weit'},
  club:{n:'Keulenkämpfer',hp:80,dmg:11,range:1.1,spd:2,cost:{food:45,wood:15},age:0,at:'barracks',t:8},
  spear:{n:'Speerträger',hp:70,dmg:8,range:1.2,spd:2.1,cost:{food:35,wood:25},age:1,at:'barracks',t:7,bonus:3,d:'×3 gegen Kühe'},
  bow:{n:'Bogenschütze',hp:55,dmg:9,range:4.5,spd:2,cost:{food:40,wood:45},age:1,at:'barracks',t:9},
@@ -64,6 +66,9 @@ export const TECH={
  faith:{n:'Glaube',at:'temple',age:3,cost:{gold:150},t:30,d:'Tempelheilung doppelt'}
 };
 export const MIL=['club','spear','bow','rider','knight','siege'];
+/* Sichtweite in Feldern (Nebel) */
+export const SIGHT={vil:4,dog:8,club:5,spear:5,bow:6,rider:6,knight:6,siege:5};
+export const BSIGHT={center:8,tower:9};
 export const UK=Object.keys(UNIT),BK=Object.keys(BUILD),TK=Object.keys(TECH),CROPS=['auto','wheat','turnip'],OK=['','gather','farm','dig','move','attack'];
 /* Bedingungen, die Client (Buttons/Baum) und Server (Prüfung) teilen */
 export const hasB=(blds,p,k)=>{for(const b of blds)if(b.p===p&&b.k===k)return true;return false};
@@ -74,6 +79,14 @@ export const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 export const id=(x,y)=>y*W+x;
 export const season=g=>Math.floor(g.time/SEASON)%4;
 export function watered(tt,b){for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const x=b.x+i,y=b.y+j;if(inb(x,y)&&tt[id(x,y)]===CANAL)return true}return false}
+/* Sichtfeld aller eigenen Einheiten und Gebäude (Team-Sicht): Array mit 0/1 je Feld */
+export function computeVis(units,blds,ages){
+ const v=new Uint8Array(W*H);
+ const see=(cx,cy,r)=>{for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(H-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(W-1,Math.ceil(cx+r));x++)if((x+.5-cx)**2+(y+.5-cy)**2<=r*r)v[y*W+x]=1};
+ for(const u of units)if(!u.z&&u.hp>0&&u.p>=0)see(u.x,u.y,(SIGHT[u.k]||5)+(ages[u.p]>=3?1:0));
+ for(const b of blds)if(b.p>=0)see(b.x+b.s/2,b.y+b.s/2,BSIGHT[b.k]||4);
+ return v;
+}
 export const can=(res,c)=>Object.entries(c).every(([k,v])=>res[k]>=v);
 
 /* Ein Isolate kann mehrere Räume bedienen: jeder Einstiegspunkt setzt G synchron neu. */
@@ -105,28 +118,43 @@ const taken=t=>isUnit(t)&&!t.z&&MIL.includes(t.k)?(has(t.p,'mail')?.8:1)*(has(t.
 function scaleHp(e,f){e.max*=f;e.hp*=f}
 
 export function newGame(n){
- G={n,time:0,wave:0,next:210,over:0,paused:0,nid:1,pl:[],units:[],blds:[],tt:[],ta:[],tb:[],relics:[],shots:[],ev:[],tch:[],dirty:1};
+ G={v:VERSION,n,time:0,wave:0,next:210,over:0,paused:0,nid:1,pl:[],units:[],blds:[],tt:[],ta:[],tb:[],relics:[],loot:{},seen:new Array(W*H).fill(0),snDirty:1,shots:[],ev:[],tch:[],dirty:1};
  IDX=new Map();
  for(let i=0;i<n;i++)G.pl.push({res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,queue:[],eat:0,price:{food:1,wood:1,stone:1.4},out:0,tech:[]});
+ /* Fluss in der Mitte (Furten frei), Dörfer unten links und rechts, Frostnest oben */
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const rx=19+Math.round(Math.sin(y/5)*1.6);
-  G.tt.push((x===rx||x===rx+1)&&y>7&&![20,21,38,39].includes(y)?WATER:GRASS);G.ta.push(0);G.tb.push(0);
+  const river=(x===39||x===40)&&y>=SNOW&&![44,45,80,81].includes(y);
+  G.tt.push(river?WATER:GRASS);G.ta.push(0);G.tb.push(0);
  }
  const blob=(cx,cy,r,t,a)=>{for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){const c=id(x,y);if(inb(x,y)&&Math.hypot(x-cx,y-cy)<=r+rnd(-.5,.3)&&G.tt[c]===GRASS){G.tt[c]=t;G.ta[c]=a}}};
  const both=(x,y,r,t,a)=>{blob(x,y,r,t,a);blob(W-1-x,y,r,t,a)};
- for(const [x,y,r] of [[2,41,2],[13,40,2],[3,25,2],[12,26,2],[8,16,2]])both(x,y,r,FOREST,60);
- for(const [x,y,a] of [[14,31,250],[1,31,250],[11,10,300]])both(x,y,1,STONE,a);
- for(const [x,y,a] of [[2,13,300],[15,22,120]])both(x,y,1,GOLD,a);
- for(const [x,y] of [[11,32],[4,28],[14,17],[6,12],[13,7]])for(const c of [id(x,y),id(W-1-x,y)]){G.tt[c]=GRASS;G.relics.push(c)}
- addB('nest',18,1,-1);
+ /* Dorfnähe: spiegelbildlich für beide Spieler */
+ for(const [x,y,r] of [[14,104,2],[16,116,2]])both(x,y,r,FOREST,60);
+ both(12,100,1,STONE,250);both(22,108,1,GOLD,300);
+ /* Wildnis */
+ for(const [x,y,r] of [[22,92,3],[30,70,3],[10,70,2],[22,56,3],[26,40,2],[8,40,2],[30,24,3],[12,14,2],[20,6,2],[30,106,2],[30,86,2]])both(x,y,r,FOREST,60);
+ for(const [x,y] of [[16,80],[28,50],[34,30],[8,94],[24,20]])both(x,y,1,STONE,300);
+ for(const [x,y] of [[4,64],[20,46],[16,30],[32,8],[34,60]])both(x,y,1,GOLD,300);
+ addB('center',8,108,0);addB('center',W-10,108,1);
+ addB('nest',38,2,-1);
  for(let p=0;p<n;p++){
   const X=(x,s=1)=>p?W-s-x:x;
-  const c=addB('center',X(7,2),35,p),f1=addB('farm',X(4),36,p),f2=addB('farm',X(4),37,p);
-  const v=[[6,37],[9,37],[10,36]].map(([x,y])=>addU('vil',X(x)+.5,y+.5,p));
-  order(v[0],{k:'farm',b:f1.id});order(v[1],{k:'farm',b:f2.id});order(v[2],{k:'gather',x:X(12),y:40});
-  void c;
+  const f1=addB('farm',X(4),108,p),f2=addB('farm',X(4),109,p);
+  const v=[[6,110],[9,110],[10,109]].map(([x,y])=>addU('vil',X(x)+.5,y+.5,p));
+  order(v[0],{k:'farm',b:f1.id});order(v[1],{k:'farm',b:f2.id});order(v[2],{k:'gather',x:X(14),y:105});
  }
+ /* Frosthöhlen links und rechts in der Wildnis */
+ addB('lair',7,46,-1);addB('lair',W-9,46,-1);
+ for(const [x,y] of [[30,100],[22,70],[12,50],[30,30],[10,12],[25,8]])for(const c of [id(x,y),id(W-1-x,y)]){G.tt[c]=GRASS;G.relics.push(c)}
+ for(const [x,y,r] of [[10,94,{wood:100}],[24,58,{food:120}],[30,76,{stone:80}],[18,40,{gold:60}],[26,30,{food:100,wood:60}],[34,12,{gold:80}],[4,6,{gold:100,stone:60}],[12,28,{wood:120,stone:40}],[22,8,{food:150}],[14,64,{gold:90}]])
+  for(const c of [id(x,y),id(W-1-x,y)]){G.tt[c]=GRASS;G.loot[c]=r}
+ updVis();
  return G;
+}
+/* Sichtfeld neu berechnen; neu erkundete Felder werden gespeichert */
+function updVis(){
+ G._vis=computeVis(G.units,G.blds,G.pl.map(p=>p.age));
+ for(let c=0;c<W*H;c++)if(G._vis[c]&&!G.seen[c]){G.seen[c]=1;G.snDirty=1}
 }
 function addB(k,x,y,p){
  const d=BUILD[k],hp=d.hp*bMul(k,p),b={id:G.nid++,p,k,x,y,s:d.s,hp,max:hp,cd:0,rs:null,crop:'auto',last:'',plant:'wheat',g:0,fert:1,milk:0};
@@ -210,7 +238,7 @@ function hit(a,t,dmg,range){
  t.hp-=dmg*taken(t);
 }
 function nearest(u,list,max){let r=null,bd=max;for(const e of list){const d=dist(u,e);if(d<bd){bd=d;r=e}}return r}
-function findRes(x,y,t){let r=null,bd=12;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(G.tt[id(i,j)]===t){const d=Math.hypot(i-x,j-y);if(d<bd){bd=d;r=[i,j]}}return r}
+function findRes(x,y,t){let r=null,bd=12;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(G.tt[id(i,j)]===t&&G.seen[id(i,j)]){const d=Math.hypot(i-x,j-y);if(d<bd){bd=d;r=[i,j]}}return r}
 function deliver(u,dt){
  const drop=u.ct==='wood'?'lumber':u.ct==='food'?'mill':'mine';
  const s=nearest(u,G.blds.filter(b=>b.p===u.p&&(b.k==='center'||b.k==='store'||b.k===drop)),1e9);if(!s)return true;
@@ -268,14 +296,14 @@ function villager(u,dt){
  if(o.k==='move'){if(goTo(u,o.x,o.y,1,false,dt)||(u.path&&!u.path.length))u.o=null}
 }
 function friendly(u,dt,foes){
- const d=UNIT[u.k];
- if(u.k==='vil'&&u.o&&u.o.k!=='attack'){villager(u,dt);return}
+ const d=UNIT[u.k],civ=u.k==='vil'||u.k==='dog';
+ if(civ&&u.o&&u.o.k!=='attack'){villager(u,dt);return}
  if(u.o&&u.o.k==='attack'&&!alive(E(u.o.e)))u.o=null;
  if(u.o&&u.o.k==='move'){if(goTo(u,u.o.x,u.o.y,1,false,dt)||(u.path&&!u.path.length))u.o=null;return}
- const r=range(u),e=u.o?E(u.o.e):nearest(u,foes,u.k==='vil'?1.3:Math.max(5,r));
+ const r=range(u),e=u.o?E(u.o.e):nearest(u,foes,civ?1.3:Math.max(5,r));
  if(!e)return;
  if(dist(u,e)<=r){u.path=null;if(u.cd<=0){u.cd=u.k==='siege'?2.5:1;hit(u,e,dmgOf(u,e),r)}}
- else if(u.k!=='vil'||u.o){
+ else if(!civ||u.o){
   if(!u.path||!u.path.length||(u.wait-=dt)<0){u.wait=1;u.path=path(u,e.x|0,e.y|0,e.s||1,true)}
   walk(u,dt);
  }
@@ -312,7 +340,8 @@ function spawn(){
  for(let i=0;i<cnt(1+Math.floor(w*.7)+(winter&&w>2?2:0),12);i++)list.push('zombie');
  for(let i=0;i<cnt(w-3,4);i++)list.push('cow');
  for(let i=0;i<cnt(w-7,3);i++)list.push('rcow');
- list.forEach(k=>addU(k,(rnd(16,24)|0)+.5,(rnd(4.1,6)|0)+.5,-1));
+ const nest=G.blds.find(b=>b.k==='nest');
+ list.forEach(k=>addU(k,nest.x+rnd(0,3),nest.y+3.5+rnd(0,1.5),-1));
  say(`⚠️ Welle ${w} aus dem Norden: ${list.length} Untote${winter?' (Winterverstärkung)':''}`);
 }
 function freeNear(b){for(let r=1;r<5;r++)for(let j=b.y+b.s+r-1;j>=b.y-r;j--)for(let i=b.x-r;i<b.x+b.s+r;i++)if(!solid(i,j))return[i,j];return null}
@@ -322,9 +351,9 @@ const pop=p=>G.units.filter(u=>u.p===p).length+G.pl[p].queue.length;
 /* ---------- ein Simulationsschritt (DT Sekunden) ---------- */
 export function tick(state){
  use(state);if(G.over||G.paused)return;
- const dt=DT;G.time+=dt;
+ const dt=DT;G.time+=dt;if(G.time%.2<dt)updVis();
  if(G.dirty||!G._flow)field();
- if((G.next-=dt)<=0){spawn();G.next=Math.max(110,150-G.wave*4)}
+ if((G.next-=dt)<=0){if(G.blds.some(b=>b.k==='nest'))spawn();G.next=Math.max(110,150-G.wave*4)}
  const foes=G.units.filter(u=>u.z&&u.hp>0),own=G.units.filter(u=>!u.z&&u.hp>0),targets=G.blds.filter(b=>b.p>=0&&b.k!=='wall');
  for(const u of G.units){if(u.hp<=0)continue;u.cd-=dt;u.z?zombie(u,dt,own,targets):friendly(u,dt,foes)}
  for(const b of G.blds){
@@ -333,9 +362,9 @@ export function tick(state){
   if(b.k==='temple'){const h=dt*(has(b.p,'faith')?4:2);for(const u of own)if(u.hp<u.max&&Math.hypot(u.x-b.x-1,u.y-b.y-1)<=4)u.hp=Math.min(u.max,u.hp+h)}
   if(b.rs&&(b.rs.t-=dt)<=0){const k=b.rs.k;b.rs=null;research(b.p,k)}
   if(b.k==='pasture'&&(b.milk+=dt)>=4){b.milk=0;G.pl[b.p].res.food+=ssn()===3?3:6}
-  if((b.k==='tower'||b.k==='nest'||b.k==='center')&&b.cd<=0){
+  if((b.k==='tower'||b.p<0||b.k==='center')&&b.cd<=0){
    const o={x:b.x+b.s/2,y:b.y+b.s/2},e=nearest(o,b.p<0?own:foes,(b.k==='center'?4:5.5)+(b.k==='tower'&&has(b.p,'fletch')?1:0));
-   if(e){const a=b.p<0?0:G.pl[b.p].age;b.cd=b.k==='center'?1.6:1.2;hit(o,e,b.p<0?9:(b.k==='center'?16+a*3:8+a*3)*(has(b.p,'ballistics')?1.3:1),5)}
+   if(e){const a=b.p<0?0:G.pl[b.p].age;b.cd=b.k==='center'?1.6:1.2;hit(o,e,b.p<0?(b.k==='lair'?6:9):(b.k==='center'?16+a*3:8+a*3)*(has(b.p,'ballistics')?1.3:1),5)}
   }
  }
  G.pl.forEach((pl,p)=>{
@@ -348,7 +377,7 @@ export function tick(state){
   }
   if((pl.eat+=dt)>=10){
    pl.eat=0;const mine=own.filter(u=>u.p===p);
-   pl.res.food=Math.max(0,pl.res.food-mine.reduce((n,u)=>n+(u.k==='vil'?1:2),0));
+   pl.res.food=Math.max(0,pl.res.food-mine.reduce((n,u)=>n+(u.k==='vil'||u.k==='dog'?1:2),0));
    if(pl.res.food<=0&&mine.length){say('🍽️ Hunger! Dein Volk wird schwach.',p);mine.forEach(u=>u.hp-=6)}
   }
  });
@@ -356,8 +385,9 @@ export function tick(state){
   if(b.k==='pasture'){for(let i=0;i<3;i++)addU('cow',b.x+.5+i%2,b.y+.5+(i>>1),-1);say('🐄💀 Kühe sind jetzt Zombiekühe!')}
   delB(b);
   if(b.k==='center'){G.pl[b.p].out=1;say(`💀 Dorfzentrum von Spieler ${b.p+1} gefallen!`);if(G.pl.every(p=>p.out))G.over=2}
-  if(b.k==='nest')G.over=1;
+  if(b.p<0){if(G.blds.some(o=>o.p<0))say(`❄️ ${BUILD[b.k].n} zerstört! Noch ${G.blds.filter(o=>o.p<0).length} Frostbau${G.blds.filter(o=>o.p<0).length>1?'ten':''}.`);else G.over=1}
  }
+ for(const u of own){const c=id(u.x|0,u.y|0),l=G.loot[c];if(l){delete G.loot[c];const r=G.pl[u.p].res;let t='';for(const k in l){r[k]+=l[k];t+=l[k]+ICON[k]+' '}say(`🎁 Vergessene Vorräte: ${t.trim()}`,u.p)}}
  G.units=G.units.filter(u=>u.hp>0);
  G.shots=G.shots.filter(s=>(s.l-=dt)>0);
 }
@@ -381,20 +411,20 @@ export function command(state,p,m){
   const zu=nearest({x:+m.x,y:+m.y},G.units.filter(u=>u.z&&u.hp>0),.8),b=bAt(c),e=zu||(b&&b.p<0?b:null);
   for(const u of mine){
    if(e)order(u,{k:'attack',e:e.id});
-   else if(u.k==='vil'&&RES[G.tt[c]])order(u,{k:'gather',x,y});
+   else if(u.k==='vil'&&RES[G.tt[c]]&&G.seen[c])order(u,{k:'gather',x,y});
    else if(u.k==='vil'&&b&&b.k==='farm'&&b.p===p)order(u,{k:'farm',b:b.id});
    else order(u,{k:'move',x,y});
   }
  }
  if(m.c==='dig'&&c>=0){
-  if(G.tt[c]!==GRASS||G.tb[c]){say('Hier kann man nicht graben.',p);return}
+  if(G.tt[c]!==GRASS||G.tb[c]||!G.seen[c]){say(G.seen[c]?'Hier kann man nicht graben.':'Erst erkunden.',p);return}
   for(const u of mine)if(u.k==='vil'){if(!u.o||u.o.k!=='dig')order(u,{k:'dig',list:[]});if(!u.o.list.some(q=>q[0]===x&&q[1]===y))u.o.list.push([x,y])}
  }
  if(m.c==='build'&&c>=0){
   const k=m.k,d=BUILD[k];if(!d||d.age>pl.age||pl.out)return;
   const lock=buildLock(pl,G.blds,p,k);if(lock){say(`${d.n}: ${lock}.`,p);return}
   for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const X=x+i,Y=y+j,cc=inb(X,Y)&&id(X,Y);
-   if(cc===false||G.tt[cc]!==GRASS||G.tb[cc]||Y<9||(k!=='farm'&&G.units.some(u=>(u.x|0)===X&&(u.y|0)===Y))){say('Kein Platz hier.',p);return}}
+   if(cc===false||G.tt[cc]!==GRASS||G.tb[cc]||Y<SNOW||!G.seen[cc]||(k!=='farm'&&G.units.some(u=>(u.x|0)===X&&(u.y|0)===Y))){say('Kein Platz hier.',p);return}}
   if(!can(pl.res,d.cost)){say('Nicht genug Rohstoffe.',p);return}
   pay(pl.res,d.cost);const b=addB(k,x,y,p);
   if(k==='farm'){const u=mine.find(u=>u.k==='vil'&&(!u.o||u.o.k!=='farm'));if(u)order(u,{k:'farm',b:b.id})}
@@ -422,6 +452,9 @@ export function command(state,p,m){
 }
 
 /* ---------- Netzwerk-Schnappschuss (kompakt) ---------- */
+/* Erkundet-Maske als Base64: 1 Bit je Feld */
+export function encSeen(a){let o='';for(let i=0;i<a.length;i+=8){let b=0;for(let j=0;j<8;j++)if(a[i+j])b|=1<<j;o+=String.fromCharCode(b)}return btoa(o)}
+export function decSeen(str){const o=atob(str),a=new Uint8Array(W*H);for(let i=0;i<W*H;i++)a[i]=(o.charCodeAt(i>>3)>>(i&7))&1;return a}
 const r2=v=>Math.round(v*100)/100;
 export function snapshot(state,full){
  G=state;
@@ -431,7 +464,9 @@ export function snapshot(state,full){
   dg:G.units.filter(u=>u.o&&u.o.k==='dig').map(u=>[u.id,u.o.list]),
   b:G.blds.map(b=>[b.id,b.p,BK.indexOf(b.k),b.x,b.y,Math.ceil(b.hp),b.max,r2(b.g),b.plant==='wheat'?1:2,r2(b.fert),CROPS.indexOf(b.crop),b.rs?TK.indexOf(b.rs.k):-1,b.rs?Math.ceil(b.rs.t):0]),
   sh:G.shots.map(q=>[r2(q.x),r2(q.y),r2(q.tx),r2(q.ty)]),
-  rl:G.relics,ev:full?[]:G.ev};
+  rl:G.relics,lt:Object.keys(G.loot).map(Number),ev:full?[]:G.ev};
+ if(full||G.snDirty)s.sn=encSeen(G.seen);
+ G.snDirty=0;
  if(full){s.full=1;s.tt=G.tt;s.tb=G.tb}
  else s.tc=[...new Set(G.tch)].map(c=>[c,G.tt[c],G.tb[c]]);
  return s;

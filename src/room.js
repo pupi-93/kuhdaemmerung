@@ -1,7 +1,7 @@
 /* Ein Durable Object = ein Spielraum. Autoritative Simulation mit 20 Ticks/s,
    Schnappschüsse mit 10 Hz an beide Handys. Fehlt ein Spieler, hält das Spiel an. */
 import {DurableObject} from 'cloudflare:workers';
-import {newGame,tick,command,snapshot,flush,pack} from '../public/sim.js';
+import {newGame,tick,command,snapshot,flush,pack,VERSION} from '../public/sim.js';
 
 const TICK_MS=50,SEND_EVERY=2,SAVE_EVERY=300,MAX_SEATS=2;
 
@@ -11,7 +11,7 @@ export class Room extends DurableObject{
   this.conns=new Set();this.meta={seats:[],started:false};this.G=null;this.iv=null;this.n=0;
   ctx.blockConcurrencyWhile(async()=>{
    const m=await ctx.storage.get('meta');if(m)this.meta=m;
-   const g=await ctx.storage.get('G');if(g)this.G=g;
+   const g=await ctx.storage.get('G');if(g&&g.v===VERSION)this.G=g; /* alter Spielstand passt nicht mehr zur Karte */
   });
  }
  async fetch(req){

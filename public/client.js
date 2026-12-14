@@ -1,15 +1,17 @@
 /* Kuhdämmerung – Client: zeichnet, nimmt Eingaben an, schickt Befehle.
    Online rechnet nur der Server; der Client interpoliert zwischen Schnappschüssen
    (200 ms Puffer), damit es trotz Handynetz-Jitter flüssig läuft. */
-import {W,H,SEASON,AGES,SEAS,ICON,AGECOST,BUILD,UNIT,TECH,UK,BK,TK,CROPS,OK,RES,
- inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush} from './sim.js';
-import {VIEW,bounds,iso,toWorld,render,groundDirty,buildingAt} from './render.js';
+import {W,H,SEASON,AGES,SEAS,ICON,AGECOST,BUILD,UNIT,TECH,UK,BK,TK,CROPS,OK,RES,FOREST,STONE,GOLD,WATER,
+ inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush,computeVis,decSeen} from './sim.js';
+import {VIEW,bounds,iso,toWorld,render,groundDirty,buildingAt,fxAt,fxStep} from './render.js';
 
 const DELAY=.2;
 const $=i=>document.getElementById(i);
 const token=localStorage.kd_token||(localStorage.kd_token=crypto.getRandomValues(new Uint32Array(4)).join('-'));
 let name=localStorage.kd_name||'';
 let net=null,me=0,lobby=null,S=null,snaps=[],TT=[],TB=[],relics=new Set(),rt=0,ping=0,mode=null,sel=[],R=null,overShown=false,camSet=false;
+/* Nebel: SEEN = erkundet (vom Server), VISM = gerade sichtbar; LOOT = Vorratskisten; AN = Animationszustand je Einheit */
+let SEEN=new Uint8Array(W*H),VISM=new Uint8Array(W*H),LOOT={},AN=new Map(),BORN=new Map(),prevU=null,prevB=null;
 
 /* ---------- Netz ---------- */
 class Online{
@@ -59,13 +61,30 @@ function onMsg(m){
  if(m.t==='s')onSnap(m);
 }
 function onSnap(m){
- if(m.full){groundDirty();TT=m.tt.slice();TB=m.tb.slice();snaps=[];rt=m.ts-DELAY;sel=[];mode=null;overShown=false;hideOv()}
+ if(m.full){groundDirty();TT=m.tt.slice();TB=m.tb.slice();snaps=[];rt=m.ts-DELAY;sel=[];mode=null;overShown=false;hideOv();AN.clear();BORN.clear();prevU=null;prevB=null}
  else for(const [c,t,b] of m.tc){if(TT[c]!==t)groundDirty();TT[c]=t;TB[c]=b}
  const units=new Map(),blds=new Map();
  for(const a of m.u)units.set(a[0],{id:a[0],p:a[1],k:UK[a[2]],x:a[3],y:a[4],hp:a[5],max:a[6],ok:OK[a[7]],z:a[1]<0});
  for(const [i,l] of m.dg){const u=units.get(i);if(u)u.dig=l}
  for(const a of m.b){const k=BK[a[2]];blds.set(a[0],{id:a[0],p:a[1],k,x:a[3],y:a[4],s:BUILD[k].s,hp:a[5],max:a[6],g:a[7],plant:a[8]===1?'wheat':'turnip',fert:a[9],crop:CROPS[a[10]],rs:a[11]>=0?TK[a[11]]:null,rt:a[12],enemy:a[1]<0})}
  relics=new Set(m.rl);
+ if(m.sn)SEEN=decSeen(m.sn);
+ LOOT={};for(const c of m.lt||[])LOOT[c]=1;
+ VISM=computeVis([...units.values()],[...blds.values()],m.pl.map(p=>p.age));
+ for(let c=0;c<W*H;c++)if(VISM[c])SEEN[c]=1;
+ /* Effekte aus Veränderungen zwischen zwei Schnappschüssen */
+ if(prevU){
+  for(const [i,u] of units){const o=prevU.get(i);
+   if(!o){const a=AN.get(i)||{};a.born=rt;AN.set(i,a)}
+   else if(u.hp<o.hp-.01){const a=AN.get(i)||{};a.hitT=rt;AN.set(i,a);fxAt(u.x,u.y,8,5,{c:'#ffb0a0',s:.8,up:.6,l:.35,r:2})}
+  }
+  for(const [i,o] of prevU)if(!units.has(i))fxAt(o.x,o.y,6,10,{c:o.z?'#8fe0b0':'#e8d8b8',s:1,up:1,g:3,l:.6,r:2.5});
+  for(const [i,b] of blds){const o=prevB.get(i);
+   if(!o)BORN.set(i,rt);
+   else if(b.hp<o.hp-1)fxAt(b.x+b.s/2,b.y+b.s/2,20,3,{c:'#ffd27a',s:.7,up:.5,l:.3,r:1.8})}
+  for(const [i,o] of prevB)if(!blds.has(i))fxAt(o.x+o.s/2,o.y+o.s/2,6,14,{c:'#8a6a45',s:1.4,up:1.2,g:4,l:.8,r:2.5});
+ }
+ prevU=units;prevB=blds;
  for(const [to,t] of m.ev)if(to<0||to===me)say(names(t));
  const s={ts:m.ts,n:m.n,wave:m.wave,next:m.next,over:m.over,paused:m.paused,hold:m.hold,pl:m.pl,units,blds,shots:m.sh};
  const last=snaps[snaps.length-1];
@@ -91,11 +110,33 @@ function view(dt){
  for(const u of base.units.values()){
   const o=b&&a.units.get(u.id);
   if(o){const d=iso(u.x,u.y)[0]-iso(o.x,o.y)[0];if(Math.abs(d)>.01)face.set(u.id,d<0?-1:1)}
-  units.push(o?{...u,x:o.x+(u.x-o.x)*f,y:o.y+(u.y-o.y)*f}:u);
+  const iu=o?{...u,x:o.x+(u.x-o.x)*f,y:o.y+(u.y-o.y)*f}:u;
+  const an=AN.get(u.id)||{};
+  an.mv=!!o&&Math.hypot(u.x-o.x,u.y-o.y)>.001;
+  an.act=actOf(u,an.mv);
+  if(an.act==='chop'||an.act==='mine'||an.act==='dig'){
+   an.nt=(an.nt||0)-dt;
+   if(an.nt<=0){an.nt=.45;fxAt(u.x,u.y,6,4,{c:an.act==='chop'?'#c08a4a':an.act==='dig'?'#7a5a38':'#c8cdd0',s:.8,up:.9,g:3,l:.5,r:2})}
+  }
+  AN.set(u.id,an);units.push(iu);
  }
+ for(const k of [...AN.keys()])if(!base.units.has(k))AN.delete(k);
  return{units,blds:[...S.blds.values()],shots:base.shots};
 }
 
+/* Was tut eine Einheit gerade (nur für Animationen) */
+function actOf(u,mv){
+ if(u.z)return mv?null:'bite';
+ if(u.k==='vil'){
+  if(mv)return null;
+  if(u.ok==='gather'){let r=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=(u.x|0)+i,y=(u.y|0)+j;if(inb(x,y)){const t=TT[id(x,y)];if(t===FOREST||t===STONE||t===GOLD)r=t}}return r===FOREST?'chop':r?'mine':null}
+  if(u.ok==='dig')return'dig';
+  if(u.ok==='farm')return'farm';
+  return null;
+ }
+ if(u.ok==='attack'&&!mv)return UNIT[u.k].range>2?'shoot':'melee';
+ return null;
+}
 /* ---------- Hilfen ---------- */
 const P=()=>S.pl[me];
 const ssn=()=>Math.floor((S?S.ts:0)/SEASON)%4;
@@ -118,7 +159,7 @@ addEventListener('resize',resize);
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
- render(ctx,{vw,vh,cam,TT,TB,relics,R,S,me,time:rt,sel,mode,face,season:ssn(),dpr:devicePixelRatio||1});
+ render(ctx,{vw,vh,cam,TT,TB,relics,R,S,me,time:rt,sel,mode,face,season:ssn(),dpr:devicePixelRatio||1,SEEN,VIS:VISM,LOOT,AN,BORN});
 }
 
 /* ---------- Oberfläche ---------- */
@@ -169,7 +210,9 @@ function ui(){
   const vils=myUnits().filter(u=>u.k==='vil'),idle=vils.filter(u=>!u.ok);
   info=pl.out?'Dein Zentrum ist gefallen – hilf mit deinen übrigen Truppen!':pl.age?'Tippe Einheiten oder Gebäude an.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
   add('😴 Freie Arbeiter',idle.length+' frei',()=>pick((idle.length?idle:vils.slice(-1)).slice(0,1)));
-  add('⚔️ Armee',myUnits().filter(u=>u.k!=='vil').length+' Kämpfer',()=>{sel=myUnits().filter(u=>u.k!=='vil').map(u=>u.id)});
+  const army=myUnits().filter(u=>u.k!=='vil'&&u.k!=='dog'),dogs=myUnits().filter(u=>u.k==='dog');
+  add('⚔️ Armee',army.length+' Kämpfer',()=>{sel=army.map(u=>u.id)});
+  if(dogs.length)add('🐕 Hund',dogs.length+'× Späher',()=>pick([dogs[0]]));
   add('🏛️ Zentrum','',()=>pick([...S.blds.values()].filter(b=>b.k==='center'&&b.p===me)));
   add('🌳 Baum','Gebäude & Technik',showTree);
   add(S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
@@ -186,8 +229,8 @@ function tap(px,py){
  if(!S||!R)return;
  const [fx,fy]=toWorld(px,py),x=Math.floor(fx),y=Math.floor(fy);if(!inb(x,y))return;
  const c=id(x,y),b=bAt(c)||(mode?null:buildingAt(blist(),px,py));
- if(mode==='dig'){cmd({c:'dig',ids:sel,x:fx,y:fy});return}
- if(mode){cmd({c:'build',k:mode,x:fx,y:fy,ids:sel});if(mode!=='wall')mode=null;return}
+ if(mode==='dig'){if(!SEEN[c]){say('Erst erkunden.');return}cmd({c:'dig',ids:sel,x:fx,y:fy});return}
+ if(mode){if(!SEEN[c]){say('Erst erkunden.');return}cmd({c:'build',k:mode,x:fx,y:fy,ids:sel});if(mode!=='wall')mode=null;return}
  const u=unitAt(px,py),mine=selected().filter(e=>!e.s);
  if(u&&!u.z){
   if(u.p===me)sel=sel.includes(u.id)?[]:[u.id];
@@ -237,7 +280,8 @@ function showStart(err){
  <div class="row"><input id="code" maxlength="8" placeholder="CODE" autocapitalize="characters" value="${esc(new URLSearchParams(location.search).get('r')||'')}"><button id="join" class="alt">Beitreten</button></div>
  <button id="solo" class="alt">🧍 Allein spielen</button>
  <details><summary>Spielregeln</summary>
- <p><b>Ziel:</b> Bring dein Dorf bis in die Pulverzeit und zerstöre das Frostnest.</p>
+ <p><b>Ziel:</b> Bring dein Dorf bis in die Pulverzeit und zerstört gemeinsam das Frostnest und die zwei Frosthöhlen. Solange das Nest steht, kommen Wellen.</p>
+ <p><b>Erkunden:</b> Die Karte liegt im Kriegsnebel. Schick den Hütehund 🐕 (Dorfzentrum) los, er sieht weit. Draußen warten Rohstoffe, Relikte ✦ und Vorratskisten 🎁.</p>
  <p><b>Schaufel</b> (Dorfbewohner antippen): neben Wasser → Bewässerung 💧, auf Glitzern → Relikt 🏺 (nötig fürs nächste Zeitalter), sonst → Fallgrube 🕳️</p>
  <p><b>Steuerung:</b> Antippen wählt und befiehlt. Ziehen verschiebt, zwei Finger zoomen.</p>
  <p><b>Online:</b> Verliert jemand die Verbindung oder wechselt die App, hält das Spiel für beide an.</p>
@@ -284,7 +328,7 @@ function showTree(){
 }
 function showEnd(win){
  ov.style.display='flex';
- ov.innerHTML=`<div><h1>${win?'🏆 Sieg!':'💀 Überrannt'}</h1><p>${win?'Das Frostnest ist geschmolzen.':'Alle Dorfzentren sind gefallen.'}</p><p>Welle ${S.wave} · ${AGES[P().age]}</p><button id="again">Nochmal spielen</button></div>`;
+ ov.innerHTML=`<div><h1>${win?'🏆 Sieg!':'💀 Überrannt'}</h1><p>${win?'Nest und Höhlen sind geschmolzen – der Frost ist besiegt.':'Alle Dorfzentren sind gefallen.'}</p><p>Welle ${S.wave} · ${AGES[P().age]}</p><button id="again">Nochmal spielen</button></div>`;
  $('again').onclick=()=>net.send({t:'restart'});
 }
 
@@ -292,7 +336,7 @@ function showEnd(win){
 let last=0,uiT=0;
 function loop(t){
  const dt=Math.min(.1,(t-last)/1000||0);last=t;
- R=view(dt);draw();
+ R=view(dt);fxStep(dt);draw();
  if((uiT+=dt)>.25||!lastUI){uiT=0;ui()}
  requestAnimationFrame(loop);
 }

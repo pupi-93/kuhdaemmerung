@@ -41,7 +41,18 @@ Im Spiel unter **🌳 Baum**. Gebäude brauchen ein Zeitalter und oft ein Vorgä
 (z. B. Schmiede → Turm/Universität → Werkstatt). 20 Technologien werden in den Gebäuden erforscht
 (Doppelaxt, Spitzhacke, Schwerer Pflug, Kettenhemd, Ballistik …).
 
+## Karte & Nebel
+
+- Karte 80×120 Felder, Fluss in der Mitte mit Furten. Dörfer unten links und rechts, Frostnest oben.
+- Kriegsnebel: unerkundet = schwarz, erkundet ohne Sicht = abgedunkelt. Sicht kommt von Einheiten und Gebäuden beider Spieler (Team-Sicht). Erkundet wird im Server gespeichert.
+- Hütehund 🐕 (Dorfzentrum) ist ein schneller Späher mit großer Sicht.
+- Vorratskisten 🎁 liegen verstreut; wer drübergeht, sammelt die Vorräte.
+
+## Animationen
+
+Laufen, Hacken, Graben, Schießen und Schlagen sind in `public/render.js` (`drawUnit`, `humanA`). Partikel und Schadenszahlen (`fxAt`, `fxText`) entstehen im Client aus den Veränderungen zwischen zwei Schnappschüssen, nicht im Server.
+
 ## Regeln
 
-- Ziel: bis in die Pulverzeit kommen und das Frostnest zerstören. Verloren, wenn alle Dorfzentren fallen.
+- Ziel: bis in die Pulverzeit kommen und gemeinsam das Frostnest und die zwei Frosthöhlen zerstören. Solange das Nest steht, kommen Wellen. Verloren, wenn alle Dorfzentren fallen.
 - Schaufel: neben Wasser entsteht ein Bewässerungsgraben, auf Glitzern ein Relikt, sonst eine Fallgrube.
