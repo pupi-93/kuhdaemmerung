@@ -26,7 +26,7 @@ button{background:#3b5240;color:#fff;border:0;border-radius:8px;padding:6px 9px;
 button small{display:block;font-weight:400;font-size:11px;color:#cfd8c4}
 button:disabled{opacity:.45}
 button.on{background:#b9782a}
-#ov{position:fixed;inset:0;background:#0b120eee;display:flex;align-items:center;justify-content:center;padding:20px;z-index:5;overflow-y:auto}
+#ov{position:fixed;inset:0;background:radial-gradient(ellipse at 50% -15%,#3a7ba3 0%,#123552 42%,#070d0a 100%);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5;overflow-y:auto}
 #ov>div{max-width:420px;width:100%}
 #ov h1{font-size:28px;margin-bottom:8px;color:#bfe6ff}
 #ov p{margin:6px 0}
@@ -49,6 +49,38 @@ button.on{background:#b9782a}
 .chip small{display:block;font-weight:400;font-size:11px;opacity:.85}
 .chip.done{background:#2f6b3a}.chip.open{background:#9a6a24}.chip.busy{background:#2a5f8a}.chip.lock{background:#2a2f2c;color:#9aa39a}
 .legend .chip{font-size:11px;padding:3px 7px}
+
+/* ---- Startmenü (Titelbildschirm) ---- */
+.menu{position:relative;isolation:isolate;text-align:center;padding:4px 0 24px}
+.menu::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+ background-image:radial-gradient(circle,#fff 1.3px,transparent 1.8px),radial-gradient(circle,#dff3ff 1px,transparent 1.5px);
+ background-size:83px 97px,131px 113px;animation:snow 16s linear infinite}
+@keyframes snow{to{background-position:0 900px,0 700px}}
+.sun{font-size:68px;line-height:1;filter:drop-shadow(0 0 18px #ffb347aa);animation:bob 3.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-7px)}}
+.menu .hero{padding-top:14px}
+#ov .menu h1{font-size:42px;letter-spacing:1px;margin:4px 0 0;line-height:1.1;background:linear-gradient(#fff8d8 10%,#ffc26b 55%,#e8642c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 #3a1a08)}
+.tag{font-size:15px;font-weight:700;color:#ffe680;letter-spacing:.3px}
+.lore{color:#cfdde3;font-size:14px;margin:12px auto 16px;max-width:340px;line-height:1.35}
+.card{background:#0b1a24b3;border:1px solid #ffffff1f;border-radius:16px;padding:14px;text-align:left;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 10px 30px #0008}
+.card label{display:block;font-size:11px;font-weight:700;color:#9fb8c4;text-transform:uppercase;letter-spacing:1.2px}
+.card input{margin-top:6px!important}
+#ov .cta{margin-top:14px;min-height:54px;font-size:17px;background:linear-gradient(#f0a447,#c4702a);box-shadow:0 6px 18px #c4702a66}
+.sep{display:flex;align-items:center;gap:10px;margin:16px 0 0;font-size:11px;font-weight:700;color:#8fa6a0;text-transform:uppercase;letter-spacing:1.2px}
+.sep::before,.sep::after{content:'';flex:1;height:1px;background:#ffffff26}
+.card .row{margin-top:0}
+#ov .card .row button{margin-top:10px;min-height:44px;text-align:center}
+#ov button.ghost{background:transparent;border:1px solid #ffffff40;color:#f2ead8;font-weight:700}
+.menu .ghost{margin-top:12px}
+.menu details{margin-top:16px;text-align:left}
+.menu summary{list-style:none;text-align:center;cursor:pointer;color:#bfe6ff;font-weight:700;padding:8px;border-radius:8px}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary::after{content:' ▾';transition:transform .2s}
+.menu details[open] summary::after{content:' ▴'}
+.rules{list-style:none;margin:10px 0 0!important;display:grid;gap:8px}
+.rules li{background:#0b1a24b3;border:1px solid #ffffff14;border-radius:12px;padding:9px 11px;color:#d7e2e6;font-size:13px;line-height:1.35}
+.rules b{display:block;color:#ffe680;margin-bottom:2px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.menu::before,.sun{animation:none}}
 </style>
 </head>
 <body>

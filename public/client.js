@@ -270,21 +270,28 @@ const ov=$('ov'),hideOv=()=>ov.style.display='none';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showStart(err){
  ov.style.display='flex';
- ov.innerHTML=`<div>
- <h1>🐄 Kuhdämmerung</h1>
- <p>Der Frost kommt aus dem Norden. Mit ihm: Zombies, Zombiekühe und Zombies, die auf Zombiekühen reiten.</p>
- <p><b>Zu zweit:</b> Jeder baut sein eigenes Dorf links und rechts vom Fluss. Gemeinsam zerstört ihr das Frostnest.</p>
+ ov.innerHTML=`<div class="menu">
+ <div class="hero"><div class="sun">🐄</div>
+ <h1>Kuhdämmerung</h1>
+ <p class="tag">Der Frost kommt aus dem Norden.</p></div>
+ <p class="lore">Zombies, Zombiekühe – und Zombies, die auf Zombiekühen reiten. Baut zu zweit links und rechts vom Fluss, gemeinsam zerstört ihr das Frostnest.</p>
  ${err?`<p class="err">${esc(err)}</p>`:''}
- <input id="name" maxlength="16" placeholder="Dein Name" value="${esc(name)}">
- <button id="host">🌐 Online-Spiel erstellen</button>
- <div class="row"><input id="code" maxlength="8" placeholder="CODE" autocapitalize="characters" value="${esc(new URLSearchParams(location.search).get('r')||'')}"><button id="join" class="alt">Beitreten</button></div>
- <button id="solo" class="alt">🧍 Allein spielen</button>
+ <div class="card">
+  <label for="name">Dein Name</label>
+  <input id="name" maxlength="16" placeholder="z. B. Bauer Hans" value="${esc(name)}">
+  <button id="host" class="cta">🌐 Online-Spiel erstellen</button>
+  <div class="sep">oder Code eingeben</div>
+  <div class="row"><input id="code" maxlength="8" placeholder="CODE" autocapitalize="characters" value="${esc(new URLSearchParams(location.search).get('r')||'')}"><button id="join" class="alt">Beitreten</button></div>
+ </div>
+ <button id="solo" class="ghost">🧍 Allein spielen</button>
  <details><summary>Spielregeln</summary>
- <p><b>Ziel:</b> Bring dein Dorf bis in die Pulverzeit und zerstört gemeinsam das Frostnest und die zwei Frosthöhlen. Solange das Nest steht, kommen Wellen.</p>
- <p><b>Erkunden:</b> Die Karte liegt im Kriegsnebel. Schick den Hütehund 🐕 (Dorfzentrum) los, er sieht weit. Draußen warten Rohstoffe, Relikte ✦ und Vorratskisten 🎁.</p>
- <p><b>Schaufel</b> (Dorfbewohner antippen): neben Wasser → Bewässerung 💧, auf Glitzern → Relikt 🏺 (nötig fürs nächste Zeitalter), sonst → Fallgrube 🕳️</p>
- <p><b>Steuerung:</b> Antippen wählt und befiehlt. Ziehen verschiebt, zwei Finger zoomen.</p>
- <p><b>Online:</b> Verliert jemand die Verbindung oder wechselt die App, hält das Spiel für beide an.</p>
+ <ul class="rules">
+  <li><b>🎯 Ziel</b>Bring dein Dorf bis in die Pulverzeit und zerstört gemeinsam das Frostnest und die zwei Frosthöhlen. Solange das Nest steht, kommen Wellen.</li>
+  <li><b>🐕 Erkunden</b>Die Karte liegt im Kriegsnebel. Schick den Hütehund los, er sieht weit. Draußen warten Rohstoffe, Relikte ✦ und Vorratskisten 🎁.</li>
+  <li><b>⛏️ Schaufel</b>Dorfbewohner antippen: neben Wasser → Bewässerung 💧, auf Glitzern → Relikt 🏺 (nötig fürs nächste Zeitalter), sonst → Fallgrube 🕳️</li>
+  <li><b>👆 Steuerung</b>Antippen wählt und befiehlt. Ziehen verschiebt, zwei Finger zoomen.</li>
+  <li><b>📶 Online</b>Verliert jemand die Verbindung oder wechselt die App, hält das Spiel für beide an.</li>
+ </ul>
  </details></div>`;
  const nm=()=>{name=$('name').value.trim().slice(0,16);localStorage.kd_name=name};
  $('host').onclick=async()=>{nm();const r=await fetch('/api/new').then(r=>r.json()).catch(()=>null);if(!r)return showStart('Server nicht erreichbar.');connect(r.code)};
