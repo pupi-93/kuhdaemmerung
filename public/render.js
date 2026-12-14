@@ -377,6 +377,7 @@ function humanA(col,skin,hat,a={}){
  const sw=a.sw||0,b=a.bob||0;
  rect(-4+sw,-8,3,8,'#3b2a20');rect(1-sw,-8,3,8,'#2b1d15');
  poly([[-6,-7+b],[0,-7+b],[0,-20+b],[-5,-20+b]],col);poly([[0,-7+b],[6,-7+b],[5,-20+b],[0,-20+b]],shade(col,-.28));
+ if(a.sack){ball(-7,-11+b,3.6,a.sack);rect(-8,-15+b,2,2,'#6b4a2b')}
  ball(0,-25+b,5.5,skin);
  if(hat)poly([[-6,-27+b],[6,-27+b],[4,-31+b],[-4,-31+b]],hat);
  if(a.eyes){rect(1,-27+b,2,2,a.eyes);rect(-3,-27+b,2,2,a.eyes)}
@@ -405,7 +406,7 @@ export function drawUnit(u,o){
  else ell(fx,fy,9,4,'rgba(0,0,0,.25)');
  g.save();g.translate(fx,fy);g.scale(born,born);if(flip)g.scale(-1,1);
  const k=u.k,bob=mv?Math.abs(Math.sin(t*10))*1.6:Math.sin(t*2)*.3,sw=mv?Math.sin(t*10)*2.2:0,act=an.act;
- const swing=hitAge<.3?(hitAge/.3):0;
+ const swing=hitAge<.3?(hitAge/.3):0,cyc=t*1.6;
  if(k==='cow'||k==='rcow'){
   cowSprite(0,0,-(mv?Math.abs(Math.sin(t*10))*1.5:0),u.z);
   if(k==='rcow'){g.save();g.translate(-2,-12);humanA('#4b6660','#9fd0b8',null,{eyes:'#3ff',sw,bob:0});g.restore()}
@@ -422,16 +423,17 @@ export function drawUnit(u,o){
   g.save();g.translate(-1,-14);humanA(k==='knight'?'#b9c0c7':'#3a5fb0','#f0c9a0',k==='knight'?'#8a939b':pcol,{sw:0,bob:0,tool:true,ang:1.2,len:14,stem:'#c9a06a',head:null});g.restore();
  }else{
   const col={vil:'#d9a441',club:'#b5432f',spear:'#8a6a3a',bow:'#3f8a4a'}[k]||'#888',hat=k==='vil'?'#c7a25a':pcol||'#c33';
-  const o2={sw,bob};
+  const o2={sw,bob,sack:an.sack};
   if(k==='vil'){
    if(act==='chop'||act==='mine'){o2.tool=1;o2.ang=.9+Math.sin(t*7)*.9;o2.len=11;o2.stem='#6b4a2b';o2.head=act==='chop'?'#c0c8cc':'#9aa0a4';o2.hs=2.5}
    else if(act==='dig'){o2.tool=1;o2.ang=2.6+Math.sin(t*4)*.4;o2.len=11;o2.stem='#6b4a2b';o2.head='#cfd6da';o2.hs=3.2}
-   else if(act==='farm'){o2.bob=2+Math.sin(t*3)*.6;o2.sw=0}
+   else if(act==='farm'){o2.bob=1.5+Math.abs(Math.sin(t*2.5))*1.5;o2.sw=0;o2.tool=1;o2.ang=.5+Math.sin(t*4)*.7;o2.len=7;o2.stem='#8a6a45';o2.head='#c9d36a';o2.hs=2}
    else{o2.tool=1;o2.ang=.3;o2.len=8;o2.stem='#8a6a45';o2.head='#9aa0a4';o2.hs=2}
   }
-  if(k==='club'){o2.tool=1;o2.stem='#8a5a2c';o2.head='#5b3a1f';o2.hs=3;o2.len=12;o2.ang=swing?-.8+swing*3:.5}
-  if(k==='spear'){o2.tool=1;o2.stem='#a07a4a';o2.head='#d5dde2';o2.hs=2;o2.len=18;o2.ang=.15}
-  if(k==='bow'){o2.bow=1;o2.pull=act==='shoot'&&hitAge<.25?4:0}
+  const melee=act==='melee';
+  if(k==='club'){o2.tool=1;o2.stem='#8a5a2c';o2.head='#5b3a1f';o2.hs=3;o2.len=12;o2.ang=melee?.6+Math.sin(cyc)*1.6:swing?-.8+swing*3:.5}
+  if(k==='spear'){o2.tool=1;o2.stem='#a07a4a';o2.head='#d5dde2';o2.hs=2;o2.len=18;o2.ang=melee?.15+Math.max(0,Math.sin(cyc))*.5:.15}
+  if(k==='bow'){o2.bow=1;o2.pull=act==='shoot'?2+2*(.5+.5*Math.sin(cyc*1.3)):0}
   humanA(col,'#f0c9a0',hat,o2);
  }
  if(hitAge>=0&&hitAge<.15){g.globalAlpha=.55*(1-hitAge/.15);circ(0,-14,10,'#ff4a4a');g.globalAlpha=1}

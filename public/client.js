@@ -12,6 +12,9 @@ let name=localStorage.kd_name||'';
 let net=null,me=0,lobby=null,S=null,snaps=[],TT=[],TB=[],relics=new Set(),rt=0,ping=0,mode=null,sel=[],R=null,overShown=false,camSet=false;
 /* Nebel: SEEN = erkundet (vom Server), VISM = gerade sichtbar; LOOT = Vorratskisten; AN = Animationszustand je Einheit */
 let SEEN=new Uint8Array(W*H),VISM=new Uint8Array(W*H),LOOT={},AN=new Map(),BORN=new Map(),prevU=null,prevB=null;
+/* WORK: Gebäude mit Ausbildung oder Forschung; BT: Zeitgeber für Rauch/Funken je Gebäude */
+let WORK=new Set(),BT=new Map();
+const PROD=['lumber','mine','smithy','workshop','academy'];
 
 /* ---------- Netz ---------- */
 class Online{
@@ -70,6 +73,7 @@ function onSnap(m){
  relics=new Set(m.rl);
  if(m.sn)SEEN=decSeen(m.sn);
  LOOT={};for(const c of m.lt||[])LOOT[c]=1;
+ WORK=new Set();for(const p of m.pl)for(const q of p.q)WORK.add(q[1]);for(const b of blds.values())if(b.rs)WORK.add(b.id);
  VISM=computeVis([...units.values()],[...blds.values()],m.pl.map(p=>p.age));
  for(let c=0;c<W*H;c++)if(VISM[c])SEEN[c]=1;
  /* Effekte aus Veränderungen zwischen zwei Schnappschüssen */
@@ -114,22 +118,46 @@ function view(dt){
   const an=AN.get(u.id)||{};
   an.mv=!!o&&Math.hypot(u.x-o.x,u.y-o.y)>.001;
   an.act=actOf(u,an.mv);
-  if(an.act==='chop'||an.act==='mine'||an.act==='dig'){
+  /* Träger: Sack auf dem Rücken, wenn Arbeiter laufen und zuletzt gesammelt oder geerntet haben */
+  an.sack=u.k==='vil'&&an.mv&&(u.ok==='gather'||u.ok==='farm')?(u.ok==='farm'?'#e8c84a':({[FOREST]:'#a0703a',[STONE]:'#9aa0a4',[GOLD]:'#e6bb3a'})[nearRes(u)]||'#a0703a'):null;
+  if(an.act==='chop'||an.act==='mine'||an.act==='dig'||an.act==='farm'){
    an.nt=(an.nt||0)-dt;
-   if(an.nt<=0){an.nt=.45;fxAt(u.x,u.y,6,4,{c:an.act==='chop'?'#c08a4a':an.act==='dig'?'#7a5a38':'#c8cdd0',s:.8,up:.9,g:3,l:.5,r:2})}
+   if(an.nt<=0){
+    an.nt=an.act==='farm'?.55:.45;
+    if(an.act==='farm')fxAt(u.x,u.y,4,3,{c:'#8fce5a',s:.5,up:.7,g:2,l:.6,r:1.8});
+    else fxAt(u.x,u.y,6,4,{c:an.act==='chop'?'#c08a4a':an.act==='dig'?'#7a5a38':'#c8cdd0',s:.8,up:.9,g:3,l:.5,r:2});
+   }
   }
   AN.set(u.id,an);units.push(iu);
  }
  for(const k of [...AN.keys()])if(!base.units.has(k))AN.delete(k);
+ /* Gebäude: Bau-Staub, Rauch bei Betrieb, Funken bei Ausbildung und Forschung */
+ for(const b of S.blds.values()){
+  if(b.enemy)continue;
+  let t=(BT.get(b.id)||0)-dt;
+  const bt=BORN.get(b.id),dust=bt!==undefined&&rt-bt<1.2,busy=WORK.has(b.id),prod=PROD.includes(b.k);
+  if(t<=0){
+   const cx=b.x+b.s/2,cy=b.y+b.s/2;
+   if(dust)fxAt(cx,cy,4,6,{c:'#d8c49a',s:1.2,up:1,g:4,l:.6,r:2}),t=.15;
+   else if(b.rs)fxAt(cx,cy,30,3,{c:'#ffe680',s:.8,up:1.2,g:3,l:.6,r:1.6}),t=.35;
+   else if(busy)fxAt(cx,cy,30,2,{c:'#c9ced2',s:.4,up:.5,g:-.5,l:1.3,r:3}),t=.5;
+   else if(prod)fxAt(cx,cy,30,1,{c:'#9a9a9a',s:.3,up:.4,g:-.6,l:1.4,r:2.6}),t=.9;
+   else t=2;
+  }
+  BT.set(b.id,t);
+ }
+ for(const k of [...BT.keys()])if(!S.blds.has(k))BT.delete(k);
  return{units,blds:[...S.blds.values()],shots:base.shots};
 }
 
+/* Nächste Ressource neben dem Arbeiter (für die Farbe des Sacks) */
+function nearRes(u){let r=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=(u.x|0)+i,y=(u.y|0)+j;if(inb(x,y)){const t=TT[id(x,y)];if(t===FOREST||t===STONE||t===GOLD)r=t}}return r}
 /* Was tut eine Einheit gerade (nur für Animationen) */
 function actOf(u,mv){
  if(u.z)return mv?null:'bite';
  if(u.k==='vil'){
   if(mv)return null;
-  if(u.ok==='gather'){let r=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const x=(u.x|0)+i,y=(u.y|0)+j;if(inb(x,y)){const t=TT[id(x,y)];if(t===FOREST||t===STONE||t===GOLD)r=t}}return r===FOREST?'chop':r?'mine':null}
+  if(u.ok==='gather'){const r=nearRes(u);return r===FOREST?'chop':r?'mine':null}
   if(u.ok==='dig')return'dig';
   if(u.ok==='farm')return'farm';
   return null;
