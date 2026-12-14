@@ -1,7 +1,7 @@
 /* Kuhdämmerung – Spielsimulation.
    Läuft autoritativ im Durable Object (Online) oder im Browser (Solo).
    Der Zustand ist reines JSON: Einheiten/Gebäude referenzieren sich über IDs. */
-export const W=80,H=120,SEASON=45,DT=0.05,SNOW=10,VERSION=4;
+export const W=80,H=120,SEASON=270,DT=0.05,SNOW=10,VERSION=4;
 export const GRASS=0,FOREST=1,STONE=2,GOLD=3,WATER=4,CANAL=5,TRAP=6;
 export const AGES=['Steinzeit','Bronzezeit','Eisenzeit','Mittelalter','Pulverzeit'];
 export const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
