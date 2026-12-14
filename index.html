@@ -13,7 +13,7 @@ html,body{height:100%;overflow:hidden;background:#111a14;color:#f2ead8;font:14px
 #top small{width:100%;font-weight:400;color:#b9c4ad}
 #wrap{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#mm{inset:auto 6px 6px auto;width:84px;height:126px;border:1px solid #fff6;border-radius:4px;background:#000;image-rendering:pixelated}
+#mm{inset:auto 6px 6px auto;width:96px;height:144px;border:1px solid #fff6;border-radius:4px;background:#000;image-rendering:pixelated}
 #msg{position:absolute;left:8px;right:8px;top:8px;background:#000b;border-radius:8px;padding:7px 10px;pointer-events:none}
 #msg:empty{display:none}
 #panel{background:#1d2a20;padding:6px;height:148px;overflow-y:auto}
@@ -39,7 +39,7 @@ button.on{background:#b9782a}
 <div id="ov"><div>
  <h1>🐄 Kuhdämmerung</h1>
  <p>Der Frost kommt aus dem Norden. Mit ihm: Zombies, Zombiekühe und Zombies, die auf Zombiekühen reiten.</p>
- <p><b>Ziel:</b> Bring dein Dorf bis in die Pulverzeit und zerstöre das Frostnest.</p>
+ <p><b>Ziel:</b> Bring dein Dorf bis in die Pulverzeit und zerstöre das Frostnest im Norden und die zwei Frosthöhlen in der Wildnis. Solange das Nest steht, kommen Wellen.</p>
  <p><b>Schaufel</b> (Dorfbewohner antippen): neben Wasser → Bewässerung 💧, auf Glitzern → Relikt 🏺 (nötig fürs nächste Zeitalter), sonst → Fallgrube für Kühe 🕳️</p>
  <p><b>Erkunden:</b> Die Karte liegt im Nebel. Schick Späher – am besten den flinken Hütehund 🐕 – los: draußen warten Gold, Stein, Relikte und vergessene Vorräte 🎁.</p>
  <p><b>Steuerung:</b> Antippen wählt und befiehlt. Ziehen verschiebt, zwei Finger zoomen, Minikarte antippen springt.</p>
@@ -47,7 +47,7 @@ button.on{background:#b9782a}
 </div></div>
 <script>
 'use strict';
-const W=56,H=84,T=32,SEASON=45,SNOW=10;
+const W=80,H=120,T=32,SEASON=45,SNOW=14;
 const GRASS=0,FOREST=1,STONE=2,GOLD=3,WATER=4,CANAL=5,TRAP=6;
 const AGES=['Steinzeit','Bronzezeit','Eisenzeit','Mittelalter','Pulverzeit'];
 const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
@@ -65,7 +65,8 @@ const BUILD={
  tower:{n:'Turm',i:'🗼',hp:250,s:1,age:2,cost:{wood:50,stone:80},d:'schießt selbst'},
  market:{n:'Markt',i:'⚖️',hp:180,s:2,age:2,cost:{wood:100},d:'handeln'},
  mill:{n:'Mühle',i:'🌀',hp:180,s:1,age:3,cost:{wood:120,stone:60},d:'+40% Ernte nah'},
- nest:{n:'Frostnest',i:'❄️',hp:1800,s:3,age:9,cost:{},enemy:true}
+ nest:{n:'Frostnest',i:'❄️',hp:1800,s:3,age:9,cost:{},enemy:true},
+ lair:{n:'Frosthöhle',i:'❄️',hp:900,s:2,age:9,cost:{},enemy:true}
 };
 const UNIT={
  vil:{n:'Dorfbewohner',hp:40,dmg:3,range:1.1,spd:2.2,cost:{food:40},age:0,at:'center',t:8},
@@ -83,27 +84,28 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const id=(x,y)=>y*W+x;
 function newGame(){
- G={res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,time:0,wave:0,next:150,eat:0,units:[],blds:[],tiles:[],relics:new Set(),loot:new Map(),vis:new Uint8Array(W*H),seen:new Uint8Array(W*H),visT:0,sel:[],mode:null,shots:[],price:{food:1,wood:1,stone:1.4},queue:[],over:false,paused:true,dirty:true};
+ G={res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,time:0,wave:0,next:210,eat:0,units:[],blds:[],tiles:[],relics:new Set(),loot:new Map(),vis:new Uint8Array(W*H),seen:new Uint8Array(W*H),visT:0,sel:[],mode:null,shots:[],price:{food:1,wood:1,stone:1.4},queue:[],over:false,paused:true,dirty:true};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const rx=13+Math.round(Math.sin(y/6)*2.2);
-  const river=(x===rx||x===rx+1)&&y>=SNOW&&![30,31,58,59].includes(y);
-  const lake=((x-45)/4.5)**2+((y-48)/3.2)**2<=1;
+  const rx=18+Math.round(Math.sin(y/7)*3);
+  const river=(x===rx||x===rx+1)&&y>=SNOW&&![42,43,84,85].includes(y);
+  const lake=((x-64)/6)**2+((y-68)/4.5)**2<=1;
   G.tiles.push({t:river||lake?WATER:GRASS,a:0});
  }
  const blob=(cx,cy,r,t,a)=>{for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(inb(x,y)&&Math.hypot(x-cx,y-cy)<=r+rnd(-.5,.3)&&G.tiles[id(x,y)].t===GRASS)G.tiles[id(x,y)]={t,a}};
  const j=v=>v+Math.round(rnd(-2,2));
  /* Dorfnähe: fest */
- blob(36,76,3,FOREST,60);blob(19,80,2,FOREST,60);blob(33,67,1,STONE,250);blob(35,61,1,GOLD,120);
+ blob(48,112,3,FOREST,60);blob(31,116,2,FOREST,60);blob(45,103,1,STONE,250);blob(47,97,1,GOLD,120);
  /* Wildnis: jedes Spiel etwas anders */
- for(const [x,y,r] of [[47,70,3],[6,73,3],[50,39,3],[3,50,2],[23,50,2],[38,35,3],[19,21,2],[49,21,2],[6,28,2],[32,52,2],[29,15,2],[8,6,2]])blob(j(x),j(y),r,FOREST,60);
- for(const [x,y] of [[4,62],[51,60],[31,25],[21,41],[42,8]])blob(j(x),j(y),1,STONE,300);
- for(const [x,y] of [[5,40],[48,30],[5,15],[45,14],[25,33]])blob(j(x),j(y),1,GOLD,300);
- addB('center',27,74);addB('nest',26,2);
- addB('farm',24,75);addB('farm',24,76);
- for(const [x,y] of [[26,77],[28,77],[30,76]])addU('vil',x+.5,y+.5);
- order(G.units[0],{k:'farm',b:G.blds[2]});order(G.units[1],{k:'farm',b:G.blds[3]});order(G.units[2],{k:'gather',x:34,y:76});
- [[22,71],[5,45],[49,55],[36,29],[7,19],[46,11]].forEach(([x,y])=>{G.tiles[id(x,y)]={t:GRASS,a:0};G.relics.add(id(x,y))});
- [[3,67,{wood:100}],[52,77,{food:120}],[42,44,{stone:80}],[17,35,{gold:60}],[29,42,{food:100,wood:60}],[53,25,{gold:80}],[4,4,{gold:100,stone:60}]].forEach(([x,y,r])=>{G.tiles[id(x,y)]={t:GRASS,a:0};G.loot.set(id(x,y),r)});
+ for(const [x,y,r] of [[67,100,3],[9,104,3],[71,56,3],[4,71,2],[33,71,2],[54,50,3],[27,30,2],[70,30,2],[9,40,2],[46,74,2],[41,21,2],[11,9,2],[60,88,3],[25,90,2],[75,10,2],[57,18,2],[29,58,2],[62,40,2]])blob(j(x),j(y),r,FOREST,60);
+ for(const [x,y] of [[6,89],[73,86],[44,36],[31,60],[60,11],[76,110],[12,20]])blob(j(x),j(y),1,STONE,300);
+ for(const [x,y] of [[7,57],[69,43],[7,21],[64,20],[36,47],[3,112],[52,64]])blob(j(x),j(y),1,GOLD,300);
+ addB('center',39,110);addB('nest',38,2);
+ addB('farm',36,111);addB('farm',36,112);
+ for(const [x,y] of [[38,113],[40,113],[42,112]])addU('vil',x+.5,y+.5);
+ order(G.units[0],{k:'farm',b:G.blds[2]});order(G.units[1],{k:'farm',b:G.blds[3]});order(G.units[2],{k:'gather',x:46,y:112});
+ addB('lair',7,46);addB('lair',70,57);
+ [[31,101],[7,64],[70,79],[51,41],[10,27],[66,16],[50,72]].forEach(([x,y])=>{G.tiles[id(x,y)]={t:GRASS,a:0};G.relics.add(id(x,y))});
+ [[4,96,{wood:100}],[75,112,{food:120}],[58,62,{stone:80}],[25,50,{gold:60}],[41,60,{food:100,wood:60}],[76,36,{gold:80}],[6,6,{gold:100,stone:60}],[30,80,{wood:120,stone:40}],[55,28,{food:150}],[14,75,{gold:90}]].forEach(([x,y,r])=>{G.tiles[id(x,y)]={t:GRASS,a:0};G.loot.set(id(x,y),r)});
  updVis();
 }
 /* Kriegsnebel: vis = jetzt sichtbar, seen = schon erkundet */
@@ -278,13 +280,13 @@ function spawn(){
  for(let i=0;i<Math.min(2+w+(winter&&w>1?3:0),18);i++)list.push('zombie');
  for(let i=0;i<Math.min(w-1,7);i++)list.push('cow');
  for(let i=0;i<Math.min(w-3,6);i++)list.push('rcow');
- list.forEach(k=>{const u=addU(k,rnd(24,31),rnd(6.1,8));u.x=(u.x|0)+.5;u.y=(u.y|0)+.5});
+ list.forEach(k=>{const u=addU(k,rnd(35,44),rnd(8.1,11));u.x=(u.x|0)+.5;u.y=(u.y|0)+.5});
  say(`⚠️ Welle ${w} aus dem Norden: ${list.length} Untote${winter?' (Winterverstärkung)':''}`);
 }
 function update(dt){
  if(G.over||G.paused)return;
  G.time+=dt;if(G.dirty)field();
- if((G.next-=dt)<=0){spawn();G.next=Math.max(60,100-G.wave*4)}
+ if((G.next-=dt)<=0&&G.blds.some(b=>b.k==='nest')){spawn();G.next=Math.max(60,100-G.wave*4)}
  const foes=G.units.filter(u=>u.z&&u.hp>0),own=G.units.filter(u=>!u.z&&u.hp>0);
  for(const u of G.units){if(u.hp<=0)continue;u.cd-=dt;u.z?zombie(u,dt,own):friendly(u,dt,foes)}
  for(const u of own){const c=id(u.x|0,u.y|0),l=G.loot.get(c);if(l){G.loot.delete(c);for(const k in l)G.res[k]+=l[k];say('🎁 Vergessene Vorräte: '+costStr(l))}}
@@ -293,7 +295,7 @@ function update(dt){
   b.cd-=dt;
   if(b.k==='farm'&&b.g>0&&b.g<1){const s=season(),r=s===3?(b.plant==='turnip'?.5:0):s===1?1.2:1;b.g=Math.min(1,b.g+dt/20*r*(watered(b)?2:1))}
   if(b.k==='pasture'&&(b.milk+=dt)>=4){b.milk=0;G.res.food+=season()===3?3:6}
-  if((b.k==='tower'||b.k==='nest'||b.k==='center')&&b.cd<=0){
+  if((b.k==='tower'||b.enemy||b.k==='center')&&b.cd<=0){
    const e=nearest({x:b.x+b.s/2,y:b.y+b.s/2},b.enemy?own:foes,b.k==='center'?4:5.5);
    if(e){b.cd=b.k==='center'?1.6:1.2;hit({x:b.x+b.s/2,y:b.y+b.s/2},e,b.enemy?9:b.k==='center'?16+G.age*3:8+G.age*3,5)}
   }
@@ -311,7 +313,8 @@ function update(dt){
  for(const b of [...G.blds])if(b.hp<=0){
   if(b.k==='pasture'){for(let i=0;i<3;i++)addU('cow',b.x+.5+i%2,b.y+.5+(i>>1));say('🐄💀 Deine Kühe sind jetzt Zombiekühe!')}
   delB(b);
-  if(b.k==='center')end(false);if(b.k==='nest')end(true);
+  if(b.k==='center')end(false);
+  else if(b.enemy){const n=G.blds.filter(x=>x.enemy).length;if(!n)end(true);else say(`❄️ ${BUILD[b.k].n} zerstört!${b.k==='nest'?' Keine neuen Wellen mehr.':''} Noch ${n} Frostbau${n>1?'ten':''}.`)}
  }
  G.units=G.units.filter(u=>u.hp>0);G.sel=G.sel.filter(alive);
  G.shots=G.shots.filter(s=>(s.l-=dt)>0);
@@ -327,7 +330,7 @@ function say(s){if(typeof document==='undefined')return;const m=document.getElem
 
 /* ---------- Darstellung ---------- */
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let cam={x:27.5*T,y:72*T,z:1},vw=0,vh=0;
+let cam={x:39.5*T,y:108*T,z:1},vw=0,vh=0;
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;vw=r.width;vh=r.height;cv.width=vw*d;cv.height=vh*d}
 addEventListener('resize',resize);
 const circ=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
@@ -363,7 +366,7 @@ function draw(){
    rec(px+1,py+1,w-2,w-2,watered(b)?'#4a3220':'#6b4a2b');
    for(let i=0;i<4;i++)for(let j=0;j<4;j++){rec(px+4+i*7,py+4+j*7,3,3,'#3d2a18');if(b.g>.15)circ(px+5.5+i*7,py+5.5+j*7,1+b.g*2.5,b.g>=1?(b.plant==='wheat'?'#f0cc4a':'#d879b0'):'#8fce5a')}
   }else if(b.k==='wall'){rec(px,py+4,w,w-6,['#7a5a38','#8d8a80','#8d8a80','#9a968c','#77736d'][G.age]);rec(px,py+4,w,4,'#ffffff44')}
-  else if(b.k==='nest'){for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#d8f2ff':'#7fb9de';ctx.beginPath();ctx.moveTo(px+i*12,py+w);ctx.lineTo(px+i*12+12,py+8+(i%3)*14);ctx.lineTo(px+i*12+24,py+w);ctx.fill()}circ(px+w/2,py+w-24,11,'#0d2233');circ(px+w/2,py+w-24,4,'#6ff0ff')}
+  else if(b.enemy){const k=w/96;for(let i=0;i<7;i++){ctx.fillStyle=i%2?'#d8f2ff':'#7fb9de';ctx.beginPath();ctx.moveTo(px+i*12*k,py+w);ctx.lineTo(px+(i*12+12)*k,py+(8+(i%3)*14)*k);ctx.lineTo(px+(i*12+24)*k,py+w);ctx.fill()}circ(px+w/2,py+w-24*k,11*k,'#0d2233');circ(px+w/2,py+w-24*k,4*k,'#6ff0ff')}
   else{
    const wallc=['#8a6a45','#b0824f','#9d9a90','#c9bda2','#a85844'][G.age],roof=['#c9a94f','#8c4a2f','#59616b','#8f2f2f','#2f3b55'][G.age];
    rec(px+3,py+w*.42,w-6,w*.55,b.k==='pasture'?'#7a9a4a':wallc);
@@ -510,7 +513,7 @@ function tap(wx,wy){
   return;
  }
  G.sel=t.b&&!t.b.enemy?[t.b]:[];
- if(eb)say('Das Frostnest. Wähle deine Armee und tippe darauf.');
+ if(eb)say(`${BUILD[eb.k].n}. Wähle deine Armee und tippe darauf.`);
 }
 const ptr=new Map();let moved=0,pinch=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1)moved=0;else moved=99;pinch=0});
@@ -523,7 +526,7 @@ cv.addEventListener('pointerup',e=>{if(ptr.size===1&&moved<=8){tap((e.offsetX-vw
 cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
 function end(win){
  G.over=true;
- $('ov').innerHTML=`<div><h1>${win?'🏆 Sieg!':'💀 Überrannt'}</h1><p>${win?'Das Frostnest ist geschmolzen.':'Dein Dorfzentrum ist gefallen.'}</p><p>Welle ${G.wave} · ${AGES[G.age]}</p><button id="again">Nochmal spielen</button></div>`;
+ $('ov').innerHTML=`<div><h1>${win?'🏆 Sieg!':'💀 Überrannt'}</h1><p>${win?'Nest und Höhlen sind geschmolzen – der Frost ist besiegt.':'Dein Dorfzentrum ist gefallen.'}</p><p>Welle ${G.wave} · ${AGES[G.age]}</p><button id="again">Nochmal spielen</button></div>`;
  $('ov').style.display='flex';$('again').onclick=()=>{newGame();G.paused=false;$('ov').style.display='none';lastUI=''};
 }
 newGame();resize();
