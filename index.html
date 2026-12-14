@@ -13,6 +13,7 @@ html,body{height:100%;overflow:hidden;background:#111a14;color:#f2ead8;font:14px
 #top small{width:100%;font-weight:400;color:#b9c4ad}
 #wrap{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#mm{inset:auto 6px 6px auto;width:84px;height:126px;border:1px solid #fff6;border-radius:4px;background:#000;image-rendering:pixelated}
 #msg{position:absolute;left:8px;right:8px;top:8px;background:#000b;border-radius:8px;padding:7px 10px;pointer-events:none}
 #msg:empty{display:none}
 #panel{background:#1d2a20;padding:6px;height:148px;overflow-y:auto}
@@ -32,7 +33,7 @@ button.on{background:#b9782a}
 <body>
 <div id="app">
  <div id="top"></div>
- <div id="wrap"><canvas id="c"></canvas><div id="msg"></div></div>
+ <div id="wrap"><canvas id="c"></canvas><canvas id="mm"></canvas><div id="msg"></div></div>
  <div id="panel"><div id="info"></div><div id="btns"></div></div>
 </div>
 <div id="ov"><div>
@@ -40,16 +41,18 @@ button.on{background:#b9782a}
  <p>Der Frost kommt aus dem Norden. Mit ihm: Zombies, Zombiekühe und Zombies, die auf Zombiekühen reiten.</p>
  <p><b>Ziel:</b> Bring dein Dorf bis in die Pulverzeit und zerstöre das Frostnest.</p>
  <p><b>Schaufel</b> (Dorfbewohner antippen): neben Wasser → Bewässerung 💧, auf Glitzern → Relikt 🏺 (nötig fürs nächste Zeitalter), sonst → Fallgrube für Kühe 🕳️</p>
- <p><b>Steuerung:</b> Antippen wählt und befiehlt. Ziehen verschiebt, zwei Finger zoomen.</p>
+ <p><b>Erkunden:</b> Die Karte liegt im Nebel. Schick Späher – am besten den flinken Hütehund 🐕 – los: draußen warten Gold, Stein, Relikte und vergessene Vorräte 🎁.</p>
+ <p><b>Steuerung:</b> Antippen wählt und befiehlt. Ziehen verschiebt, zwei Finger zoomen, Minikarte antippen springt.</p>
  <button id="go">Spiel starten</button>
 </div></div>
 <script>
 'use strict';
-const W=30,H=44,T=32,SEASON=45;
+const W=56,H=84,T=32,SEASON=45,SNOW=10;
 const GRASS=0,FOREST=1,STONE=2,GOLD=3,WATER=4,CANAL=5,TRAP=6;
 const AGES=['Steinzeit','Bronzezeit','Eisenzeit','Mittelalter','Pulverzeit'];
 const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
 const ICON={food:'🌾',wood:'🪵',stone:'🪨',gold:'🪙',relic:'🏺'};
+const SIGHT={vil:4,dog:8,club:5,bow:6,rider:6,siege:5};
 const AGECOST=[{food:120,wood:100,relic:1},{food:220,wood:180,stone:80,relic:1},{food:350,stone:180,gold:100,relic:1},{food:500,wood:350,stone:250,gold:250,relic:1}];
 const BUILD={
  center:{n:'Dorfzentrum',i:'🏛️',hp:700,s:2,age:9,cost:{}},
@@ -66,6 +69,7 @@ const BUILD={
 };
 const UNIT={
  vil:{n:'Dorfbewohner',hp:40,dmg:3,range:1.1,spd:2.2,cost:{food:40},age:0,at:'center',t:8},
+ dog:{n:'Hütehund',hp:30,dmg:2,range:1.1,spd:4.2,cost:{food:50},age:0,at:'center',t:6},
  club:{n:'Keulenkämpfer',hp:80,dmg:11,range:1.1,spd:2,cost:{food:45,wood:15},age:0,at:'barracks',t:8},
  bow:{n:'Bogenschütze',hp:55,dmg:9,range:4.5,spd:2,cost:{food:40,wood:45},age:1,at:'barracks',t:9},
  rider:{n:'Reiter',hp:140,dmg:16,range:1.2,spd:3.4,cost:{food:90,gold:30},age:2,at:'barracks',t:11},
@@ -79,21 +83,37 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
 const id=(x,y)=>y*W+x;
 function newGame(){
- G={res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,time:0,wave:0,next:150,eat:0,units:[],blds:[],tiles:[],relics:new Set(),sel:[],mode:null,shots:[],price:{food:1,wood:1,stone:1.4},queue:[],over:false,paused:true,dirty:true};
+ G={res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,time:0,wave:0,next:150,eat:0,units:[],blds:[],tiles:[],relics:new Set(),loot:new Map(),vis:new Uint8Array(W*H),seen:new Uint8Array(W*H),visT:0,sel:[],mode:null,shots:[],price:{food:1,wood:1,stone:1.4},queue:[],over:false,paused:true,dirty:true};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-  const rx=4+Math.round(Math.sin(y/5)*1.6);
-  G.tiles.push({t:(x===rx||x===rx+1)&&y>7&&!(y===20||y===21)?WATER:GRASS,a:0});
+  const rx=13+Math.round(Math.sin(y/6)*2.2);
+  const river=(x===rx||x===rx+1)&&y>=SNOW&&![30,31,58,59].includes(y);
+  const lake=((x-45)/4.5)**2+((y-48)/3.2)**2<=1;
+  G.tiles.push({t:river||lake?WATER:GRASS,a:0});
  }
  const blob=(cx,cy,r,t,a)=>{for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++)if(inb(x,y)&&Math.hypot(x-cx,y-cy)<=r+rnd(-.5,.3)&&G.tiles[id(x,y)].t===GRASS)G.tiles[id(x,y)]={t,a}};
- blob(23,36,3,FOREST,60);blob(9,39,2,FOREST,60);blob(26,22,3,FOREST,60);blob(1,25,2,FOREST,60);blob(12,17,2,FOREST,60);
- blob(24,29,1,STONE,250);blob(2,33,1,STONE,250);blob(15,9,1,STONE,300);
- blob(27,13,1,GOLD,300);blob(2,13,1,GOLD,300);blob(20,24,1,GOLD,120);
- addB('center',14,35);addB('nest',13,1);
- addB('farm',11,36);addB('farm',11,37);
- for(const [x,y] of [[13,37],[15,37],[17,36]])addU('vil',x+.5,y+.5);
- order(G.units[0],{k:'farm',b:G.blds[2]});order(G.units[1],{k:'farm',b:G.blds[3]});order(G.units[2],{k:'gather',x:21,y:36});
- [[10,32],[19,27],[25,17],[9,12],[20,7]].forEach(([x,y])=>{G.tiles[id(x,y)]={t:GRASS,a:0};G.relics.add(id(x,y))});
+ const j=v=>v+Math.round(rnd(-2,2));
+ /* Dorfnähe: fest */
+ blob(36,76,3,FOREST,60);blob(19,80,2,FOREST,60);blob(33,67,1,STONE,250);blob(35,61,1,GOLD,120);
+ /* Wildnis: jedes Spiel etwas anders */
+ for(const [x,y,r] of [[47,70,3],[6,73,3],[50,39,3],[3,50,2],[23,50,2],[38,35,3],[19,21,2],[49,21,2],[6,28,2],[32,52,2],[29,15,2],[8,6,2]])blob(j(x),j(y),r,FOREST,60);
+ for(const [x,y] of [[4,62],[51,60],[31,25],[21,41],[42,8]])blob(j(x),j(y),1,STONE,300);
+ for(const [x,y] of [[5,40],[48,30],[5,15],[45,14],[25,33]])blob(j(x),j(y),1,GOLD,300);
+ addB('center',27,74);addB('nest',26,2);
+ addB('farm',24,75);addB('farm',24,76);
+ for(const [x,y] of [[26,77],[28,77],[30,76]])addU('vil',x+.5,y+.5);
+ order(G.units[0],{k:'farm',b:G.blds[2]});order(G.units[1],{k:'farm',b:G.blds[3]});order(G.units[2],{k:'gather',x:34,y:76});
+ [[22,71],[5,45],[49,55],[36,29],[7,19],[46,11]].forEach(([x,y])=>{G.tiles[id(x,y)]={t:GRASS,a:0};G.relics.add(id(x,y))});
+ [[3,67,{wood:100}],[52,77,{food:120}],[42,44,{stone:80}],[17,35,{gold:60}],[29,42,{food:100,wood:60}],[53,25,{gold:80}],[4,4,{gold:100,stone:60}]].forEach(([x,y,r])=>{G.tiles[id(x,y)]={t:GRASS,a:0};G.loot.set(id(x,y),r)});
+ updVis();
 }
+/* Kriegsnebel: vis = jetzt sichtbar, seen = schon erkundet */
+function updVis(){
+ const v=G.vis;v.fill(0);
+ const see=(cx,cy,r)=>{for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(H-1,cy+r);y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(W-1,cx+r);x++)if((x+.5-cx)**2+(y+.5-cy)**2<=r*r){v[id(x,y)]=1;G.seen[id(x,y)]=1}};
+ for(const u of G.units)if(!u.z&&u.hp>0)see(u.x,u.y,SIGHT[u.k]+(G.age>=3?1:0));
+ for(const b of G.blds)if(!b.enemy)see(b.x+b.s/2,b.y+b.s/2,{center:8,tower:9}[b.k]||4);
+}
+const visU=u=>G.vis[id(u.x|0,u.y|0)];
 function addB(k,x,y){
  const d=BUILD[k],b={k,x,y,s:d.s,hp:d.hp,max:d.hp,enemy:!!d.enemy,cd:0,crop:'auto',last:'',plant:'wheat',g:0,fert:1,milk:0};
  G.blds.push(b);for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const t=G.tiles[id(x+i,y+j)];t.t=GRASS;t.b=b}G.dirty=true;return b;
@@ -124,17 +144,18 @@ function path(u,x,y,s,adj){
 }
 /* Flussfeld für die Zombies: Mauern sind teuer, aber nicht unmöglich */
 function field(){
- const D=new Float32Array(W*H).fill(1e9),open=[];
- for(const b of G.blds)if(!b.enemy&&b.k!=='wall'&&b.k!=='farm')for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++){const c=id(b.x+i,b.y+j);D[c]=b.k==='center'?0:6;open.push(c)}
- while(open.length){
-  let m=0;for(let i=1;i<open.length;i++)if(D[open[i]]<D[open[m]])m=i;
-  const c=open[m];open[m]=open[open.length-1];open.pop();
+ const D=new Float32Array(W*H).fill(1e9),hp=[];
+ const put=(c,d)=>{hp.push([d,c]);let i=hp.length-1;while(i){const p=(i-1)>>1;if(hp[p][0]<=hp[i][0])break;[hp[p],hp[i]]=[hp[i],hp[p]];i=p}};
+ const take=()=>{const top=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===i)break;[hp[m],hp[i]]=[hp[i],hp[m]];i=m}}return top};
+ for(const b of G.blds)if(!b.enemy&&b.k!=='wall'&&b.k!=='farm')for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++){const c=id(b.x+i,b.y+j);D[c]=b.k==='center'?0:6;put(c,D[c])}
+ while(hp.length){
+  const [dd,c]=take();if(dd>D[c])continue;
   const cx=c%W,cy=c/W|0;
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
    const nx=cx+dx,ny=cy+dy;if(!inb(nx,ny))continue;
    const t=G.tiles[id(nx,ny)];if(t.t===WATER||t.t===CANAL)continue;
    const cost=t.t===FOREST||t.t===STONE||t.t===GOLD?14:t.b&&t.b.k==='wall'?18:1;
-   const v=D[c]+cost;if(v<D[id(nx,ny)]){D[id(nx,ny)]=v;open.push(id(nx,ny))}
+   const v=D[c]+cost;if(v<D[id(nx,ny)]){D[id(nx,ny)]=v;put(id(nx,ny),v)}
   }
  }
  G.flow=D;G.dirty=false;
@@ -159,7 +180,7 @@ function hit(a,t,dmg,range){
  t.hp-=dmg;
 }
 function nearest(u,list,max){let r=null,bd=max;for(const e of list){const d=dist(u,e);if(d<bd){bd=d;r=e}}return r}
-function findRes(x,y,t){let r=null,bd=12;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(G.tiles[id(i,j)].t===t){const d=Math.hypot(i-x,j-y);if(d<bd){bd=d;r=[i,j]}}return r}
+function findRes(x,y,t){let r=null,bd=12;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(G.tiles[id(i,j)].t===t&&G.seen[id(i,j)]){const d=Math.hypot(i-x,j-y);if(d<bd){bd=d;r=[i,j]}}return r}
 const RES={[FOREST]:'wood',[STONE]:'stone',[GOLD]:'gold'};
 function deliver(u,dt){
  const s=nearest(u,G.blds.filter(b=>b.k==='center'||b.k==='store'),1e9);if(!s)return true;
@@ -214,14 +235,14 @@ function villager(u,dt){
  return false;
 }
 function friendly(u,dt,foes){
- const d=UNIT[u.k],o=u.o;
- if(u.k==='vil'&&o&&o.k!=='attack'){villager(u,dt);return}
+ const d=UNIT[u.k],o=u.o,civ=u.k==='vil'||u.k==='dog';
+ if(civ&&o&&o.k!=='attack'){villager(u,dt);return}
  if(o&&o.k==='attack'&&!alive(o.e))u.o=null;
  if(u.o&&u.o.k==='move'){if(goTo(u,u.o.x,u.o.y,1,false,dt)||(u.path&&!u.path.length))u.o=null;return}
- let e=u.o?u.o.e:nearest(u,foes,u.k==='vil'?1.3:Math.max(5,d.range));
+ let e=u.o?u.o.e:nearest(u,foes,civ?1.3:Math.max(5,d.range));
  if(!e)return;
  if(dist(u,e)<=d.range){u.path=null;if(u.cd<=0){u.cd=u.k==='siege'?2.5:1;hit(u,e,d.dmg*u.m,d.range)}}
- else if(u.k!=='vil'||u.o){
+ else if(!civ||u.o){
   if(!u.path||!u.path.length||(u.wait-=dt)<0){u.wait=1;u.path=path(u,e.x|0,e.y|0,e.s||1,true)}
   walk(u,dt);
  }
@@ -257,7 +278,7 @@ function spawn(){
  for(let i=0;i<Math.min(2+w+(winter&&w>1?3:0),18);i++)list.push('zombie');
  for(let i=0;i<Math.min(w-1,7);i++)list.push('cow');
  for(let i=0;i<Math.min(w-3,6);i++)list.push('rcow');
- list.forEach(k=>{const u=addU(k,rnd(12,17),rnd(4.1,6));u.x=(u.x|0)+.5;u.y=(u.y|0)+.5});
+ list.forEach(k=>{const u=addU(k,rnd(24,31),rnd(6.1,8));u.x=(u.x|0)+.5;u.y=(u.y|0)+.5});
  say(`⚠️ Welle ${w} aus dem Norden: ${list.length} Untote${winter?' (Winterverstärkung)':''}`);
 }
 function update(dt){
@@ -266,6 +287,8 @@ function update(dt){
  if((G.next-=dt)<=0){spawn();G.next=Math.max(60,100-G.wave*4)}
  const foes=G.units.filter(u=>u.z&&u.hp>0),own=G.units.filter(u=>!u.z&&u.hp>0);
  for(const u of G.units){if(u.hp<=0)continue;u.cd-=dt;u.z?zombie(u,dt,own):friendly(u,dt,foes)}
+ for(const u of own){const c=id(u.x|0,u.y|0),l=G.loot.get(c);if(l){G.loot.delete(c);for(const k in l)G.res[k]+=l[k];say('🎁 Vergessene Vorräte: '+costStr(l))}}
+ if((G.visT-=dt)<=0){G.visT=.2;updVis()}
  for(const b of G.blds){
   b.cd-=dt;
   if(b.k==='farm'&&b.g>0&&b.g<1){const s=season(),r=s===3?(b.plant==='turnip'?.5:0):s===1?1.2:1;b.g=Math.min(1,b.g+dt/20*r*(watered(b)?2:1))}
@@ -281,7 +304,7 @@ function update(dt){
   if(alive(b)){const p=freeNear(b);if(p){addU(q.k,p[0]+.5,p[1]+.5)}}
  }
  if((G.eat+=dt)>=10){G.eat=0;
-  const need=own.reduce((n,u)=>n+(u.k==='vil'?1:2),0);
+  const need=own.reduce((n,u)=>n+(u.k==='vil'||u.k==='dog'?1:2),0);
   G.res.food=Math.max(0,G.res.food-need);
   if(G.res.food<=0){say('🍽️ Hunger! Dein Volk wird schwach.');own.forEach(u=>u.hp-=6)}
  }
@@ -304,7 +327,7 @@ function say(s){if(typeof document==='undefined')return;const m=document.getElem
 
 /* ---------- Darstellung ---------- */
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let cam={x:15*T,y:36*T,z:1},vw=0,vh=0;
+let cam={x:27.5*T,y:72*T,z:1},vw=0,vh=0;
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;vw=r.width;vh=r.height;cv.width=vw*d;cv.height=vh*d}
 addEventListener('resize',resize);
 const circ=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()};
@@ -317,9 +340,12 @@ function draw(){
  cam.x=Math.max(0,Math.min(W*T,cam.x));cam.y=Math.max(0,Math.min(H*T,cam.y));
  ctx.translate(vw/2,vh/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
  const grass=['#4f7d3a','#5a8234','#77712f','#b9c9cf'][s];
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+ const x0=Math.max(0,Math.floor((cam.x-vw/2/cam.z)/T)-1),x1=Math.min(W-1,Math.ceil((cam.x+vw/2/cam.z)/T)),y0=Math.max(0,Math.floor((cam.y-vh/2/cam.z)/T)-1),y1=Math.min(H-1,Math.ceil((cam.y+vh/2/cam.z)/T));
+ const onScr=(x,y,m)=>x>=x0-m&&x<=x1+m&&y>=y0-m&&y<=y1+m;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
   const t=G.tiles[id(x,y)],px=x*T,py=y*T;
-  rec(px,py,T+1,T+1,y<8?'#a8bcc8':grass);
+  if(!G.seen[id(x,y)])continue;
+  rec(px,py,T+1,T+1,y<SNOW?'#a8bcc8':grass);
   if((x*7+y*13)%5===0)rec(px,py,T,T,'#0000000d');
   if(t.t===WATER||t.t===CANAL){rec(px,py,T+1,T+1,s===3?'#6fa3c4':'#2f6f9f');rec(px+6+Math.sin(G.time*2+y)*3,py+14,12,2,'#fff5')}
   if(t.t===FOREST){rec(px+14,py+20,4,9,'#5b3d24');circ(px+16,py+14,12,s===2?'#8a5a1f':'#24512c');circ(px+12,py+11,5,'#ffffff18')}
@@ -327,9 +353,11 @@ function draw(){
   if(t.t===GOLD){circ(px+12,py+19,9,'#8a7b55');circ(px+22,py+16,8,'#e6bb3a');circ(px+14,py+14,4,'#ffe27a')}
   if(t.t===TRAP){circ(px+16,py+16,12,'#2a1b10');for(let i=0;i<3;i++)rec(px+9+i*6,py+13,2,9,'#c9b58a')}
   if(G.relics.has(id(x,y))&&!t.b){const a=Math.sin(G.time*4+x)*3;ctx.fillStyle='#ffe680';txt('✦',px+16,py+16,15+a)}
+  if(G.loot.has(id(x,y))){rec(px+7,py+12,18,13,'#8a5a2b');rec(px+7,py+12,18,4,'#b07a3c');rec(px+15,py+15,3,4,'#f2d36b')}
  }
  if(G.sel[0]&&G.sel[0].o&&G.sel[0].o.k==='dig')for(const [x,y] of G.sel[0].o.list){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.strokeRect(x*T+4,y*T+4,T-8,T-8)}
  for(const b of G.blds){
+  if(!G.seen[id(b.x,b.y)]||!onScr(b.x,b.y,3))continue;
   const px=b.x*T,py=b.y*T,w=b.s*T;
   if(b.k==='farm'){
    rec(px+1,py+1,w-2,w-2,watered(b)?'#4a3220':'#6b4a2b');
@@ -346,6 +374,7 @@ function draw(){
   if(b.hp<b.max)bar(px+2,py-3,w-4,b.hp/b.max,b.enemy?'#f55':'#7e5');
  }
  for(const u of G.units){
+  if((u.z&&!visU(u))||!onScr(u.x,u.y,1))continue;
   const x=u.x*T,y=u.y*T;
   if(G.sel.includes(u)){ctx.strokeStyle='#ffe066';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,13,0,7);ctx.stroke()}
   if(u.k==='cow'||u.k==='rcow'){
@@ -354,6 +383,7 @@ function draw(){
    if(u.k==='rcow'){rec(x-4,y-15,7,10,'#4b6660');circ(x,y-18,5,'#9fd0b8');rec(x+1,y-19,2,2,'#3ff');rec(x+5,y-24,2,18,'#cfefff')}
   }else if(u.z){rec(x-5,y-3,10,12,'#4b6660');circ(x,y-7,6,'#9fd0b8');rec(x-3,y-8,2,2,'#3ff');rec(x+1,y-8,2,2,'#3ff')}
   else if(u.k==='siege'){rec(x-11,y-2,22,8,'#7a5230');circ(x-7,y+8,4,'#333');circ(x+7,y+8,4,'#333');G.age>=4?rec(x-2,y-8,16,6,'#222'):rec(x-2,y-13,4,14,'#a87b47')}
+  else if(u.k==='dog'){rec(x-8,y-2,14,7,'#9a6a3a');rec(x+4,y-7,7,7,'#9a6a3a');rec(x+5,y-9,2,3,'#5a3a20');rec(x-12,y-5,4,3,'#9a6a3a');rec(x-7,y+5,2,4,'#5a3a20');rec(x+3,y+5,2,4,'#5a3a20');rec(x+8,y-5,2,2,'#111');rec(x-4,y-2,6,3,'#f2ead8')}
   else{
    if(u.k==='rider'){rec(x-10,y+1,20,9,'#8b5a32');rec(x+7,y-5,6,8,'#8b5a32')}
    rec(x-5,y-4,10,12,{vil:'#d9a441',club:'#b5432f',bow:'#3f8a4a',rider:'#3a5fb0'}[u.k]);circ(x,y-8,5,'#f0c9a0');
@@ -363,15 +393,43 @@ function draw(){
   }
   if(u.hp<u.max)bar(x-10,y-(u.k==='rcow'?28:16),20,u.hp/u.max,u.z?'#f55':'#7e5');
  }
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const c=id(x,y);if(!G.seen[c])rec(x*T,y*T,T+1,T+1,'#0a0f0c');else if(!G.vis[c])rec(x*T,y*T,T+1,T+1,'#00000075')}
  ctx.strokeStyle='#fff3b0';ctx.lineWidth=2;for(const p of G.shots){ctx.beginPath();ctx.moveTo(p.x*T,p.y*T);ctx.lineTo(p.tx*T,p.ty*T);ctx.stroke()}
 }
+
+/* Minikarte: 3 px pro Feld */
+const mm=document.getElementById('mm'),mctx=mm.getContext('2d'),mimg=new ImageData(W,H),mtmp=document.createElement('canvas');
+mm.width=W*3;mm.height=H*3;mtmp.width=W;mtmp.height=H;
+const hex=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const MC={[GRASS]:hex('#4f7d3a'),[FOREST]:hex('#24512c'),[STONE]:hex('#9a9fa1'),[GOLD]:hex('#e6bb3a'),[WATER]:hex('#2f6f9f'),[CANAL]:hex('#2f6f9f'),[TRAP]:hex('#2a1b10')},SNOWC=hex('#a8bcc8');
+function minimap(){
+ const d=mimg.data;
+ for(let c=0;c<W*H;c++){
+  const t=G.tiles[c],y=c/W|0;let col;
+  if(!G.seen[c])col=[8,12,10];
+  else{
+   col=t.b?(t.b.enemy?[255,75,75]:t.b.k==='farm'?[140,100,60]:[255,211,77]):t.t===GRASS&&y<SNOW?SNOWC:MC[t.t];
+   if(G.relics.has(c)||G.loot.has(c))col=[255,240,150];
+   if(!G.vis[c])col=col.map(v=>v*.5);
+  }
+  d[c*4]=col[0];d[c*4+1]=col[1];d[c*4+2]=col[2];d[c*4+3]=255;
+ }
+ for(const u of G.units){if(u.z&&!visU(u))continue;const c=id(u.x|0,u.y|0)*4;d[c]=255;d[c+1]=u.z?50:255;d[c+2]=u.z?50:255}
+ mtmp.getContext('2d').putImageData(mimg,0,0);
+ mctx.imageSmoothingEnabled=false;mctx.drawImage(mtmp,0,0,W*3,H*3);
+ mctx.strokeStyle='#fff';mctx.lineWidth=1.5;
+ mctx.strokeRect((cam.x-vw/2/cam.z)/T*3,(cam.y-vh/2/cam.z)/T*3,vw/cam.z/T*3,vh/cam.z/T*3);
+}
+function mmJump(e){const r=mm.getBoundingClientRect();cam.x=(e.clientX-r.left)/r.width*W*T;cam.y=(e.clientY-r.top)/r.height*H*T;minimap()}
+mm.addEventListener('pointerdown',e=>{mm.setPointerCapture(e.pointerId);mmJump(e)});
+mm.addEventListener('pointermove',e=>{if(mm.hasPointerCapture(e.pointerId))mmJump(e)});
 
 /* ---------- Oberfläche ---------- */
 const $=i=>document.getElementById(i);
 let lastUI='';
 function ui(){
  const r=G.res;
- $('top').innerHTML=['food','wood','stone','gold','relic'].map(k=>`<span>${ICON[k]} ${Math.floor(r[k])}</span>`).join('')+`<span>👥 ${pop()}/${popCap()}</span><small>${AGES[G.age]} · ${SEAS[season()]} · nächste Welle ${Math.ceil(G.next)}s</small>`;
+ $('top').innerHTML=['food','wood','stone','gold','relic'].map(k=>`<span>${ICON[k]} ${Math.floor(r[k])}</span>`).join('')+`<span>👥 ${pop()}/${popCap()}</span><small>${AGES[G.age]} · 🗺️ ${Math.round(G.seen.reduce((a,v)=>a+v,0)/W/H*100)}% erkundet · ${SEAS[season()]} · nächste Welle ${Math.ceil(G.next)}s</small>`;
  const B=[];let info='';
  const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on});
  const s=G.sel[0];
@@ -405,9 +463,11 @@ function ui(){
   }
   add('✕ Abwählen','',()=>G.sel=[]);
  }else{
-  info=G.age?'Tippe Einheiten oder Gebäude an.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
+  info=G.age?'Tipp: Im Nebel warten Rohstoffe, Relikte ✦ und Vorräte 🎁. Hütehund im Dorfzentrum.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
   add('😴 Freie Arbeiter',G.units.filter(u=>u.k==='vil'&&!u.o).length+' frei',()=>{let l=G.units.filter(u=>u.k==='vil'&&!u.o);if(!l.length)l=G.units.filter(u=>u.k==='vil').slice(-1);pick(l.slice(0,1))});
-  add('⚔️ Armee',G.units.filter(u=>!u.z&&u.k!=='vil').length+' Kämpfer',()=>{G.sel=G.units.filter(u=>!u.z&&u.k!=='vil')});
+  const army=()=>G.units.filter(u=>!u.z&&u.k!=='vil'&&u.k!=='dog'),dogs=G.units.filter(u=>u.k==='dog');
+  add('⚔️ Armee',army().length+' Kämpfer',()=>{G.sel=army()});
+  if(dogs.length)add('🐕 Hund',dogs.length+'× Späher',()=>pick([dogs[0]]));
   add('🏛️ Zentrum','',()=>pick([G.blds.find(b=>b.k==='center')]));
   add(G.paused?'▶️ Weiter':'⏸️ Pause','',()=>G.paused=!G.paused);
  }
@@ -419,44 +479,45 @@ function ui(){
 function pick(l){G.sel=l.filter(Boolean);const s=G.sel[0];if(s){cam.x=(s.x+(s.s||0)/2)*T;cam.y=(s.y+(s.s||0)/2)*T}}
 function tap(wx,wy){
  const x=wx/T|0,y=wy/T|0;if(!inb(x,y))return;
- const t=G.tiles[id(x,y)];
+ const t=G.tiles[id(x,y)],seen=G.seen[id(x,y)];
  if(G.mode==='dig'){
+  if(!seen){say('Erst erkunden.');return}
   if(t.t!==GRASS||t.b){say('Hier kann man nicht graben.');return}
   for(const u of G.sel){if(!u.o||u.o.k!=='dig')order(u,{k:'dig',list:[]});if(!u.o.list.some(p=>p[0]===x&&p[1]===y))u.o.list.push([x,y])}
   return;
  }
  if(G.mode){
   const d=BUILD[G.mode];
-  for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const c=inb(x+i,y+j)&&G.tiles[id(x+i,y+j)];if(!c||c.t!==GRASS||c.b||y+j<9||G.units.some(u=>(u.x|0)===x+i&&(u.y|0)===y+j&&G.mode!=='farm')){say('Kein Platz hier.');return}}
+  for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const c=inb(x+i,y+j)&&G.tiles[id(x+i,y+j)];if(!c||!G.seen[id(x+i,y+j)]||c.t!==GRASS||c.b||y+j<SNOW+2||G.units.some(u=>(u.x|0)===x+i&&(u.y|0)===y+j&&G.mode!=='farm')){say('Kein Platz hier.');return}}
   if(!can(d.cost)){say('Nicht genug Rohstoffe.');return}
   pay(d.cost);const b=addB(G.mode,x,y);
   if(G.mode==='farm'){const u=G.sel.find(u=>!u.o||u.o.k!=='farm');if(u){order(u,{k:'farm',b});G.sel=G.sel.filter(v=>v!==u)}G.mode=null}
   else if(G.mode!=='wall')G.mode=null;
   return;
  }
- const u=nearest({x:wx/T,y:wy/T},G.units,.8),mine=G.sel.filter(s=>!s.s);
+ const u=nearest({x:wx/T,y:wy/T},G.units.filter(u=>!u.z||visU(u)),.8),mine=G.sel.filter(s=>!s.s),eb=seen&&t.b&&t.b.enemy?t.b:null;
  if(u&&!u.z){G.sel=G.sel.includes(u)?[]:[u];return}
  if(mine.length){
-  const e=u||(t.b&&t.b.enemy?t.b:null);
+  const e=u||eb;
   for(const m of mine){
    if(e)order(m,{k:'attack',e});
-   else if(m.k==='vil'&&RES[t.t])order(m,{k:'gather',x,y});
+   else if(m.k==='vil'&&seen&&RES[t.t])order(m,{k:'gather',x,y});
    else if(m.k==='vil'&&t.b&&t.b.k==='farm')order(m,{k:'farm',b:t.b});
-   else if(t.b){G.sel=[t.b];return}
+   else if(t.b&&seen){G.sel=[t.b];return}
    else order(m,{k:'move',x,y});
   }
   if(!e&&mine.every(m=>m.k==='vil'))G.sel=[];
   return;
  }
  G.sel=t.b&&!t.b.enemy?[t.b]:[];
- if(t.b&&t.b.enemy)say('Das Frostnest. Wähle deine Armee und tippe darauf.');
+ if(eb)say('Das Frostnest. Wähle deine Armee und tippe darauf.');
 }
 const ptr=new Map();let moved=0,pinch=0;
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1)moved=0;else moved=99;pinch=0});
 cv.addEventListener('pointermove',e=>{
  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){cam.x-=dx/cam.z;cam.y-=dy/cam.z}}
- else{const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.z=Math.max(.45,Math.min(2,cam.z*d/pinch));pinch=d}
+ else{const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)cam.z=Math.max(.3,Math.min(2,cam.z*d/pinch));pinch=d}
 });
 cv.addEventListener('pointerup',e=>{if(ptr.size===1&&moved<=8){tap((e.offsetX-vw/2)/cam.z+cam.x,(e.offsetY-vh/2)/cam.z+cam.y);lastUI='';ui()}ptr.delete(e.pointerId)});
 cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
@@ -469,7 +530,7 @@ newGame();resize();
 $('go').onclick=()=>{$('ov').style.display='none';G.paused=false;resize()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G)G.paused=true});
 let last=0,uiT=0;
-function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();if((uiT+=dt)>.3||!lastUI){uiT=0;ui()}requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();if((uiT+=dt)>.3||!lastUI){uiT=0;ui();minimap()}requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
 </body>
