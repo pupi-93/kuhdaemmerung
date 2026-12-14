@@ -135,10 +135,10 @@ export function newGame(n){
  for(const [x,y,r] of [[22,92,3],[30,70,3],[10,70,2],[22,56,3],[26,40,2],[8,40,2],[30,24,3],[12,14,2],[20,6,2],[30,106,2],[30,86,2]])both(x,y,r,FOREST,60);
  for(const [x,y] of [[16,80],[28,50],[34,30],[8,94],[24,20]])both(x,y,1,STONE,300);
  for(const [x,y] of [[4,64],[20,46],[16,30],[32,8],[34,60]])both(x,y,1,GOLD,300);
- addB('center',8,108,0);addB('center',W-10,108,1);
  addB('nest',38,2,-1);
  for(let p=0;p<n;p++){
   const X=(x,s=1)=>p?W-s-x:x;
+  addB('center',X(8,2),108,p);
   const f1=addB('farm',X(4),108,p),f2=addB('farm',X(4),109,p);
   const v=[[6,110],[9,110],[10,109]].map(([x,y])=>addU('vil',X(x)+.5,y+.5,p));
   order(v[0],{k:'farm',b:f1.id});order(v[1],{k:'farm',b:f2.id});order(v[2],{k:'gather',x:X(14),y:105});
