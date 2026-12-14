@@ -156,6 +156,8 @@ const cam={x:0,y:0,z:.85};let vw=0,vh=0;
 const face=new Map(); /* Blickrichtung je Einheit: -1 links, 1 rechts */
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;vw=r.width;vh=r.height;cv.width=vw*d;cv.height=vh*d}
 addEventListener('resize',resize);
+/* Leiste wächst mit ihrem Inhalt: Spielfläche passt sich dann an */
+new ResizeObserver(resize).observe($('wrap'));
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
