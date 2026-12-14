@@ -36,9 +36,9 @@ export const UNIT={
  rider:{n:'Reiter',hp:140,dmg:16,range:1.2,spd:3.4,cost:{food:90,gold:30},age:2,at:'stable',t:11},
  knight:{n:'Ritter',hp:230,dmg:22,range:1.2,spd:3,cost:{food:120,gold:75},age:3,at:'stable',t:14},
  siege:{n:'Katapult',hp:110,dmg:45,range:6,spd:1.1,cost:{wood:120,gold:60},age:3,at:'workshop',t:16},
- zombie:{n:'Frostzombie',hp:45,dmg:7,range:1.1,spd:1,z:1},
- cow:{n:'Zombiekuh',hp:120,dmg:12,range:1.2,spd:1.5,z:1},
- rcow:{n:'Kuhreiter',hp:190,dmg:18,range:1.3,spd:1.7,z:1}
+ zombie:{n:'Frostzombie',hp:36,dmg:7,range:1.1,spd:1,z:1},
+ cow:{n:'Zombiekuh',hp:70,dmg:12,range:1.2,spd:1.5,z:1},
+ rcow:{n:'Kuhreiter',hp:110,dmg:18,range:1.3,spd:1.7,z:1}
 };
 /* Technologie-Baum: wird im Gebäude "at" erforscht */
 export const TECH={
@@ -105,7 +105,7 @@ const taken=t=>isUnit(t)&&!t.z&&MIL.includes(t.k)?(has(t.p,'mail')?.8:1)*(has(t.
 function scaleHp(e,f){e.max*=f;e.hp*=f}
 
 export function newGame(n){
- G={n,time:0,wave:0,next:150,over:0,paused:0,nid:1,pl:[],units:[],blds:[],tt:[],ta:[],tb:[],relics:[],shots:[],ev:[],tch:[],dirty:1};
+ G={n,time:0,wave:0,next:210,over:0,paused:0,nid:1,pl:[],units:[],blds:[],tt:[],ta:[],tb:[],relics:[],shots:[],ev:[],tch:[],dirty:1};
  IDX=new Map();
  for(let i=0;i<n;i++)G.pl.push({res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,queue:[],eat:0,price:{food:1,wood:1,stone:1.4},out:0,tech:[]});
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
@@ -140,7 +140,7 @@ function delB(b){
  G.dirty=1;
 }
 function addU(k,x,y,p){
- const d=UNIT[k],z=!!d.z,m=z?1+G.wave*.04:1+G.pl[p].age*(k==='vil'?.1:.25);
+ const d=UNIT[k],z=!!d.z,m=z?1+G.wave*.02:1+G.pl[p].age*(k==='vil'?.1:.25);
  const hp=d.hp*m*hpMul(k,p),u={id:G.nid++,p:z?-1:p,k,x,y,hp,max:hp,m,z,o:null,path:null,cd:0,carry:0,ct:null,stun:0,wait:0,next:null};
  G.units.push(u);IDX.set(u.id,u);return u;
 }
@@ -306,12 +306,12 @@ function zombie(u,dt,prey,targets){
  walk(u,dt);
 }
 function spawn(){
- G.wave++;const w=G.wave,winter=ssn()===3,f=G.n>1?1.7:1;
+ G.wave++;const w=G.wave,winter=ssn()===3,f=G.n>1?1.3:1;
  const cnt=(v,cap)=>Math.round(Math.max(0,Math.min(v,cap))*f);
  const list=[];
- for(let i=0;i<cnt(2+w+(winter&&w>1?3:0),18);i++)list.push('zombie');
- for(let i=0;i<cnt(w-1,7);i++)list.push('cow');
- for(let i=0;i<cnt(w-3,6);i++)list.push('rcow');
+ for(let i=0;i<cnt(1+Math.floor(w*.7)+(winter&&w>2?2:0),12);i++)list.push('zombie');
+ for(let i=0;i<cnt(w-3,4);i++)list.push('cow');
+ for(let i=0;i<cnt(w-7,3);i++)list.push('rcow');
  list.forEach(k=>addU(k,(rnd(16,24)|0)+.5,(rnd(4.1,6)|0)+.5,-1));
  say(`⚠️ Welle ${w} aus dem Norden: ${list.length} Untote${winter?' (Winterverstärkung)':''}`);
 }
@@ -324,7 +324,7 @@ export function tick(state){
  use(state);if(G.over||G.paused)return;
  const dt=DT;G.time+=dt;
  if(G.dirty||!G._flow)field();
- if((G.next-=dt)<=0){spawn();G.next=Math.max(60,100-G.wave*4)}
+ if((G.next-=dt)<=0){spawn();G.next=Math.max(110,150-G.wave*4)}
  const foes=G.units.filter(u=>u.z&&u.hp>0),own=G.units.filter(u=>!u.z&&u.hp>0),targets=G.blds.filter(b=>b.p>=0&&b.k!=='wall');
  for(const u of G.units){if(u.hp<=0)continue;u.cd-=dt;u.z?zombie(u,dt,own,targets):friendly(u,dt,foes)}
  for(const b of G.blds){
