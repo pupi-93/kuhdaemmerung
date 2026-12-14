@@ -20,7 +20,8 @@ Handy B ──WebSocket──┘                         │  • Schnappschuss 
 | Simulation | `public/sim.js` | Spiellogik, reines JSON, läuft im Server **und** im Solo-Modus im Browser |
 | Server | `src/room.js` | Durable Object: Lobby, Sitzplätze, Tick-Schleife, Befehle prüfen |
 | Einstieg | `src/worker.js` | liefert Dateien aus, vergibt Codes, leitet WebSockets weiter |
-| Client | `public/client.js` | Zeichnen, Eingabe, 200 ms Interpolationspuffer gegen Ruckeln |
+| Client | `public/client.js` | Eingabe, Menüs, Bau-/Technologiebaum, 200 ms Interpolationspuffer gegen Ruckeln |
+| Grafik | `public/render.js` | Iso-Ansicht (45°) im Low-Poly-Stil: vorgerenderter Boden, Objekte nach Tiefe sortiert |
 
 - **Ruckelfrei:** Server rechnet, Handys interpolieren zwischen Schnappschüssen; Netz-Jitter bis ~200 ms bleibt unsichtbar.
 - **Wiederverbinden:** Sitzplatz hängt an einem Token im Browser; Reload/Funkloch → automatisch zurück ins Spiel.
@@ -33,6 +34,12 @@ npm install
 npm run dev      # lokal auf http://localhost:8787
 npm run deploy   # zu Cloudflare
 ```
+
+## Bau- & Technologiebaum
+
+Im Spiel unter **🌳 Baum**. Gebäude brauchen ein Zeitalter und oft ein Vorgängergebäude
+(z. B. Schmiede → Turm/Universität → Werkstatt). 20 Technologien werden in den Gebäuden erforscht
+(Doppelaxt, Spitzhacke, Schwerer Pflug, Kettenhemd, Ballistik …).
 
 ## Regeln
 

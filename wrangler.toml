@@ -4,6 +4,7 @@ compatibility_date = "2025-09-01"
 
 [build]
 command = "node build.mjs"
+watch_dir = ["src/room.js", "src/worker.js", "public"]
 
 [[durable_objects.bindings]]
 name = "ROOM"
