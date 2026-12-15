@@ -1,5 +1,5 @@
 /* Grafik-Einstellungen: Kamera und Darstellung. Werden im Browser gespeichert (localStorage). */
-export const GFX_DEF={tilt:1,zoom:.85,zoomMax:2,pan:1,grid:false,shadows:true,detail:1};
+export const GFX_DEF={tilt:1,zoom:.85,zoomMax:2,pan:1,grid:false,shadows:true,detail:1,style:'iso'};
 export const GFX={...GFX_DEF};
 const lim=(v,a,b,d)=>Number.isFinite(+v)?Math.max(a,Math.min(b,+v)):d;
 try{
@@ -11,5 +11,6 @@ try{
  GFX.grid=!!s.grid;
  GFX.shadows=s.shadows!==false;
  GFX.detail=lim(s.detail,.5,1.5,GFX_DEF.detail);
+ GFX.style=s.style==='pixel'?'pixel':'iso';
 }catch{}
 export function saveGfx(){try{localStorage.kd_gfx=JSON.stringify(GFX)}catch{}}

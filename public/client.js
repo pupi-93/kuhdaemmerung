@@ -3,7 +3,13 @@
    (200 ms Puffer), damit es trotz Handynetz-Jitter flüssig läuft. */
 import {W,H,SEASON,SNOW,AGES,SEAS,ICON,AGECOST,BUILD,UNIT,TECH,UK,BK,TK,CROPS,OK,RES,GRASS,FOREST,STONE,GOLD,WATER,
  inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush,computeVis,decSeen} from './sim.js';
-import {VIEW,bounds,iso,toWorld,render,groundDirty,buildingAt,fxAt,fxStep} from './render.js';
+import * as ISO from './render.js';
+import * as PIX from './render_pixel.js';
+/* Zwei Grafikstile, umschaltbar im Grafik-Menü: Iso (drehbar, neigbar) und Pixel-Art (feste Kamera) */
+const VIEW=ISO.VIEW,RN=()=>GFX.style==='pixel'?PIX:ISO;
+const bounds=()=>RN().bounds(),iso=(...a)=>RN().iso(...a),toWorld=(...a)=>RN().toWorld(...a),render=(...a)=>RN().render(...a),
+ buildingAt=(...a)=>RN().buildingAt(...a),fxAt=(...a)=>RN().fxAt(...a),
+ groundDirty=()=>{ISO.groundDirty();PIX.groundDirty()},fxStep=dt=>{ISO.fxStep(dt);PIX.fxStep(dt)};
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
 VIEW.k=GFX.tilt;
 
@@ -185,7 +191,7 @@ function say(s){const m=$('msg');m.textContent=s;clearTimeout(msgT);msgT=setTime
 const cv=$('c'),ctx=cv.getContext('2d');
 const cam={x:0,y:0,z:GFX.zoom};let vw=0,vh=0;
 /* Bau-Vorschau: Gebäude-Feld unter dem Finger (nach Halten), Zustand: Bauart, Feldkoordinaten */
-let gh=null,holdT=0;
+let gh=null,holdT=0,lastZoom=0;
 const ghostAt=(px,py,k)=>{const [wx,wy]=toWorld((px-vw/2)/cam.z+cam.x,(py-vh/2)/cam.z+cam.y),s=BUILD[k].s;return{k,x:Math.round(wx-s/2),y:Math.round(wy-s/2)}};
 /* Grund, warum hier nicht gebaut werden kann – leer = erlaubt (spiegelt die Prüfung im Server) */
 function placeErr(k,x,y){
@@ -207,9 +213,19 @@ new ResizeObserver(resize).observe($('wrap'));
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
- const dpr=devicePixelRatio||1;
+ const dpr=devicePixelRatio||1,pix=GFX.style==='pixel';
+ cv.classList.toggle('pixel',pix);
+ /* Pixel-Art: Zoom rastet auf ganze Geräte-Pixel ein, damit die Grafik scharf bleibt */
+ if(pix&&!ptr.size&&performance.now()-lastZoom>220){const tz=PIX.snapZoom(cam.z,dpr);cam.z+=(tz-cam.z)*.3;if(Math.abs(tz-cam.z)<.002)cam.z=tz}
  const ghost=gh&&mode&&mode!=='dig'?{...gh,ok:!placeErr(gh.k,gh.x,gh.y)}:null;
  render(ctx,{vw,vh,cam,TT,TB,relics,R,S,me,time:rt,sel,mode,face,season:ssn(),dpr,SEEN,VIS:VISM,LOOT,AN,BORN,ghost});
+ /* Der Pixel-Renderer kennt keine Bau-Vorschau: Fläche hier darüberlegen */
+ if(pix&&ghost){
+  const s=BUILD[ghost.k].s,col=ghost.ok?'#7dff8a':'#ff5a4a';
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.translate(vw/2,vh/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
+  ctx.beginPath();[[0,0],[s,0],[s,s],[0,s]].forEach(([a,c],i)=>{const q=iso(ghost.x+a,ghost.y+c);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();
+  ctx.globalAlpha=.4;ctx.fillStyle=col;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=2.5/cam.z;ctx.stroke();
+ }
  if(rect){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='rgba(120,200,255,.15)';ctx.strokeStyle='#7ec8ff';ctx.lineWidth=2;
   const x=Math.min(rect.x0,rect.x1),y=Math.min(rect.y0,rect.y1),w=Math.abs(rect.x1-rect.x0),h=Math.abs(rect.y1-rect.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h)}
 }
@@ -320,7 +336,7 @@ function tap(px,py){
 const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* Zoom um einen Bildschirmpunkt: der Punkt darunter bleibt stehen (statt Zoom zur Bildmitte) */
-function zoomAt(px,py,f){const nz=clamp(cam.z*f,.4,GFX.zoomMax),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
+function zoomAt(px,py,f){const nz=clamp(cam.z*f,.4,GFX.zoomMax),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz;lastZoom=performance.now()}
 /* Baumodus: Gedrückt halten (ohne Wegziehen) zeigt die Vorschau; Ziehen danach verschiebt sie; Loslassen baut */
 function placeGhost(){const g=gh;gh=null;const e=placeErr(g.k,g.x,g.y);if(e)say(e);else{cmd({c:'build',k:g.k,x:g.x,y:g.y,ids:sel});if(g.k!=='wall')mode=null}lastUI='';ui()}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);clearTimeout(holdT);gh=null;
@@ -358,7 +374,8 @@ function buildGfxPanel(){
  ${gfxRow('gZoom','Start-Zoom',.4,2,.05,cam.z,v=>v.toFixed(2)+'×')}
  ${gfxRow('gZmax','Max. Zoom',1,3,.1,GFX.zoomMax,v=>v.toFixed(1)+'×')}
  ${gfxRow('gPan','Wisch-Tempo',.4,2.5,.1,GFX.pan,v=>v.toFixed(1)+'×')}
- <div class="gr"><span>Drehen</span></div>
+ <label class="gr"><span>Stil</span><select id="gStyle"><option value="iso">Iso (drehbar)</option><option value="pixel">Pixel-Art</option></select></label>
+ <div class="gr"><span>Drehen <small>(nur Iso)</small></span></div>
  <div class="grow"><button id="rl" class="mini alt">↺ 45°</button><button id="rr" class="mini alt">↻ 45°</button><button id="rz" class="mini alt">🧭 Nord</button></div>
  <label class="gc"><input type="checkbox" id="gGrid" ${GFX.grid?'checked':''}> Feldgitter</label>
  <label class="gc"><input type="checkbox" id="gSh" ${GFX.shadows?'checked':''}> Schatten</label>
@@ -376,7 +393,10 @@ function buildGfxPanel(){
  $('rl').onclick=()=>{VIEW.a-=Math.PI/4};
  $('rr').onclick=()=>{VIEW.a+=Math.PI/4};
  $('rz').onclick=()=>{VIEW.a=0};
- $('gRes').onclick=()=>{Object.assign(GFX,GFX_DEF);saveGfx();VIEW.a=0;VIEW.k=GFX.tilt;cam.z=GFX.zoom;groundDirty();buildGfxPanel()};
+ $('gStyle').value=GFX.style;
+ /* Stilwechsel: Kartenpunkt in der Bildmitte bleibt in der Mitte */
+ $('gStyle').onchange=e=>{const [wx,wy]=toWorld(cam.x,cam.y);GFX.style=e.target.value;saveGfx();focus(wx,wy);groundDirty()};
+ $('gRes').onclick=()=>{const [wx,wy]=toWorld(cam.x,cam.y);Object.assign(GFX,GFX_DEF);focus(wx,wy);saveGfx();VIEW.a=0;VIEW.k=GFX.tilt;cam.z=GFX.zoom;groundDirty();buildGfxPanel()};
  $('gfxX').onclick=()=>p.style.display='none';
 }
 $('gfxBtn').onclick=()=>{const p=$('gfxp');if(p.style.display==='block'){p.style.display='none';return}buildGfxPanel();p.style.display='block'};

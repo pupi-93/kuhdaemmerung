@@ -21,7 +21,9 @@ Handy B ──WebSocket──┘                         │  • Schnappschuss 
 | Server | `src/room.js` | Durable Object: Lobby, Sitzplätze, Tick-Schleife, Befehle prüfen |
 | Einstieg | `src/worker.js` | liefert Dateien aus, vergibt Codes, leitet WebSockets weiter |
 | Client | `public/client.js` | Eingabe, Menüs, Bau-/Technologiebaum, 200 ms Interpolationspuffer gegen Ruckeln |
-| Grafik | `public/render.js` | Iso-Ansicht (45°) im Low-Poly-Stil: vorgerenderter Boden, Objekte nach Tiefe sortiert |
+| Grafik (Iso) | `public/render.js` | Standard: flaches Gelände im Age-of-Empires-Stil, drehbar und neigbar, Bau-Vorschau |
+| Grafik (Pixel) | `public/render_pixel.js` + `pix.js`, `terrain.js`, `bld.js`, `units.js` | Pixel-Art mit fester Kamera, Zoom rastet auf ganze Pixel ein |
+| Grafik-Menü | `public/gfx.js` | ⚙️ im Spiel: Stil, Kamera-Neigung, Zoom, Wisch-Tempo, Drehen, Feldgitter, Schatten, Detail – gespeichert im Browser |
 
 - **Ruckelfrei:** Server rechnet, Handys interpolieren zwischen Schnappschüssen; Netz-Jitter bis ~200 ms bleibt unsichtbar.
 - **Wiederverbinden:** Sitzplatz hängt an einem Token im Browser; Reload/Funkloch → automatisch zurück ins Spiel.
@@ -56,3 +58,7 @@ Laufen, Hacken, Graben, Schießen und Schlagen sind in `public/render.js` (`draw
 
 - Ziel: bis in die Pulverzeit kommen und gemeinsam das Frostnest und die zwei Frosthöhlen zerstören. Solange das Nest steht, kommen Wellen. Verloren, wenn alle Dorfzentren fallen.
 - Schaufel: neben Wasser entsteht ein Bewässerungsgraben, auf Glitzern ein Relikt, sonst eine Fallgrube.
+
+## Bauen
+
+Gebäude im Menü wählen, dann auf die Karte tippen – oder **gedrückt halten**: Die Vorschau zeigt Fläche (grün = frei, rot = belegt) und Gebäude. Ziehen verschiebt sie, Loslassen baut.
