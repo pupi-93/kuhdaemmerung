@@ -21,7 +21,9 @@ Handy B ──WebSocket──┘                         │  • Schnappschuss 
 | Server | `src/room.js` | Durable Object: Lobby, Sitzplätze, Tick-Schleife, Befehle prüfen |
 | Einstieg | `src/worker.js` | liefert Dateien aus, vergibt Codes, leitet WebSockets weiter |
 | Client | `public/client.js` | Eingabe, Menüs, Bau-/Technologiebaum, 200 ms Interpolationspuffer gegen Ruckeln |
-| Grafik | `public/render.js` | Iso-Ansicht (45°) im Low-Poly-Stil: vorgerenderter Boden, Objekte nach Tiefe sortiert |
+| Grafik | `public/render.js` | Pixel-Art-Iso-Ansicht (feste Kamera): vorgerenderter Boden, Objekte nach Tiefe sortiert, Pixelgitter-Zoom |
+| Pixel-Werkzeug | `public/pix.js` | Pixelgenaues Malen ohne Kantenglättung, Hue-Shift-Farbrampen, Dithering, farbige Konturen |
+| Kunst | `public/terrain.js`, `bld.js`, `units.js` | Boden/Natur, Gebäude, Chibi-Einheiten – alles prozedural gemalt und zwischengespeichert |
 
 - **Ruckelfrei:** Server rechnet, Handys interpolieren zwischen Schnappschüssen; Netz-Jitter bis ~200 ms bleibt unsichtbar.
 - **Wiederverbinden:** Sitzplatz hängt an einem Token im Browser; Reload/Funkloch → automatisch zurück ins Spiel.
@@ -50,7 +52,9 @@ Im Spiel unter **🌳 Baum**. Gebäude brauchen ein Zeitalter und oft ein Vorgä
 
 ## Animationen
 
-Laufen, Hacken, Graben, Schießen und Schlagen sind in `public/render.js` (`drawUnit`, `humanA`). Partikel und Schadenszahlen (`fxAt`, `fxText`) entstehen im Client aus den Veränderungen zwischen zwei Schnappschüssen, nicht im Server.
+Jede Einheit hat 4-Bild-Folgen für Laufen, Stehen (mit Blinzeln) und jede Tätigkeit (Holz, Stein, Graben, Ernten, Nahkampf, Schießen, Beißen) in `public/units.js`. Treffer-Partikel entstehen im Takt der Bilder (`render.js`, `WORKFX`). Gebäude haben bewegte Teile (Fahnen, Mühlenflügel, Schmiedefeuer, Tempel-Leuchten, Frostnest) in `bld.js` (`liveParts`). Jahreszeiten färben Boden und Bäume um und lassen Blütenblätter, Glühwürmchen, Blätter oder Schnee fallen.
+
+Zoom rastet auf ganze Geräte-Pixel pro Kunst-Pixel ein (`snapZoom`), daher bleibt die Pixelgrafik scharf. Drehen/Neigen der Karte gibt es nicht mehr; der 🏠-Knopf springt zum Dorfzentrum.
 
 ## Regeln
 

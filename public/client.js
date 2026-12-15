@@ -3,7 +3,7 @@
    (200 ms Puffer), damit es trotz Handynetz-Jitter flüssig läuft. */
 import {W,H,SEASON,AGES,SEAS,ICON,AGECOST,BUILD,UNIT,TECH,UK,BK,TK,CROPS,OK,RES,FOREST,STONE,GOLD,WATER,
  inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush,computeVis,decSeen} from './sim.js';
-import {VIEW,bounds,iso,toWorld,render,groundDirty,buildingAt,fxAt,fxStep} from './render.js';
+import {bounds,iso,toWorld,render,groundDirty,buildingAt,fxAt,fxStep,snapZoom} from './render.js';
 
 const DELAY=.2;
 const $=i=>document.getElementById(i);
@@ -120,14 +120,6 @@ function view(dt){
   an.act=actOf(u,an.mv);
   /* Träger: Sack auf dem Rücken, wenn Arbeiter laufen und zuletzt gesammelt oder geerntet haben */
   an.sack=u.k==='vil'&&an.mv&&(u.ok==='gather'||u.ok==='farm')?(u.ok==='farm'?'#e8c84a':({[FOREST]:'#a0703a',[STONE]:'#9aa0a4',[GOLD]:'#e6bb3a'})[nearRes(u)]||'#a0703a'):null;
-  if(an.act==='chop'||an.act==='mine'||an.act==='dig'||an.act==='farm'){
-   an.nt=(an.nt||0)-dt;
-   if(an.nt<=0){
-    an.nt=an.act==='farm'?.55:.45;
-    if(an.act==='farm')fxAt(u.x,u.y,4,3,{c:'#8fce5a',s:.5,up:.7,g:2,l:.6,r:1.8});
-    else fxAt(u.x,u.y,6,4,{c:an.act==='chop'?'#c08a4a':an.act==='dig'?'#7a5a38':'#c8cdd0',s:.8,up:.9,g:3,l:.5,r:2});
-   }
-  }
   AN.set(u.id,an);units.push(iu);
  }
  for(const k of [...AN.keys()])if(!base.units.has(k))AN.delete(k);
@@ -180,12 +172,15 @@ function say(s){const m=$('msg');m.textContent=s;clearTimeout(msgT);msgT=setTime
 
 /* ---------- Darstellung ---------- */
 const cv=$('c'),ctx=cv.getContext('2d');
-const cam={x:0,y:0,z:.85};let vw=0,vh=0;
+const cam={x:0,y:0,z:1.1};let vw=0,vh=0;
 const face=new Map(); /* Blickrichtung je Einheit: -1 links, 1 rechts */
 function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;vw=r.width;vh=r.height;cv.width=vw*d;cv.height=vh*d}
 addEventListener('resize',resize);
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
+let lastZoom=0;
 function draw(){
+ const dpr=devicePixelRatio||1;
+ if(!ptr.size&&performance.now()-lastZoom>220){const tz=snapZoom(cam.z,dpr);cam.z+=(tz-cam.z)*.3;if(Math.abs(tz-cam.z)<.002)cam.z=tz}
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
  render(ctx,{vw,vh,cam,TT,TB,relics,R,S,me,time:rt,sel,mode,face,season:ssn(),dpr:devicePixelRatio||1,SEEN,VIS:VISM,LOOT,AN,BORN});
 }
@@ -279,7 +274,7 @@ function tap(px,py){
 const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* Zoom um einen Bildschirmpunkt: der Punkt darunter bleibt stehen (statt Zoom zur Bildmitte) */
-function zoomAt(px,py,f){const nz=clamp(cam.z*f,.4,2),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
+function zoomAt(px,py,f){const nz=clamp(cam.z*f,.5,2.2),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz;lastZoom=performance.now()}
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1)moved=0;else moved=99;pinch=0;ang=null;mid=null});
 cv.addEventListener('pointermove',e=>{
  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
@@ -287,8 +282,6 @@ cv.addEventListener('pointermove',e=>{
  /* zwei Finger: Abstand = Zoom, Drehwinkel = Drehung, gemeinsame Höhenbewegung = Neigung (wie Google Maps) */
  const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
  if(pinch&&d>0)zoomAt(m[0],m[1],d/pinch);
- if(ang!==null){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;VIEW.a+=da}
- if(mid)VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3);
  pinch=d;ang=an;mid=m;
 });
 cv.addEventListener('pointerup',e=>{if(ptr.size===1&&moved<=8){tap((e.offsetX-vw/2)/cam.z+cam.x,(e.offsetY-vh/2)/cam.z+cam.y);lastUI='';ui()}ptr.delete(e.pointerId)});
@@ -371,7 +364,7 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 resize();
-$('compass').onclick=()=>{VIEW.a=0;VIEW.k=1};
+$('compass').onclick=()=>{const c=S&&[...S.blds.values()].find(b=>b.k==='center'&&b.p===me);if(c)focus(c.x+1,c.y+1)};
 const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&name){connect(r0)}else showStart();
 requestAnimationFrame(loop);
