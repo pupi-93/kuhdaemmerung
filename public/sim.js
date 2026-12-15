@@ -214,6 +214,29 @@ function field(){
  G._flow=D;G.dirty=0;
 }
 function order(u,o){u.o=o;u.path=null;u.wait=0}
+/* Formation: n begehbare Felder um (x,y), nach Winkel sortiert zugeordnet, damit sich Wege kaum kreuzen */
+function slots(list,x,y){
+ const n=list.length,R=Math.ceil(Math.sqrt(n))+3,cand=[];
+ for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const X=x+i,Y=y+j;if(solid(X,Y))continue;cand.push([X,Y,Math.hypot(i,j)])}
+ cand.sort((a,b)=>a[2]-b[2]);
+ const pick=cand.slice(0,n),ang=(px,py)=>Math.atan2(py-y,px-x);
+ const us=list.slice().sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y));
+ pick.sort((a,b)=>ang(a[0],a[1])-ang(b[0],b[1]));
+ return us.map((u,i)=>pick[i]||[x,y]);
+}
+/* Einheiten schieben sich gegenseitig auseinander (Mindestabstand 0,6 Felder), nie auf unbegehbare Felder */
+function separate(){
+ const L=G.units.filter(u=>u.hp>0);
+ for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){
+  const a=L[i],b=L[j];let dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;
+  if(d2>=.36)continue;
+  if(d2<1e-6){dx=.01;dy=.01;d2=2e-4}
+  const d=Math.sqrt(d2),k=(.6-d)*.25/d;
+  const ax=a.x-dx*k,ay=a.y-dy*k,bx=b.x+dx*k,by=b.y+dy*k;
+  if(!solid(ax|0,ay|0,a.z)){a.x=ax;a.y=ay}
+  if(!solid(bx|0,by|0,b.z)){b.x=bx;b.y=by}
+ }
+}
 function step(u,p,sp,dt){
  const dx=p[0]-u.x,dy=p[1]-u.y,d=Math.hypot(dx,dy),m=sp*dt;
  if(d<=m){u.x=p[0];u.y=p[1];return true}u.x+=dx/d*m;u.y+=dy/d*m;return false;
@@ -356,6 +379,7 @@ export function tick(state){
  if((G.next-=dt)<=0){if(G.blds.some(b=>b.k==='nest'))spawn();G.next=Math.max(110,150-G.wave*4)}
  const foes=G.units.filter(u=>u.z&&u.hp>0),own=G.units.filter(u=>!u.z&&u.hp>0),targets=G.blds.filter(b=>b.p>=0&&b.k!=='wall');
  for(const u of G.units){if(u.hp<=0)continue;u.cd-=dt;u.z?zombie(u,dt,own,targets):friendly(u,dt,foes)}
+ separate();
  for(const b of G.blds){
   b.cd-=dt;
   if(b.k==='farm'&&b.g>0&&b.g<1){const s=ssn(),r=s===3?(b.plant==='turnip'?.5:0):s===1?1.2:1;b.g=Math.min(1,b.g+dt/20*r*(watered(G.tt,b)?2:1))}
@@ -409,12 +433,14 @@ export function command(state,p,m){
  const x=Math.floor(+m.x),y=Math.floor(+m.y),c=inb(x,y)?id(x,y):-1;
  if(m.c==='act'&&c>=0){
   const zu=nearest({x:+m.x,y:+m.y},G.units.filter(u=>u.z&&u.hp>0),.8),b=bAt(c),e=zu||(b&&b.p<0?b:null);
+  const go=[];
   for(const u of mine){
    if(e)order(u,{k:'attack',e:e.id});
    else if(u.k==='vil'&&RES[G.tt[c]]&&G.seen[c])order(u,{k:'gather',x,y});
    else if(u.k==='vil'&&b&&b.k==='farm'&&b.p===p)order(u,{k:'farm',b:b.id});
-   else order(u,{k:'move',x,y});
+   else go.push(u);
   }
+  if(go.length){const sl=slots(go,x,y);go.forEach((u,i)=>order(u,{k:'move',x:sl[i][0],y:sl[i][1]}))}
  }
  if(m.c==='dig'&&c>=0){
   if(G.tt[c]!==GRASS||G.tb[c]||!G.seen[c]){say(G.seen[c]?'Hier kann man nicht graben.':'Erst erkunden.',p);return}

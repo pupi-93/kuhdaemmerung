@@ -10,6 +10,7 @@ const $=i=>document.getElementById(i);
 const token=localStorage.kd_token||(localStorage.kd_token=crypto.getRandomValues(new Uint32Array(4)).join('-'));
 let name=localStorage.kd_name||'';
 let net=null,me=0,lobby=null,S=null,snaps=[],TT=[],TB=[],relics=new Set(),rt=0,ping=0,mode=null,sel=[],R=null,overShown=false,camSet=false;
+let boxMode=false,bs=null,rect=null; /* Rahmenauswahl: Modus an/aus, Startpunkt und aktuelles Rechteck (Bildschirm-px) */
 /* Nebel: SEEN = erkundet (vom Server), VISM = gerade sichtbar; LOOT = Vorratskisten; AN = Animationszustand je Einheit */
 let SEEN=new Uint8Array(W*H),VISM=new Uint8Array(W*H),LOOT={},AN=new Map(),BORN=new Map(),prevU=null,prevB=null;
 /* WORK: Gebäude mit Ausbildung oder Forschung; BT: Zeitgeber für Rauch/Funken je Gebäude */
@@ -187,7 +188,10 @@ addEventListener('resize',resize);
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
- render(ctx,{vw,vh,cam,TT,TB,relics,R,S,me,time:rt,sel,mode,face,season:ssn(),dpr:devicePixelRatio||1,SEEN,VIS:VISM,LOOT,AN,BORN});
+ const dpr=devicePixelRatio||1;
+ render(ctx,{vw,vh,cam,TT,TB,relics,R,S,me,time:rt,sel,mode,face,season:ssn(),dpr,SEEN,VIS:VISM,LOOT,AN,BORN});
+ if(rect){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='rgba(120,200,255,.15)';ctx.strokeStyle='#7ec8ff';ctx.lineWidth=2;
+  const x=Math.min(rect.x0,rect.x1),y=Math.min(rect.y0,rect.y1),w=Math.abs(rect.x1-rect.x0),h=Math.abs(rect.y1-rect.y0);ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h)}
 }
 
 /* ---------- Oberfläche ---------- */
@@ -210,6 +214,10 @@ function ui(){
    add('⛏️ Schaufel','Grube/Graben/Relikt',()=>mode='dig');
    for(const [k,d] of Object.entries(BUILD))if(d.age<=pl.age){const lock=buildLock(pl,blist(),me,k);add(`${d.i} ${d.n}`,lock?`🔒 ${lock}`:`${costStr(d.cost)}${d.d?' · '+d.d:''}`,()=>mode=k,!!lock||!can(r,d.cost))}
   }
+  const same=vis=>vis.length?`${vis.length} sichtbar`:'keine sichtbar';
+  const vs=visMine().filter(u=>u.k===s.k);
+  add(`👁 Alle sichtbaren ${UNIT[s.k].n}`,same(vs),()=>sel=vs.map(u=>u.id));
+  if(s.k==='vil'){const fr=visMine().filter(u=>u.k==='vil'&&!u.ok);add('😴 Freie sichtbare',same(fr),()=>sel=fr.map(u=>u.id))}
   add('✕ Abwählen','',()=>sel=[]);
  }else if(s){
   info=`${BUILD[s.k].n} · ❤️ ${s.hp}`;
@@ -236,10 +244,13 @@ function ui(){
   add('✕ Abwählen','',()=>sel=[]);
  }else{
   const vils=myUnits().filter(u=>u.k==='vil'),idle=vils.filter(u=>!u.ok);
-  info=pl.out?'Dein Zentrum ist gefallen – hilf mit deinen übrigen Truppen!':pl.age?'Tippe Einheiten oder Gebäude an.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
+  info=boxMode?'Rahmen ziehen: alle Einheiten darin werden markiert.':pl.out?'Dein Zentrum ist gefallen – hilf mit deinen übrigen Truppen!':pl.age?'Tippe Einheiten oder Gebäude an.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
   add('😴 Freie Arbeiter',idle.length+' frei',()=>pick((idle.length?idle:vils.slice(-1)).slice(0,1)));
   const army=myUnits().filter(u=>u.k!=='vil'&&u.k!=='dog'),dogs=myUnits().filter(u=>u.k==='dog');
   add('⚔️ Armee',army.length+' Kämpfer',()=>{sel=army.map(u=>u.id)});
+  const vis=visMine();
+  add('👁 Sichtbare',vis.length+' Einheiten',()=>sel=vis.map(u=>u.id));
+  add(boxMode?'✓ Rahmen aktiv':'▭ Rahmen',boxMode?'Finger ziehen':'zum Markieren',()=>boxMode=!boxMode,false,boxMode);
   if(dogs.length)add('🐕 Hund',dogs.length+'× Späher',()=>pick([dogs[0]]));
   add('🏛️ Zentrum','',()=>pick([...S.blds.values()].filter(b=>b.k==='center'&&b.p===me)));
   add('🌳 Baum','Gebäude & Technik',showTree);
@@ -253,6 +264,17 @@ function ui(){
 function pick(l){sel=l.filter(Boolean).map(e=>e.id);const s=l[0];if(s)focus(s.x+(s.s||0)/2,s.y+(s.s||0)/2)}
 /* Antippen im Bildraum: Einheiten über ihren Körper, Gebäude inkl. Dach */
 function unitAt(px,py){let r=null,bd=14+12/cam.z;for(const u of R.units){const [ux,uy]=iso(u.x,u.y),d=Math.hypot(px-ux,py-(uy-16));if(d<bd){bd=d;r=u}}return r}
+/* Bildschirmposition einer Einheit (Körpermitte) und Auswahl über Rechteck oder Sichtfeld */
+function scr(u){const [ix,iy]=iso(u.x,u.y);return [(ix-cam.x)*cam.z+vw/2,(iy-16-cam.y)*cam.z+vh/2]}
+function onScreen(u){const [x,y]=scr(u);return x>=0&&x<=vw&&y>=0&&y<=vh}
+const mineU=()=>R?R.units.filter(u=>u.p===me&&!u.z&&u.k):[];
+const visMine=()=>mineU().filter(onScreen);
+function boxSelect(r){
+ const x0=Math.min(r.x0,r.x1),x1=Math.max(r.x0,r.x1),y0=Math.min(r.y0,r.y1),y1=Math.max(r.y0,r.y1);
+ const hit=mineU().filter(u=>{const [x,y]=scr(u);return x>=x0&&x<=x1&&y>=y0&&y<=y1});
+ sel=hit.map(u=>u.id);
+ say(hit.length?`${hit.length} Einheiten markiert`:'Keine Einheit im Rahmen');
+}
 function tap(px,py){
  if(!S||!R)return;
  const [fx,fy]=toWorld(px,py),x=Math.floor(fx),y=Math.floor(fy);if(!inb(x,y))return;
@@ -280,10 +302,10 @@ const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* Zoom um einen Bildschirmpunkt: der Punkt darunter bleibt stehen (statt Zoom zur Bildmitte) */
 function zoomAt(px,py,f){const nz=clamp(cam.z*f,.4,2),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1)moved=0;else moved=99;pinch=0;ang=null;mid=null});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);if(ptr.size===1){moved=0;bs=boxMode&&!mode?[e.offsetX,e.offsetY]:null;rect=null}else{moved=99;bs=null;rect=null}pinch=0;ang=null;mid=null});
 cv.addEventListener('pointermove',e=>{
  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
- if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(moved>8){cam.x-=dx/cam.z;cam.y-=dy/cam.z}return}
+ if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);if(bs){rect={x0:bs[0],y0:bs[1],x1:e.offsetX,y1:e.offsetY};return}if(moved>8){cam.x-=dx/cam.z;cam.y-=dy/cam.z}return}
  /* zwei Finger: Abstand = Zoom, Drehwinkel = Drehung, gemeinsame Höhenbewegung = Neigung (wie Google Maps) */
  const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
  if(pinch&&d>0)zoomAt(m[0],m[1],d/pinch);
@@ -291,9 +313,12 @@ cv.addEventListener('pointermove',e=>{
  if(mid)VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3);
  pinch=d;ang=an;mid=m;
 });
-cv.addEventListener('pointerup',e=>{if(ptr.size===1&&moved<=8){tap((e.offsetX-vw/2)/cam.z+cam.x,(e.offsetY-vh/2)/cam.z+cam.y);lastUI='';ui()}ptr.delete(e.pointerId)});
+cv.addEventListener('pointerup',e=>{
+ if(ptr.size===1&&bs&&moved>8&&rect){boxSelect(rect);boxMode=false;lastUI='';ui()}
+ else if(ptr.size===1&&moved<=8){tap((e.offsetX-vw/2)/cam.z+cam.x,(e.offsetY-vh/2)/cam.z+cam.y);lastUI='';ui()}
+ bs=null;rect=null;ptr.delete(e.pointerId)});
 cv.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?33:1);zoomAt(e.offsetX,e.offsetY,Math.exp(-dy*.0015))},{passive:false});
-cv.addEventListener('pointercancel',e=>ptr.delete(e.pointerId));
+cv.addEventListener('pointercancel',e=>{bs=null;rect=null;ptr.delete(e.pointerId)});
 
 /* ---------- Menüs ---------- */
 const ov=$('ov'),hideOv=()=>ov.style.display='none';
