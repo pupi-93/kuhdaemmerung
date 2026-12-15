@@ -214,15 +214,31 @@ function field(){
  G._flow=D;G.dirty=0;
 }
 function order(u,o){u.o=o;u.path=null;u.wait=0}
-/* Formation: n begehbare Felder um (x,y), nach Winkel sortiert zugeordnet, damit sich Wege kaum kreuzen */
+/* Formation (Block): Einheiten stehen in Reihen und Gliedern hinter dem Ziel, die Front zeigt zum Ziel.
+   Blickrichtung = vom Schwerpunkt zum Ziel. Die Reihe nächster am Ziel kommt nach vorne.
+   Belegte oder unbegehbare Felder werden durch den nächsten freien Platz ersetzt. */
 function slots(list,x,y){
- const n=list.length,R=Math.ceil(Math.sqrt(n))+3,cand=[];
- for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const X=x+i,Y=y+j;if(solid(X,Y))continue;cand.push([X,Y,Math.hypot(i,j)])}
- cand.sort((a,b)=>a[2]-b[2]);
- const pick=cand.slice(0,n),ang=(px,py)=>Math.atan2(py-y,px-x);
- const us=list.slice().sort((a,b)=>ang(a.x,a.y)-ang(b.x,b.y));
- pick.sort((a,b)=>ang(a[0],a[1])-ang(b[0],b[1]));
- return us.map((u,i)=>pick[i]||[x,y]);
+ const n=list.length,cx=list.reduce((s,u)=>s+u.x,0)/n,cy=list.reduce((s,u)=>s+u.y,0)/n;
+ let fx=x-cx,fy=y-cy;const fl=Math.hypot(fx,fy);
+ if(fl<.5){fx=0;fy=1}else{fx/=fl;fy/=fl}
+ const sx=-fy,sy=fx,cols=Math.max(1,Math.ceil(Math.sqrt(n)*1.3)),gap=1.15;
+ const order=list.slice().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+ const used=new Set(),out=[];
+ order.forEach((u,i)=>{
+  const row=Math.floor(i/cols),col=i%cols-(cols-1)/2;
+  const px=x-fx*row*gap+sx*col*gap,py=y-fy*row*gap+sy*col*gap;
+  let best=null,bd=1e9;
+  for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++){
+   const X=Math.round(px)+k,Y=Math.round(py)+j,c=inb(X,Y)?id(X,Y):-1;
+   if(c<0||used.has(c)||solid(X,Y,u.z))continue;
+   const d=Math.hypot(X+.5-px,Y+.5-py);if(d<bd){bd=d;best=[X,Y,c]}
+  }
+  if(!best){for(let r=3;r<8&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let k=-r;k<=r;k++){const X=x+k,Y=y+j;if(!inb(X,Y))continue;const c=id(X,Y);if(!used.has(c)&&!solid(X,Y,u.z)){best=[X,Y,c];break}}}
+  if(!best)best=[x,y,id(x,y)];
+  used.add(best[2]);out.push([best[0],best[1]]);
+ });
+ /* Ausgabe in Reihenfolge der Eingabeliste */
+ return list.map(u=>out[order.indexOf(u)]);
 }
 /* Einheiten schieben sich gegenseitig auseinander (Mindestabstand 0,6 Felder), nie auf unbegehbare Felder */
 function separate(){

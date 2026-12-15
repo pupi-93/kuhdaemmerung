@@ -211,6 +211,12 @@ addEventListener('resize',resize);
 /* Leiste wächst mit ihrem Inhalt: Spielfläche passt sich dann an */
 new ResizeObserver(resize).observe($('wrap'));
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
+/* Ansicht ändern, ohne dass der Punkt in der Bildmitte wegspringt: Kartenpunkt wird festgehalten */
+function setView(a,k){const [wx,wy]=toWorld(cam.x,cam.y);VIEW.a=a;VIEW.k=k;focus(wx,wy);groundDirty()}
+/* Drehung in festen 45°-Schritten (wie in Age of Empires): jede Stellung wird einmal sauber vorberechnet */
+const STEP=Math.PI/4;
+let twist=0;
+function turn(n){setView(VIEW.a+n*STEP,VIEW.k)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
  const dpr=devicePixelRatio||1,pix=GFX.style==='pixel';
@@ -281,9 +287,13 @@ function ui(){
  }else{
   const vils=myUnits().filter(u=>u.k==='vil'),idle=vils.filter(u=>!u.ok);
   info=boxMode?'Rahmen ziehen: alle Einheiten darin werden markiert.':pl.out?'Dein Zentrum ist gefallen – hilf mit deinen übrigen Truppen!':pl.age?'Tippe Einheiten oder Gebäude an.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
-  add('😴 Freie Arbeiter',idle.length+' frei',()=>pick((idle.length?idle:vils.slice(-1)).slice(0,1)));
+  /* Auswahl-Knöpfe: alle Freien (ganze Karte), Dorfbewohner im Blick, Armee, alles im Blick */
+  const visVils=visMine().filter(u=>u.k==='vil'),idleVis=visVils.filter(u=>!u.ok);
+  add('😴 Alle Freien',idle.length+' Dorfbewohner',()=>{sel=idle.map(u=>u.id);say(idle.length?`${idle.length} freie Dorfbewohner gewählt – Ziel antippen`:'Keine freien Dorfbewohner')});
+  add('👷 Im Blick',visVils.length+' Dorfbewohner',()=>{sel=visVils.map(u=>u.id);say(`${visVils.length} Dorfbewohner im Blick gewählt`)});
+  if(idleVis.length)add('😴 Freie im Blick',idleVis.length+' frei',()=>{sel=idleVis.map(u=>u.id)});
   const army=myUnits().filter(u=>u.k!=='vil'&&u.k!=='dog'),dogs=myUnits().filter(u=>u.k==='dog');
-  add('⚔️ Armee',army.length+' Kämpfer',()=>{sel=army.map(u=>u.id)});
+  add('⚔️ Armee',army.length+' Kämpfer',()=>{sel=army.map(u=>u.id);say(army.length?`${army.length} Kämpfer gewählt – Ziel antippen`:'Keine Armee')});
   const vis=visMine();
   add('👁 Sichtbare',vis.length+' Einheiten',()=>sel=vis.map(u=>u.id));
   add(boxMode?'✓ Rahmen aktiv':'▭ Rahmen',boxMode?'Finger ziehen':'zum Markieren',()=>boxMode=!boxMode,false,boxMode);
@@ -318,7 +328,16 @@ function tap(px,py){
  if(mode==='dig'){if(!SEEN[c]){say('Erst erkunden.');return}cmd({c:'dig',ids:sel,x:fx,y:fy});return}
  const u=unitAt(px,py),mine=selected().filter(e=>!e.s);
  if(u&&!u.z){
-  if(u.p===me)sel=sel.includes(u.id)?[]:[u.id];
+  if(u.p===me){
+   /* Doppeltippen: alle sichtbaren Einheiten gleicher Art wählen (AoE-Doppelklick) */
+   const now=performance.now();
+   if(lastTap.id===u.id&&now-lastTap.t<380){
+    const same=visMine().filter(v=>v.k===u.k);sel=same.map(v=>v.id);lastTap={id:0,t:0};
+    say(`${same.length}× ${UNIT[u.k].n} gewählt`);return;
+   }
+   lastTap={id:u.id,t:now};
+   sel=sel.includes(u.id)&&sel.length===1?[]:[u.id];
+  }
   else say(`🤝 ${UNIT[u.k].n} von ${lobby.seats[u.p]?lobby.seats[u.p].name:'Mitspieler'}`);
   return;
  }
@@ -327,13 +346,16 @@ function tap(px,py){
   if(!enemy&&b&&b.p===me&&!RES[TT[c]]&&!(b.k==='farm'&&mine.some(m=>m.k==='vil'))){sel=[b.id];return}
   const [tx,ty]=u?[u.x,u.y]:b&&b.enemy?[b.x+b.s/2,b.y+b.s/2]:b&&b.k==='farm'?[b.x+.5,b.y+.5]:[fx,fy];
   cmd({c:'act',ids:mine.map(m=>m.id),x:tx,y:ty});
+  pingAt(tx,ty,enemy?'#ff7a5a':'#6ff0ff');
   if(!enemy&&mine.every(m=>m.k==='vil'))sel=[];
   return;
  }
  if(b&&b.p===me)sel=[b.id];
  else{sel=[];if(b&&b.enemy)say('Das Frostnest. Wähle deine Armee und tippe darauf.');else if(b)say(`🤝 ${BUILD[b.k].n} von ${lobby.seats[b.p]?lobby.seats[b.p].name:'Mitspieler'}`)}
 }
-const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null;
+const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null,lastTap={id:0,t:0};
+/* Kurzer Leuchtring am Befehlsort: zeigt, wohin der Befehl geht */
+function pingAt(x,y,c='#6ff0ff'){fxAt(x,y,1,6,{c,s:.5,up:.2,g:-.4,l:.45,r:1.8})}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* Zoom um einen Bildschirmpunkt: der Punkt darunter bleibt stehen (statt Zoom zur Bildmitte) */
 function zoomAt(px,py,f){const nz=clamp(cam.z*f,.4,GFX.zoomMax),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz;lastZoom=performance.now()}
@@ -350,8 +372,8 @@ cv.addEventListener('pointermove',e=>{
  /* zwei Finger: Abstand = Zoom, Drehwinkel = Drehung, gemeinsame Höhenbewegung = Neigung (wie Google Maps) */
  const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
  if(pinch&&d>0)zoomAt(m[0],m[1],d/pinch);
- if(ang!==null){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;VIEW.a+=da}
- if(mid)VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3);
+ /* Drehung wird während der Geste nur gesammelt und beim Loslassen in 45°-Schritten angewendet */
+ if(ang!==null){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;twist+=da}
  pinch=d;ang=an;mid=m;
 });
 cv.addEventListener('pointerup',e=>{
@@ -360,7 +382,8 @@ cv.addEventListener('pointerup',e=>{
  else if(ptr.size===1&&mode&&mode!=='dig'&&moved<=8&&S){gh=ghostAt(e.offsetX,e.offsetY,mode);placeGhost()}
  else if(ptr.size===1&&bs&&moved>8&&rect){boxSelect(rect);boxMode=false;lastUI='';ui()}
  else if(ptr.size===1&&moved<=8){tap((e.offsetX-vw/2)/cam.z+cam.x,(e.offsetY-vh/2)/cam.z+cam.y);lastUI='';ui()}
- bs=null;rect=null;gh=null;ptr.delete(e.pointerId)});
+ bs=null;rect=null;gh=null;ptr.delete(e.pointerId);
+ if(!ptr.size&&twist){const n=Math.round(twist/STEP);twist=0;if(n)turn(n)}});
 cv.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?33:1);zoomAt(e.offsetX,e.offsetY,Math.exp(-dy*.0015))},{passive:false});
 cv.addEventListener('pointercancel',e=>{clearTimeout(holdT);bs=null;rect=null;gh=null;ptr.delete(e.pointerId)});
 
@@ -383,20 +406,20 @@ function buildGfxPanel(){
  <button id="gRes" class="mini alt">Standard wiederherstellen</button>`;
  $('gDet').value=String(GFX.detail);
  const sl=(id,f,fn)=>{$(id).oninput=e=>{const v=+e.target.value;fn(v);$(id+'v').textContent=f(v);saveGfx()}};
- sl('gTilt',pct,v=>{GFX.tilt=v;VIEW.k=v;groundDirty()});
+ sl('gTilt',pct,v=>{GFX.tilt=v;setView(VIEW.a,v)});
  sl('gZoom',v=>v.toFixed(2)+'×',v=>{cam.z=v});
  sl('gZmax',v=>v.toFixed(1)+'×',v=>{GFX.zoomMax=v;if(cam.z>v)cam.z=v});
  sl('gPan',v=>v.toFixed(1)+'×',v=>{GFX.pan=v});
  $('gGrid').onchange=e=>{GFX.grid=e.target.checked;groundDirty();saveGfx()};
  $('gSh').onchange=e=>{GFX.shadows=e.target.checked;saveGfx()};
  $('gDet').onchange=e=>{GFX.detail=+e.target.value;groundDirty();saveGfx()};
- $('rl').onclick=()=>{VIEW.a-=Math.PI/4};
- $('rr').onclick=()=>{VIEW.a+=Math.PI/4};
- $('rz').onclick=()=>{VIEW.a=0};
+ $('rl').onclick=()=>turn(-1);
+ $('rr').onclick=()=>turn(1);
+ $('rz').onclick=()=>setView(0,VIEW.k);
  $('gStyle').value=GFX.style;
  /* Stilwechsel: Kartenpunkt in der Bildmitte bleibt in der Mitte */
  $('gStyle').onchange=e=>{const [wx,wy]=toWorld(cam.x,cam.y);GFX.style=e.target.value;saveGfx();focus(wx,wy);groundDirty()};
- $('gRes').onclick=()=>{const [wx,wy]=toWorld(cam.x,cam.y);Object.assign(GFX,GFX_DEF);focus(wx,wy);saveGfx();VIEW.a=0;VIEW.k=GFX.tilt;cam.z=GFX.zoom;groundDirty();buildGfxPanel()};
+ $('gRes').onclick=()=>{Object.assign(GFX,GFX_DEF);setView(0,GFX.tilt);saveGfx();cam.z=GFX.zoom;buildGfxPanel()};
  $('gfxX').onclick=()=>p.style.display='none';
 }
 $('gfxBtn').onclick=()=>{const p=$('gfxp');if(p.style.display==='block'){p.style.display='none';return}buildGfxPanel();p.style.display='block'};
@@ -419,7 +442,7 @@ function showStart(err){
  <p><b>Ziel:</b> Bring dein Dorf bis in die Pulverzeit und zerstört gemeinsam das Frostnest und die zwei Frosthöhlen. Solange das Nest steht, kommen Wellen.</p>
  <p><b>Erkunden:</b> Die Karte liegt im Kriegsnebel. Schick den Hütehund 🐕 (Dorfzentrum) los, er sieht weit. Draußen warten Rohstoffe, Relikte ✦ und Vorratskisten 🎁.</p>
  <p><b>Schaufel</b> (Dorfbewohner antippen): neben Wasser → Bewässerung 💧, auf Glitzern → Relikt 🏺 (nötig fürs nächste Zeitalter), sonst → Fallgrube 🕳️</p>
- <p><b>Steuerung:</b> Antippen wählt und befiehlt. Ziehen verschiebt, zwei Finger zoomen.</p>
+ <p><b>Steuerung:</b> Antippen wählt und befiehlt. Doppeltippen wählt alle sichtbaren Einheiten gleicher Art. Ziehen verschiebt, zwei Finger zoomen.</p>
  <p><b>Online:</b> Verliert jemand die Verbindung oder wechselt die App, hält das Spiel für beide an.</p>
  </details></div>`;
  const nm=()=>{name=$('name').value.trim().slice(0,16);localStorage.kd_name=name};
@@ -477,7 +500,7 @@ function loop(t){
  requestAnimationFrame(loop);
 }
 resize();
-$('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt};
+$('compass').onclick=()=>setView(0,GFX.tilt);
 const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&name){connect(r0)}else showStart();
 requestAnimationFrame(loop);

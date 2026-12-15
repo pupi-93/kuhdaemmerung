@@ -477,11 +477,16 @@ export function render(ctx,st){
  const hw=vw/2/cam.z+80,hh=vh/2/cam.z+120;
  const vis=(sx,sy)=>Math.abs(sx-cam.x)<hw&&Math.abs(sy-cam.y)<hh;
  /* Boden: sichtbare Kacheln, höchstens 3 Neuzeichnungen pro Bild */
- const key=groundVer+'|'+season+'|'+vk;let budget=3;
+ const key=groundVer+'|'+season+'|'+vk;let budget=10;
  const blocks=infos.filter(bi=>bi.gx<cam.x+hw&&bi.gx+bi.w>cam.x-hw&&bi.gy<cam.y+hh&&bi.gy+bi.h>cam.y-hh).sort((a,b)=>a.d-b.d);
  for(const bi of blocks){
   let e=GCACHE.get(bi.k);
-  if(!e||(e.key!==key&&budget>0)){if(e)budget--;e=renderBlock(bi,TT,season,key,e)}
+  /* Geometrie (Drehung/Neigung) geändert: Kachel muss vor dem Zeichnen neu entstehen – nie alte Kacheln an neuer Stelle */
+  const geo=!e||e.vk!==vk;
+  if(geo||e.key!==key){
+   if(budget>0){budget--;e=renderBlock(bi,TT,season,key,e);e.vk=vk}
+   else if(geo)continue;
+  }
   e.used=frameNo;ctx.drawImage(e.c,bi.gx,bi.gy);
  }
  if(GCACHE.size>48)for(const [k,e] of GCACHE)if(frameNo-e.used>40)GCACHE.delete(k);
