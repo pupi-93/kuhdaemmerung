@@ -2,14 +2,14 @@
    Online rechnet nur der Server; der Client interpoliert zwischen Schnappschüssen
    (200 ms Puffer), damit es trotz Handynetz-Jitter flüssig läuft. */
 import {W,H,SEASON,SNOW,AGES,SEAS,ICON,AGECOST,BUILD,UNIT,TECH,UK,BK,TK,CROPS,OK,RES,GRASS,FOREST,STONE,GOLD,WATER,
- inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush,computeVis,decSeen} from './sim.js';
+ inb,id,watered,can,buildLock,techLock,hasB,done,buildTime,prices,newGame,tick,command,snapshot,flush,computeVis,decSeen} from './sim.js';
 import * as ISO from './render.js';
 import * as PIX from './render_pixel.js';
 /* Zwei Grafikstile, umschaltbar im Grafik-Menü: Iso (drehbar, neigbar) und Pixel-Art (feste Kamera) */
 const VIEW=ISO.VIEW,RN=()=>GFX.style==='pixel'?PIX:ISO;
 const bounds=()=>RN().bounds(),iso=(...a)=>RN().iso(...a),toWorld=(...a)=>RN().toWorld(...a),render=(...a)=>RN().render(...a),
  buildingAt=(...a)=>RN().buildingAt(...a),fxAt=(...a)=>RN().fxAt(...a),
- groundDirty=()=>{ISO.groundDirty();PIX.groundDirty()},fxStep=dt=>{ISO.fxStep(dt);PIX.fxStep(dt)};
+ groundDirty=c=>{ISO.groundDirty(c);PIX.groundDirty()},fxStep=dt=>{ISO.fxStep(dt);PIX.fxStep(dt)};
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
 VIEW.k=GFX.tilt;
 
@@ -18,7 +18,7 @@ const $=i=>document.getElementById(i);
 const token=localStorage.kd_token||(localStorage.kd_token=crypto.getRandomValues(new Uint32Array(4)).join('-'));
 let name=localStorage.kd_name||'';
 let net=null,me=0,lobby=null,S=null,snaps=[],TT=[],TB=[],relics=new Set(),rt=0,ping=0,mode=null,sel=[],R=null,overShown=false,camSet=false;
-let boxMode=false,bs=null,rect=null; /* Rahmenauswahl: Modus an/aus, Startpunkt und aktuelles Rechteck (Bildschirm-px) */
+let boxMode=false,bs=null,rect=null,sub=''; /* sub: Untermenü der Leiste ('build') */ /* Rahmenauswahl: Modus an/aus, Startpunkt und aktuelles Rechteck (Bildschirm-px) */
 /* Nebel: SEEN = erkundet (vom Server), VISM = gerade sichtbar; LOOT = Vorratskisten; AN = Animationszustand je Einheit */
 let SEEN=new Uint8Array(W*H),VISM=new Uint8Array(W*H),LOOT={},AN=new Map(),BORN=new Map(),prevU=null,prevB=null;
 /* WORK: Gebäude mit Ausbildung oder Forschung; BT: Zeitgeber für Rauch/Funken je Gebäude */
@@ -74,11 +74,11 @@ function onMsg(m){
 }
 function onSnap(m){
  if(m.full){groundDirty();TT=m.tt.slice();TB=m.tb.slice();snaps=[];rt=m.ts-DELAY;sel=[];mode=null;overShown=false;hideOv();AN.clear();BORN.clear();prevU=null;prevB=null}
- else for(const [c,t,b] of m.tc){if(TT[c]!==t)groundDirty();TT[c]=t;TB[c]=b}
+ else for(const [c,t,b] of m.tc){if(TT[c]!==t)groundDirty(c);TT[c]=t;TB[c]=b}
  const units=new Map(),blds=new Map();
  for(const a of m.u)units.set(a[0],{id:a[0],p:a[1],k:UK[a[2]],x:a[3],y:a[4],hp:a[5],max:a[6],ok:OK[a[7]],z:a[1]<0});
  for(const [i,l] of m.dg){const u=units.get(i);if(u)u.dig=l}
- for(const a of m.b){const k=BK[a[2]];blds.set(a[0],{id:a[0],p:a[1],k,x:a[3],y:a[4],s:BUILD[k].s,hp:a[5],max:a[6],g:a[7],plant:a[8]===1?'wheat':'turnip',fert:a[9],crop:CROPS[a[10]],rs:a[11]>=0?TK[a[11]]:null,rt:a[12],enemy:a[1]<0})}
+ for(const a of m.b){const k=BK[a[2]];blds.set(a[0],{id:a[0],p:a[1],k,x:a[3],y:a[4],s:BUILD[k].s,hp:a[5],max:a[6],g:a[7],plant:a[8]===1?'wheat':'turnip',fert:a[9],crop:CROPS[a[10]],rs:a[11]>=0?TK[a[11]]:null,rt:a[12],bp:a[13]??1,enemy:a[1]<0})}
  relics=new Set(m.rl);
  if(m.sn)SEEN=decSeen(m.sn);
  LOOT={};for(const c of m.lt||[])LOOT[c]=1;
@@ -168,6 +168,7 @@ function actOf(u,mv){
   if(mv)return null;
   if(u.ok==='gather'){const r=nearRes(u);return r===FOREST?'chop':r?'mine':null}
   if(u.ok==='dig')return'dig';
+  if(u.ok==='build')return'chop';
   if(u.ok==='farm')return'farm';
   return null;
  }
@@ -179,7 +180,7 @@ const P=()=>S.pl[me];
 const ssn=()=>Math.floor((S?S.ts:0)/SEASON)%4;
 const bAt=c=>TB[c]?S.blds.get(TB[c]):null;
 const myUnits=()=>[...S.units.values()].filter(u=>u.p===me);
-const popCap=()=>5+[...S.blds.values()].filter(b=>b.p===me&&b.k==='house').length*5;
+const popCap=()=>5+[...S.blds.values()].filter(b=>b.p===me&&b.k==='house'&&done(b)).length*5;
 const pop=()=>myUnits().length+P().q.length;
 const costStr=c=>Object.entries(c).map(([k,v])=>v+ICON[k]).join(' ');
 const selected=()=>sel.map(i=>S.units.get(i)||S.blds.get(i)).filter(Boolean);
@@ -250,15 +251,29 @@ function ui(){
   info=mode==='dig'?'Schaufel: Felder antippen (mehrere möglich).':gh?(placeErr(gh.k,gh.x,gh.y)||`✓ ${BUILD[mode].n} hier loslassen`):`${BUILD[mode].n}: antippen oder gedrückt halten und verschieben.`;
   add('✓ Fertig','',()=>mode=null);
  }else if(s&&!s.s){
-  info=sl.length>1?`${sl.length} Einheiten · Ziel antippen`:`${UNIT[s.k].n} · ❤️ ${s.hp} · Ziel antippen`;
-  if(sl.every(u=>u.k==='vil')&&!pl.out){
-   add('⛏️ Schaufel','Grube/Graben/Relikt',()=>mode='dig');
-   for(const [k,d] of Object.entries(BUILD))if(d.age<=pl.age){const lock=buildLock(pl,blist(),me,k);add(`${d.i} ${d.n}`,lock?`🔒 ${lock}`:`${costStr(d.cost)}${d.d?' · '+d.d:''}`,()=>mode=k,!!lock||!can(r,d.cost))}
+  /* Einheiten gewählt: oben die Auswahl-Knöpfe, Bauen als eigenes Untermenü (Leiste bleibt kurz) */
+  const vils=sl.every(u=>u.k==='vil'),idleAll=myUnits().filter(u=>u.k==='vil'&&!u.ok),visV=visMine().filter(u=>u.k==='vil');
+  if(!vils)sub='';
+  const what=sl.length>1?`${sl.length} ${vils?'Dorfbewohner':'Einheiten'}`:`${UNIT[s.k].n} · ❤️ ${s.hp}`;
+  info=vils?`${what} · Ressource = sammeln · Baustelle/Acker = arbeiten · Boden = hingehen`:`${what} · Boden = Formation · Feind = angreifen`;
+  if(sub==='build'&&!pl.out){
+   info=`${what} · Gebäude wählen`;
+   add('← Zurück','',()=>sub='');
+   for(const [k,d] of Object.entries(BUILD))if(d.age<=pl.age){const lock=buildLock(pl,blist(),me,k);add(`${d.i} ${d.n}`,lock?`🔒 ${lock}`:`${costStr(d.cost)} · ${buildTime(k)}s${d.d?' · '+d.d:''}`,()=>{mode=k;sub=''},!!lock||!can(r,d.cost))}
+  }else{
+   add('✕ Abwählen','',()=>sel=[]);
+   if(vils){
+    add('😴 Alle Freien',idleAll.length+' auf der Karte',()=>{sel=idleAll.map(u=>u.id);say(idleAll.length?`${idleAll.length} freie Dorfbewohner gewählt`:'Keine freien Dorfbewohner')},!idleAll.length);
+    add('👷 Alle im Blick',visV.length+' Dorfbewohner',()=>sel=visV.map(u=>u.id));
+    if(!pl.out){add('🔨 Bauen','Gebäude wählen',()=>sub='build');add('⛏️ Schaufel','Grube/Graben/Relikt',()=>mode='dig')}
+   }else{
+    const vs=visMine().filter(u=>u.k===s.k),army=myUnits().filter(u=>u.k!=='vil'&&u.k!=='dog');
+    add(`👁 Alle ${UNIT[s.k].n}`,vs.length+' im Blick',()=>sel=vs.map(u=>u.id));
+    add('⚔️ Ganze Armee',army.length+' Kämpfer',()=>sel=army.map(u=>u.id));
+   }
   }
-  const same=vis=>vis.length?`${vis.length} sichtbar`:'keine sichtbar';
-  const vs=visMine().filter(u=>u.k===s.k);
-  add(`👁 Alle sichtbaren ${UNIT[s.k].n}`,same(vs),()=>sel=vs.map(u=>u.id));
-  if(s.k==='vil'){const fr=visMine().filter(u=>u.k==='vil'&&!u.ok);add('😴 Freie sichtbare',same(fr),()=>sel=fr.map(u=>u.id))}
+ }else if(s&&!done(s)){
+  info=`🔨 ${BUILD[s.k].n} · Baustelle ${Math.round(s.bp*100)}% · Dorfbewohner wählen, dann hier antippen`;
   add('✕ Abwählen','',()=>sel=[]);
  }else if(s){
   info=`${BUILD[s.k].n} · ❤️ ${s.hp}`;
@@ -284,6 +299,7 @@ function ui(){
   }
   add('✕ Abwählen','',()=>sel=[]);
  }else{
+  sub='';
   const vils=myUnits().filter(u=>u.k==='vil'),idle=vils.filter(u=>!u.ok);
   info=boxMode?'Rahmen ziehen: alle Einheiten darin werden markiert.':pl.out?'Dein Zentrum ist gefallen – hilf mit deinen übrigen Truppen!':pl.age?'Tippe Einheiten oder Gebäude an.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
   /* Auswahl-Knöpfe: alle Freien (ganze Karte), Dorfbewohner im Blick, Armee, alles im Blick */
@@ -342,11 +358,11 @@ function tap(px,py){
  }
  if(mine.length){
   const enemy=u||(b&&b.enemy);
-  if(!enemy&&b&&b.p===me&&!RES[TT[c]]&&!(b.k==='farm'&&mine.some(m=>m.k==='vil'))){sel=[b.id];return}
+  const vilSel=mine.some(m=>m.k==='vil');
+  if(!enemy&&b&&b.p===me&&!RES[TT[c]]&&!(vilSel&&(b.k==='farm'||!done(b)))){sel=[b.id];return}
   const [tx,ty]=u?[u.x,u.y]:b&&b.enemy?[b.x+b.s/2,b.y+b.s/2]:b&&b.k==='farm'?[b.x+.5,b.y+.5]:[fx,fy];
   cmd({c:'act',ids:mine.map(m=>m.id),x:tx,y:ty});
   pingAt(tx,ty,enemy?'#ff7a5a':'#6ff0ff');
-  if(!enemy&&mine.every(m=>m.k==='vil'))sel=[];
   return;
  }
  if(b&&b.p===me)sel=[b.id];

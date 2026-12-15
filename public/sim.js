@@ -69,9 +69,13 @@ export const MIL=['club','spear','bow','rider','knight','siege'];
 /* Sichtweite in Feldern (Nebel) */
 export const SIGHT={vil:4,dog:8,club:5,spear:5,bow:6,rider:6,knight:6,siege:5};
 export const BSIGHT={center:8,tower:9};
-export const UK=Object.keys(UNIT),BK=Object.keys(BUILD),TK=Object.keys(TECH),CROPS=['auto','wheat','turnip'],OK=['','gather','farm','dig','move','attack'];
+export const UK=Object.keys(UNIT),BK=Object.keys(BUILD),TK=Object.keys(TECH),CROPS=['auto','wheat','turnip'],OK=['','gather','farm','dig','move','attack','build'];
 /* Bedingungen, die Client (Buttons/Baum) und Server (Prüfung) teilen */
-export const hasB=(blds,p,k)=>{for(const b of blds)if(b.p===p&&b.k===k)return true;return false};
+/* Baustellen (bp<1) zählen erst, wenn sie fertig sind */
+export const done=b=>!(b.bp<1);
+export const hasB=(blds,p,k)=>{for(const b of blds)if(b.p===p&&b.k===k&&done(b))return true;return false};
+/* Bauzeit in Sekunden für einen Dorfbewohner */
+export const buildTime=k=>k==='wall'?5:Math.max(6,Math.round(BUILD[k].hp/10));
 export function buildLock(pl,blds,p,k){const d=BUILD[k];if(d.age>pl.age)return`ab ${AGES[d.age]}`;if(d.req&&!hasB(blds,p,d.req))return`braucht ${BUILD[d.req].n}`;return''}
 export function techLock(pl,k){const d=TECH[k];if(pl.tech.includes(k))return'erforscht';if(d.age>pl.age)return`ab ${AGES[d.age]}`;if(d.req&&!pl.tech.includes(d.req))return`braucht ${TECH[d.req].n}`;return''}
 export const RES={[FOREST]:'wood',[STONE]:'stone',[GOLD]:'gold'};
@@ -156,8 +160,9 @@ function updVis(){
  G._vis=computeVis(G.units,G.blds,G.pl.map(p=>p.age));
  for(let c=0;c<W*H;c++)if(G._vis[c]&&!G.seen[c]){G.seen[c]=1;G.snDirty=1}
 }
-function addB(k,x,y,p){
- const d=BUILD[k],hp=d.hp*bMul(k,p),b={id:G.nid++,p,k,x,y,s:d.s,hp,max:hp,cd:0,rs:null,crop:'auto',last:'',plant:'wheat',g:0,fert:1,milk:0};
+function addB(k,x,y,p,site){
+ const d=BUILD[k],hp=d.hp*bMul(k,p),b={id:G.nid++,p,k,x,y,s:d.s,hp:site?hp*.1:hp,max:hp,cd:0,rs:null,crop:'auto',last:'',plant:'wheat',g:0,fert:1,milk:0};
+ if(site)b.bp=0;
  G.blds.push(b);IDX.set(b.id,b);
  for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const c=id(x+i,y+j);setT(c,GRASS);G.tb[c]=b.id;G.tch.push(c)}
  G.dirty=1;return b;
@@ -219,19 +224,22 @@ function order(u,o){u.o=o;u.path=null;u.wait=0}
    Belegte oder unbegehbare Felder werden durch den nächsten freien Platz ersetzt. */
 function slots(list,x,y){
  const n=list.length,cx=list.reduce((s,u)=>s+u.x,0)/n,cy=list.reduce((s,u)=>s+u.y,0)/n;
- let fx=x-cx,fy=y-cy;const fl=Math.hypot(fx,fy);
- if(fl<.5){fx=0;fy=1}else{fx/=fl;fy/=fl}
- const sx=-fy,sy=fx,cols=Math.max(1,Math.ceil(Math.sqrt(n)*1.3)),gap=1.15;
- const order=list.slice().sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+ /* Blickrichtung auf 8 Richtungen gerundet: so liegt der Block sauber auf dem Feldraster (schräg: Abstand √2) */
+ const far=Math.hypot(x-cx,y-cy)>=.5,an=Math.round(Math.atan2(y-cy,x-cx)/(Math.PI/4))*Math.PI/4;
+ const fx=far?Math.round(Math.cos(an)):0,fy=far?Math.round(Math.sin(an)):1,sx=-fy,sy=fx,cols=Math.max(1,Math.ceil(Math.sqrt(n)*1.3));
+ /* vorne Nahkampf, dahinter Reiter, Dorfvolk, Fernkampf, ganz hinten Belagerung; je Reihe nach Seite sortiert, damit sich Wege nicht kreuzen */
+ const rank=u=>u.k==='siege'?4:UNIT[u.k].range>2?3:u.k==='vil'||u.k==='dog'?2:u.k==='rider'||u.k==='knight'?1:0;
+ const sorted=list.slice().sort((a,b)=>rank(a)-rank(b)||Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)),order=[];
+ for(let i=0;i<n;i+=cols)order.push(...sorted.slice(i,i+cols).sort((a,b)=>(a.x*sx+a.y*sy)-(b.x*sx+b.y*sy)));
  const used=new Set(),out=[];
  order.forEach((u,i)=>{
-  const row=Math.floor(i/cols),col=i%cols-(cols-1)/2;
-  const px=x-fx*row*gap+sx*col*gap,py=y-fy*row*gap+sy*col*gap;
+  const row=Math.floor(i/cols),len=Math.min(cols,n-row*cols),col=i%cols-Math.floor((len-1)/2);
+  const px=x-fx*row+sx*col,py=y-fy*row+sy*col;
   let best=null,bd=1e9;
   for(let j=-2;j<=2;j++)for(let k=-2;k<=2;k++){
    const X=Math.round(px)+k,Y=Math.round(py)+j,c=inb(X,Y)?id(X,Y):-1;
    if(c<0||used.has(c)||solid(X,Y,u.z))continue;
-   const d=Math.hypot(X+.5-px,Y+.5-py);if(d<bd){bd=d;best=[X,Y,c]}
+   const d=Math.hypot(X-px,Y-py);if(d<bd){bd=d;best=[X,Y,c]}
   }
   if(!best){for(let r=3;r<8&&!best;r++)for(let j=-r;j<=r&&!best;j++)for(let k=-r;k<=r;k++){const X=x+k,Y=y+j;if(!inb(X,Y))continue;const c=id(X,Y);if(!used.has(c)&&!solid(X,Y,u.z)){best=[X,Y,c];break}}}
   if(!best)best=[x,y,id(x,y)];
@@ -261,7 +269,10 @@ function walk(u,dt){
  if(!u.path||!u.path.length)return true;
  let f=1;
  if(!u.z){if(G.pl[u.p].res.food<=0)f*=.6;if(u.k==='vil'&&has(u.p,'wheel'))f*=1.1;if((u.k==='rider'||u.k==='knight')&&has(u.p,'horse'))f*=1.2}
- if(step(u,u.path[0],UNIT[u.k].spd*f,dt))u.path.shift();
+ /* Zwischenpunkte gelten aus der Nähe als erreicht: sonst blockieren sich zwei Einheiten auf demselben Weg gegenseitig */
+ if(u.path.length>1&&Math.hypot(u.path[0][0]-u.x,u.path[0][1]-u.y)<.45)u.path.shift();
+ const sp=u.o&&u.o.k==='move'&&u.o.s?Math.min(UNIT[u.k].spd,u.o.s):UNIT[u.k].spd; /* Formation: alle im Tempo des Langsamsten */
+ if(step(u,u.path[0],sp*f,dt))u.path.shift();
  return !u.path.length;
 }
 function goTo(u,x,y,s,adj,dt){
@@ -280,8 +291,28 @@ function nearest(u,list,max){let r=null,bd=max;for(const e of list){const d=dist
 function findRes(x,y,t){let r=null,bd=12;for(let j=0;j<H;j++)for(let i=0;i<W;i++)if(G.tt[id(i,j)]===t&&G.seen[id(i,j)]){const d=Math.hypot(i-x,j-y);if(d<bd){bd=d;r=[i,j]}}return r}
 function deliver(u,dt){
  const drop=u.ct==='wood'?'lumber':u.ct==='food'?'mill':'mine';
- const s=nearest(u,G.blds.filter(b=>b.p===u.p&&(b.k==='center'||b.k==='store'||b.k===drop)),1e9);if(!s)return true;
+ const s=nearest(u,G.blds.filter(b=>b.p===u.p&&done(b)&&(b.k==='center'||b.k==='store'||b.k===drop)),1e9);if(!s)return true;
  if(goTo(u,s.x,s.y,s.s,true,dt)){G.pl[u.p].res[u.ct]+=u.carry;u.carry=0;return true}return false;
+}
+/* Erreichbare Rohstofffelder gleicher Art um (x,y), nächste zuerst */
+function spots(x,y,t,n){
+ const L=[];
+ for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++){const X=x+i,Y=y+j;if(!inb(X,Y))continue;const c=id(X,Y);if(G.tt[c]!==t||!G.seen[c]||!DIRS.some(([a,b])=>!solid(X+a,Y+b)))continue;L.push([X,Y,Math.hypot(i,j)])}
+ L.sort((a,b)=>a[2]-b[2]);return L.length?L.slice(0,Math.ceil(n/2)):[[x,y]];
+}
+/* Bisherige Arbeit merken, damit Bauleute danach dorthin zurückkehren */
+const prevJob=u=>u.o&&(u.o.k==='gather'||u.o.k==='farm')?u.o:u.o&&u.o.k==='build'?u.o.prev||null:null;
+/* Nach dem Bauen weiter wie in AoE: Acker bewirtschaften, am Lager sammeln, sonst nächste Baustelle */
+function afterBuild(u,b,prev){
+ if(b){
+  if(b.k==='farm'&&!G.units.some(v=>v!==u&&v.o&&v.o.k==='farm'&&v.o.b===b.id)){order(u,{k:'farm',b:b.id});return}
+  const want=b.k==='lumber'?[FOREST]:b.k==='mine'?[GOLD,STONE]:[];
+  let r=null,bd=1e9;for(const t of want){const q=findRes(b.x+b.s/2,b.y+b.s/2,t);if(q){const d=Math.hypot(q[0]-b.x,q[1]-b.y);if(d<bd){bd=d;r=q}}}
+  if(r){order(u,{k:'gather',x:r[0],y:r[1]});return}
+ }
+ const next=nearest(u,G.blds.filter(o=>o.p===u.p&&!done(o)),10);
+ if(next)order(u,{k:'build',b:next.id,prev});
+ else if(prev)order(u,prev); /* zurück an die alte Arbeit */
 }
 function villager(u,dt){
  const o=u.o;if(!o)return;
@@ -294,12 +325,23 @@ function villager(u,dt){
    u.ct=o.res;const wood=o.res==='wood',camp=wood?'lumber':'mine';
    let rate=1.4+G.pl[u.p].age*.3;
    if(wood){if(has(u.p,'axe'))rate*=1.25;if(has(u.p,'saw'))rate*=1.25}else{if(has(u.p,'pick'))rate*=1.25;if(has(u.p,'shaft'))rate*=1.25}
-   if(G.blds.some(b=>b.p===u.p&&b.k===camp&&Math.hypot(b.x-o.x,b.y-o.y)<=6))rate*=1.2;
+   if(G.blds.some(b=>b.p===u.p&&b.k===camp&&done(b)&&Math.hypot(b.x-o.x,b.y-o.y)<=6))rate*=1.2;
    const q=Math.min(G.ta[c],dt*rate);u.carry+=q;G.ta[c]-=q;if(G.ta[c]<=0)setT(c,GRASS)}
+  return;
+ }
+ if(o.k==='build'){
+  const b=E(o.b);
+  if(!alive(b)||done(b)){u.o=null;u.path=null;afterBuild(u,alive(b)?b:null,o.prev);return}
+  if(!goTo(u,b.x,b.y,b.s,true,dt))return;
+  /* mehrere Bauleute: zusammen schneller, aber mit abnehmendem Ertrag (n Leute = 3n/(n+2)-fach) */
+  const n=G._bc.get(b.id)||1,add=dt/buildTime(b.k)*3/(n+2);
+  b.bp=Math.min(1,b.bp+add);b.hp=Math.min(b.max,b.hp+b.max*.9*add);
+  if(b.bp>=1){b.bp=1;G.dirty=1;say(`🔨 ${BUILD[b.k].n} fertig`,u.p)}
   return;
  }
  if(o.k==='farm'){
   const b=E(o.b);if(!alive(b)){u.o=null;return}
+  if(!done(b)){order(u,{k:'build',b:b.id});return}
   if(u.carry>=1){if(deliver(u,dt))u.path=null;return}
   if(!goTo(u,b.x,b.y,1,false,dt))return;
   if(b.g===0){
@@ -307,7 +349,7 @@ function villager(u,dt){
    const rot=has(u.p,'rotation');b.fert=Math.max(.4,Math.min(1.3,b.fert+(next===b.last?(rot?-.06:-.12):(rot?.3:.2))));b.plant=next;b.g=.001;
   }
   if(b.g>=1){
-   const mill=G.blds.some(m=>m.k==='mill'&&m.p===u.p&&Math.hypot(m.x-b.x,m.y-b.y)<=5);
+   const mill=G.blds.some(m=>m.k==='mill'&&m.p===u.p&&done(m)&&Math.hypot(m.x-b.x,m.y-b.y)<=5);
    u.ct='food';u.carry=(b.plant==='wheat'?48:30)*b.fert*(mill?1.4:1)*(has(u.p,'plough')?1.2:1);b.last=b.plant;b.g=0;
   }
   return;
@@ -384,7 +426,7 @@ function spawn(){
  say(`⚠️ Welle ${w} aus dem Norden: ${list.length} Untote${winter?' (Winterverstärkung)':''}`);
 }
 function freeNear(b){for(let r=1;r<5;r++)for(let j=b.y+b.s+r-1;j>=b.y-r;j--)for(let i=b.x-r;i<b.x+b.s+r;i++)if(!solid(i,j))return[i,j];return null}
-const popCap=p=>5+G.blds.filter(b=>b.p===p&&b.k==='house').length*5;
+const popCap=p=>5+G.blds.filter(b=>b.p===p&&b.k==='house'&&done(b)).length*5;
 const pop=p=>G.units.filter(u=>u.p===p).length+G.pl[p].queue.length;
 
 /* ---------- ein Simulationsschritt (DT Sekunden) ---------- */
@@ -393,11 +435,13 @@ export function tick(state){
  const dt=DT;G.time+=dt;if(G.time%.2<dt)updVis();
  if(G.dirty||!G._flow)field();
  if((G.next-=dt)<=0){if(G.blds.some(b=>b.k==='nest'))spawn();G.next=Math.max(110,150-G.wave*4)}
+ G._bc=new Map();for(const u of G.units)if(u.o&&u.o.k==='build')G._bc.set(u.o.b,(G._bc.get(u.o.b)||0)+1);
  const foes=G.units.filter(u=>u.z&&u.hp>0),own=G.units.filter(u=>!u.z&&u.hp>0),targets=G.blds.filter(b=>b.p>=0&&b.k!=='wall');
  for(const u of G.units){if(u.hp<=0)continue;u.cd-=dt;u.z?zombie(u,dt,own,targets):friendly(u,dt,foes)}
  separate();
  for(const b of G.blds){
   b.cd-=dt;
+  if(!done(b))continue;
   if(b.k==='farm'&&b.g>0&&b.g<1){const s=ssn(),r=s===3?(b.plant==='turnip'?.5:0):s===1?1.2:1;b.g=Math.min(1,b.g+dt/20*r*(watered(G.tt,b)?2:1))}
   if(b.k==='temple'){const h=dt*(has(b.p,'faith')?4:2);for(const u of own)if(u.hp<u.max&&Math.hypot(u.x-b.x-1,u.y-b.y-1)<=4)u.hp=Math.min(u.max,u.hp+h)}
   if(b.rs&&(b.rs.t-=dt)<=0){const k=b.rs.k;b.rs=null;research(b.p,k)}
@@ -449,14 +493,26 @@ export function command(state,p,m){
  const x=Math.floor(+m.x),y=Math.floor(+m.y),c=inb(x,y)?id(x,y):-1;
  if(m.c==='act'&&c>=0){
   const zu=nearest({x:+m.x,y:+m.y},G.units.filter(u=>u.z&&u.hp>0),.8),b=bAt(c),e=zu||(b&&b.p<0?b:null);
-  const go=[];
+  const go=[],gat=[],farm=[];
   for(const u of mine){
    if(e)order(u,{k:'attack',e:e.id});
-   else if(u.k==='vil'&&RES[G.tt[c]]&&G.seen[c])order(u,{k:'gather',x,y});
-   else if(u.k==='vil'&&b&&b.k==='farm'&&b.p===p)order(u,{k:'farm',b:b.id});
+   else if(u.k==='vil'&&b&&b.p===p&&!done(b))order(u,{k:'build',b:b.id,prev:prevJob(u)});
+   else if(u.k==='vil'&&RES[G.tt[c]]&&G.seen[c])gat.push(u);
+   else if(u.k==='vil'&&b&&b.k==='farm'&&b.p===p)farm.push(u);
    else go.push(u);
   }
-  if(go.length){const sl=slots(go,x,y);go.forEach((u,i)=>order(u,{k:'move',x:sl[i][0],y:sl[i][1]}))}
+  /* Sammeln: auf benachbarte Rohstofffelder verteilen (höchstens 2 je Feld), statt alle auf einen Baum */
+  if(gat.length){const sp=spots(x,y,G.tt[c],gat.length);gat.forEach((u,i)=>{const q=sp[Math.floor(i/2)%sp.length];order(u,{k:'gather',x:q[0],y:q[1]})})}
+  /* Äcker: einer auf den angetippten, die übrigen auf freie Äcker in der Nähe */
+  if(farm.length){
+   const busy=f=>G.units.some(v=>v.o&&v.o.k==='farm'&&v.o.b===f.id&&!farm.includes(v));
+   const free=G.blds.filter(f=>f.p===p&&f.k==='farm'&&f!==b&&!busy(f)).sort((a,q)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(q.x-x,q.y-y));
+   farm.forEach((u,i)=>order(u,{k:'farm',b:(i?free[i-1]||b:b).id}));
+  }
+  if(go.length){
+   const sl=slots(go,x,y),mil=go.filter(u=>u.k!=='vil'&&u.k!=='dog'),gs=mil.length>1?Math.min(...mil.map(u=>UNIT[u.k].spd)):0;
+   go.forEach((u,i)=>order(u,{k:'move',x:sl[i][0],y:sl[i][1],s:gs&&mil.includes(u)?gs:0}));
+  }
  }
  if(m.c==='dig'&&c>=0){
   if(G.tt[c]!==GRASS||G.tb[c]||!G.seen[c]){say(G.seen[c]?'Hier kann man nicht graben.':'Erst erkunden.',p);return}
@@ -468,12 +524,12 @@ export function command(state,p,m){
   for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const X=x+i,Y=y+j,cc=inb(X,Y)&&id(X,Y);
    if(cc===false||G.tt[cc]!==GRASS||G.tb[cc]||Y<SNOW||!G.seen[cc]||(k!=='farm'&&G.units.some(u=>(u.x|0)===X&&(u.y|0)===Y))){say('Kein Platz hier.',p);return}}
   if(!can(pl.res,d.cost)){say('Nicht genug Rohstoffe.',p);return}
-  pay(pl.res,d.cost);const b=addB(k,x,y,p);
-  if(k==='farm'){const u=mine.find(u=>u.k==='vil'&&(!u.o||u.o.k!=='farm'));if(u)order(u,{k:'farm',b:b.id})}
+  pay(pl.res,d.cost);const b=addB(k,x,y,p,true);
+  for(const u of mine)if(u.k==='vil')order(u,{k:'build',b:b.id,prev:prevJob(u)});
  }
  if(m.c==='train'){
   const b=E(m.b),d=UNIT[m.k];
-  if(alive(b)&&b.p===p&&d&&!d.z&&d.at===b.k&&d.age<=pl.age&&can(pl.res,d.cost)&&pop(p)<popCap(p)&&pl.queue.length<20){pay(pl.res,d.cost);pl.queue.push({k:m.k,b:b.id,t:d.t*(has(p,'conscript')?.7:1)})}
+  if(alive(b)&&done(b)&&b.p===p&&d&&!d.z&&d.at===b.k&&d.age<=pl.age&&can(pl.res,d.cost)&&pop(p)<popCap(p)&&pl.queue.length<20){pay(pl.res,d.cost);pl.queue.push({k:m.k,b:b.id,t:d.t*(has(p,'conscript')?.7:1)})}
  }
  if(m.c==='age'&&pl.age<4&&!pl.out&&can(pl.res,AGECOST[pl.age])){
   pay(pl.res,AGECOST[pl.age]);pl.age++;
@@ -483,7 +539,7 @@ export function command(state,p,m){
  }
  if(m.c==='research'){
   const b=E(m.b),d=TECH[m.k];
-  if(alive(b)&&b.p===p&&d&&d.at===b.k&&!b.rs&&!techLock(pl,m.k)&&!G.blds.some(o=>o.p===p&&o.rs&&o.rs.k===m.k)&&can(pl.res,d.cost)){pay(pl.res,d.cost);b.rs={k:m.k,t:d.t}}
+  if(alive(b)&&done(b)&&b.p===p&&d&&d.at===b.k&&!b.rs&&!techLock(pl,m.k)&&!G.blds.some(o=>o.p===p&&o.rs&&o.rs.k===m.k)&&can(pl.res,d.cost)){pay(pl.res,d.cost);b.rs={k:m.k,t:d.t}}
  }
  if(m.c==='crop'){const b=E(m.b);if(b&&b.p===p&&b.k==='farm'&&CROPS.includes(m.v)&&!(m.v==='turnip'&&pl.age<1))b.crop=m.v}
  if(m.c==='trade'&&['wood','food','stone'].includes(m.k)&&G.blds.some(b=>b.p===p&&b.k==='market')){
@@ -504,7 +560,7 @@ export function snapshot(state,full){
   pl:G.pl.map(p=>({res:Object.fromEntries(Object.entries(p.res).map(([k,v])=>[k,Math.floor(v)])),age:p.age,q:p.queue.map(q=>[q.k,q.b]),price:p.price,out:p.out,tech:p.tech})),
   u:G.units.map(u=>[u.id,u.p,UK.indexOf(u.k),r2(u.x),r2(u.y),Math.ceil(u.hp),Math.ceil(u.max),u.o?OK.indexOf(u.o.k):0]),
   dg:G.units.filter(u=>u.o&&u.o.k==='dig').map(u=>[u.id,u.o.list]),
-  b:G.blds.map(b=>[b.id,b.p,BK.indexOf(b.k),b.x,b.y,Math.ceil(b.hp),b.max,r2(b.g),b.plant==='wheat'?1:2,r2(b.fert),CROPS.indexOf(b.crop),b.rs?TK.indexOf(b.rs.k):-1,b.rs?Math.ceil(b.rs.t):0]),
+  b:G.blds.map(b=>[b.id,b.p,BK.indexOf(b.k),b.x,b.y,Math.ceil(b.hp),b.max,r2(b.g),b.plant==='wheat'?1:2,r2(b.fert),CROPS.indexOf(b.crop),b.rs?TK.indexOf(b.rs.k):-1,b.rs?Math.ceil(b.rs.t):0,done(b)?1:r2(b.bp)]),
   sh:G.shots.map(q=>[r2(q.x),r2(q.y),r2(q.tx),r2(q.ty)]),
   rl:G.relics,lt:Object.keys(G.loot).map(Number),ev:full?[]:G.ev};
  if(full||G.snDirty)s.sn=encSeen(G.seen);

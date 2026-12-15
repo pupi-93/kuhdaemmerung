@@ -21,7 +21,7 @@ Handy B ──WebSocket──┘                         │  • Schnappschuss 
 | Server | `src/room.js` | Durable Object: Lobby, Sitzplätze, Tick-Schleife, Befehle prüfen |
 | Einstieg | `src/worker.js` | liefert Dateien aus, vergibt Codes, leitet WebSockets weiter |
 | Client | `public/client.js` | Eingabe, Menüs, Bau-/Technologiebaum, 200 ms Interpolationspuffer gegen Ruckeln |
-| Grafik (Iso) | `public/render.js` | Standard: flaches Gelände im Age-of-Empires-Stil, frei drehbar mit zwei Fingern, Knöpfe in 45°-Schritten, Bau-Vorschau |
+| Grafik (Iso) | `public/render.js` | Standard: flaches Gelände im Age-of-Empires-Stil, Boden als eine Textur, die per Matrix gedreht/geneigt wird (Drehen ohne Neuzeichnen), weicher Nebel, frei drehbar mit zwei Fingern, Knöpfe in 45°-Schritten, Bau-Vorschau |
 | Grafik (Pixel) | `public/render_pixel.js` + `pix.js`, `terrain.js`, `bld.js`, `units.js` | Pixel-Art mit fester Kamera, Zoom rastet auf ganze Pixel ein |
 | Grafik-Menü | `public/gfx.js` | ⚙️ im Spiel: Stil, Kamera-Neigung, Zoom, Wisch-Tempo, Drehen, Feldgitter, Schatten, Detail – gespeichert im Browser |
 
@@ -67,10 +67,17 @@ Laufen, Hacken, Graben, Schießen und Schlagen sind in `public/render.js` (`draw
 | Einheit doppeltippen | alle sichtbaren Einheiten gleicher Art wählen |
 | 😴 Alle Freien / 👷 Im Blick | alle freien bzw. sichtbaren Dorfbewohner wählen |
 | ⚔️ Armee | alle Kämpfer wählen |
-| Ziel antippen (Boden) | Gruppe läuft; Armee bildet einen Block mit Front zum Ziel |
-| Ziel antippen (Ressource / Acker) | Dorfbewohner arbeiten dort |
+| Ziel antippen (Boden) | Gruppe läuft; Armee bildet einen Block mit Front zum Ziel: Nahkampf vorn, Reiter, dann Fernkampf, Belagerung hinten; alle im Tempo des Langsamsten |
+| Ziel antippen (Ressource) | Dorfbewohner verteilen sich auf benachbarte Felder (höchstens 2 je Feld) |
+| Ziel antippen (Acker) | einer auf den Acker, die übrigen auf freie Äcker daneben |
+| Ziel antippen (eigene Baustelle) | mitbauen |
+| 🔨 Bauen → Gebäude → Karte | Baustelle; alle gewählten Dorfbewohner bauen (mehr Leute = schneller, 3n/(n+2)), danach zurück an ihre alte Arbeit |
+
+Die Auswahl bleibt nach einem Befehl bestehen (wie in AoE); ✕ Abwählen hebt sie auf.
 | Ziehen / Zwei Finger | verschieben / zoomen |
 
 ## Bauen
+
+Gebäude entstehen als Baustelle und funktionieren erst fertig (kein Ausbilden, Forschen, Abladen; Häuser zählen erst dann). Bauzeit für einen Dorfbewohner ≈ Leben/10 Sekunden (Mauer 5 s).
 
 Gebäude im Menü wählen, dann auf die Karte tippen – oder **gedrückt halten**: Die Vorschau zeigt Fläche (grün = frei, rot = belegt) und Gebäude. Ziehen verschiebt sie, Loslassen baut.

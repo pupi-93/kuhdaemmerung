@@ -211,7 +211,7 @@ export function render(ctx,st){
  for(const b of R.blds){
   const ax=AX(b.x,b.y),ay=AY(b.x,b.y);if(!vis(ax,ay,60+b.s*20))continue;
   if(b.p<0&&!SEEN[id(b.x,b.y)])continue;
-  const bk=BORN.get(b.id),kb=bk===undefined?1:Math.min(1,Math.max(.05,(time-bk)/.7)),age=b.p>=0&&S.pl[b.p]?S.pl[b.p].age:0;
+  const bk=BORN.get(b.id),kb=b.bp<1?Math.max(.08,b.bp*.999):bk===undefined?1:Math.min(1,Math.max(.05,(time-bk)/.7)), /* Baustelle wächst von unten */age=b.p>=0&&S.pl[b.p]?S.pl[b.p].age:0;
   if(b.k==='farm'){
    const wet=watered(TT,b)?1:0,stage=b.g<=.1?0:b.g>=1?5:Math.min(4,Math.ceil(b.g*4)),sp=farmSprite(wet,b.plant||'veg',stage,Math.floor(time*1.5+b.x)%2);
    ctx.drawImage(sp.c,ax-sp.ox,ay-sp.oy);
@@ -279,7 +279,7 @@ export function render(ctx,st){
  }
  drawFX();
  /* Lebensbalken */
- for(const b of R.blds)if(b.hp<b.max&&(b.p>=0||SEEN[id(b.x,b.y)])){const ax=AX(b.x+b.s/2,b.y+b.s/2),ay=AY(b.x+b.s/2,b.y+b.s/2,BH[b.k]/2+4);if(vis(ax,ay))bar(ax,ay,10+b.s*5,b.hp/b.max,b.enemy?'#ff6a5a':'#7ee55a')}
+ for(const b of R.blds)if((b.hp<b.max||b.bp<1)&&(b.p>=0||SEEN[id(b.x,b.y)])){const ax=AX(b.x+b.s/2,b.y+b.s/2),ay=AY(b.x+b.s/2,b.y+b.s/2,BH[b.k]/2+4);if(vis(ax,ay))bar(ax,ay,10+b.s*5,b.bp<1?b.bp:b.hp/b.max,b.bp<1?'#ffd24a':b.enemy?'#ff6a5a':'#7ee55a')}
  for(const u of R.units)if(u.hp<u.max&&(!u.z||VIS[id(u.x|0,u.y|0)])){const ax=AX(u.x,u.y),ay=AY(u.x,u.y,u.k==='rcow'?30:22);if(vis(ax,ay))bar(ax,ay,12,u.hp/u.max,u.z?'#ff6a5a':'#7ee55a')}
  if(st.mode){ /* Bauraster */
   ctx.globalAlpha=.45;
