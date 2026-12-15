@@ -16,3 +16,6 @@ new_sqlite_classes = ["Room"]
 
 [observability]
 enabled = true
+
+[[migrations]]
+tag = "v3"
