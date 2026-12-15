@@ -2,6 +2,7 @@
    Boden wird in eine Offscreen-Leinwand vorgerendert, Objekte (Bäume, Gebäude,
    Einheiten) werden jedes Bild nach Tiefe (x+y) sortiert gezeichnet. */
 import {W,H,SEASON,SNOW,GRASS,FOREST,STONE,GOLD,WATER,CANAL,TRAP,BUILD,id,inb,watered} from './sim.js';
+import {GFX} from './gfx.js';
 export const BS=12;
 
 export const TW=64,TH=32,LH=9,WD=6;
@@ -72,7 +73,7 @@ function flag(x,y,z,h,col,t){
  const a=P(x,y,z),b=P(x,y,z+h);line(a,b,'#3a2a1a',1.6);
  const w=Math.sin(t*4+x)*2;poly([b,[b[0]+13,b[1]+3+w],[b[0],b[1]+8]],col);
 }
-function shadowB(x0,y0,x1,y1){g.globalAlpha=.18;poly([P(x0+.08,y0+.12),P(x1+.18,y0+.12),P(x1+.18,y1+.22),P(x0+.08,y1+.22)],'#000');g.globalAlpha=1}
+function shadowB(x0,y0,x1,y1){if(!GFX.shadows)return;g.globalAlpha=.18;poly([P(x0+.08,y0+.12),P(x1+.18,y0+.12),P(x1+.18,y1+.22),P(x0+.08,y1+.22)],'#000');g.globalAlpha=1}
 
 /* ---------- Boden ---------- */
 export let groundVer=0;
@@ -90,19 +91,19 @@ function groundTop(x,y,t,s,TT){
  if(shore&&s!==3)c=mix(c,'#e7d391',.55);
  return c;
 }
+/* Weiches Rauschen über mehrere Felder: erzeugt großflächige Farbflecken wie auf einer echten Wiese */
+function vnoise(x,y){
+ const sc=5,fx=x/sc,fy=y/sc,ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,u=tx*tx*(3-2*tx),v=ty*ty*(3-2*ty);
+ const a=hs(ix,iy,77),b=hs(ix+1,iy,77),c=hs(ix,iy+1,77),d=hs(ix+1,iy+1,77),t1=a+(b-a)*u,t2=c+(d-c)*u;
+ return t1+(t2-t1)*v;
+}
 function tile(x,y,TT,s){
- const t=TT[id(x,y)],water=t===WATER||t===CANAL,z=water?-WD:0,snow=y<8;
+ /* Flaches Gelände ohne Kantenwände: Felder gehen ineinander über (Age-of-Empires-Stil) */
+ const t=TT[id(x,y)],water=t===WATER||t===CANAL,z=0,snow=y<8;
  const T=P(x,y,z),R=P(x+1,y,z),B=P(x+1,y+1,z),L=P(x,y+1,z),n=hs(x,y);
- if(!water){
-  const side=snow?'#a9c0d2':'#94603a';
-  poly([L,B,[B[0],B[1]+LH],[L[0],L[1]+LH]],shade(side,-.02));
-  poly([B,R,[R[0],R[1]+LH],[B[0],B[1]+LH]],shade(side,-.32));
-  line([L[0],L[1]+LH*.55],[B[0],B[1]+LH*.55],shade(side,-.18));
-  line([B[0],B[1]+LH*.55],[R[0],R[1]+LH*.55],shade(side,-.45));
- }
  const top=groundTop(x,y,t,s,TT);
- poly([T,R,B,L],shade(top,(n-.5)*.1));
- line(T,R,'rgba(255,255,255,.10)');line(T,L,'rgba(255,255,255,.07)');
+ poly([T,R,B,L],shade(top,(n-.5)*.08+(vnoise(x,y)-.5)*.24));
+ if(GFX.grid&&!water){g.strokeStyle='rgba(20,36,14,.22)';g.lineWidth=1;g.beginPath();g.moveTo(T[0],T[1]);g.lineTo(R[0],R[1]);g.lineTo(B[0],B[1]);g.lineTo(L[0],L[1]);g.closePath();g.stroke()}
  const at=(u,v)=>P(x+u,y+v,z);
  if(water){
   for(const [a,b,p,q] of [[0,-1,T,R],[-1,0,T,L],[1,0,R,B],[0,1,L,B]])if(inb(x+a,y+b)&&![WATER,CANAL].includes(TT[id(x+a,y+b)])){
@@ -116,7 +117,7 @@ function tile(x,y,TT,s){
   if(n>.6)line(at(.3,.4),at(.6,.55),'#b6cddd',1.2);
  }else{
   const tuft=shade(GRASSC[s],-.28);
-  for(let i=0;i<5;i++){
+  for(let i=0;i<Math.round(5*GFX.detail);i++){
    const p=at(.12+.76*hs(x,y,i+1),.12+.76*hs(x,y,i+20));
    if(s===3){g.globalAlpha=.8;ell(p[0],p[1],4+3*hs(x,y,i),1.8,'#fff');g.globalAlpha=1;continue}
    line([p[0]-2,p[1]],[p[0]-3,p[1]-4],tuft,1.2);line([p[0],p[1]],[p[0],p[1]-5],tuft,1.2);line([p[0]+2,p[1]],[p[0]+3,p[1]-4],tuft,1.2);
@@ -186,6 +187,7 @@ function natureAt(x,y,t,s,list,time){
  const snowy=y<8||s===3;
  if(t===FOREST){
   for(let i=0;i<2;i++){
+   if(GFX.detail<1&&hs(x,y,i+90)<.5)continue;
    const ox=.28+.44*i+(hs(x,y,i+3)-.5)*.2,oy=.3+.4*((i+(hs(x,y,7)>.5?1:0))%2)+(hs(x,y,i+5)-.5)*.2,sz=.8+.35*hs(x,y,i+11);
    const con=y<10||hs(x,y,i+13)<.55,[fx,fy]=P(x+ox,y+oy);
    list.push([D(x+ox,y+oy),()=>con?conifer(fx,fy,sz,TREE[s][1],snowy):leafy(fx,fy,sz,TREE[s][0],s)]);
@@ -500,6 +502,14 @@ export function render(ctx,st){
  }
  const selSet=new Set(sel);
  const pcolOf=p=>S.n>1&&p>=0?PCOL[p]:p>=0?PCOL[0]:null;
+ /* Bau-Vorschau: Fläche in Grün (erlaubt) oder Rot (nicht erlaubt) plus durchscheinendes Gebäude */
+ const gh=st.ghost;
+ if(gh){
+  const gs=BUILD[gh.k].s,col=gh.ok?'#7dff8a':'#ff5a4a',pts=[[gh.x,gh.y],[gh.x+gs,gh.y],[gh.x+gs,gh.y+gs],[gh.x,gh.y+gs]];
+  g.globalAlpha=.38;poly(pts.map(([a,c])=>P(a,c)),col);g.globalAlpha=1;
+  g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();pts.forEach(([a,c],i)=>{const q=P(a,c);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.stroke();
+  if(gh.k!=='farm')list.push([D(gh.x+gs/2,gh.y+gs/2)+.01,()=>{g.globalAlpha=.6;drawBuilding({k:gh.k,x:gh.x,y:gh.y,s:gs,hp:1,max:1,p:st.me},{age:S.pl[st.me]?S.pl[st.me].age:0,time,pcol:PCOL[st.me]||'#6ff0ff'});g.globalAlpha=1}]);
+ }
  for(const b of R.blds){
   const [sx,sy]=P(b.x+b.s/2,b.y+b.s/2);if(!vis(sx,sy))continue;
   if(b.p<0&&!SEEN[id(b.x,b.y)])continue;
