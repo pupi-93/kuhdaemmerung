@@ -212,10 +212,9 @@ addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('wrap'));
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 /* Ansicht ändern, ohne dass der Punkt in der Bildmitte wegspringt: Kartenpunkt wird festgehalten */
-function setView(a,k){const [wx,wy]=toWorld(cam.x,cam.y);VIEW.a=a;VIEW.k=k;focus(wx,wy);groundDirty()}
-/* Drehung in festen 45°-Schritten (wie in Age of Empires): jede Stellung wird einmal sauber vorberechnet */
+function setView(a,k){const [wx,wy]=toWorld(cam.x,cam.y);VIEW.a=a;VIEW.k=k;focus(wx,wy)}
+/* Knöpfe drehen in 45°-Schritten; Zwei-Finger-Drehen ist frei */
 const STEP=Math.PI/4;
-let twist=0;
 function turn(n){setView(VIEW.a+n*STEP,VIEW.k)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
@@ -372,8 +371,8 @@ cv.addEventListener('pointermove',e=>{
  /* zwei Finger: Abstand = Zoom, Drehwinkel = Drehung, gemeinsame Höhenbewegung = Neigung (wie Google Maps) */
  const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
  if(pinch&&d>0)zoomAt(m[0],m[1],d/pinch);
- /* Drehung wird während der Geste nur gesammelt und beim Loslassen in 45°-Schritten angewendet */
- if(ang!==null){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;twist+=da}
+ /* freie Drehung um den Bildmittelpunkt */
+ if(ang!==null){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;setView(VIEW.a+da,VIEW.k)}
  pinch=d;ang=an;mid=m;
 });
 cv.addEventListener('pointerup',e=>{
@@ -382,8 +381,7 @@ cv.addEventListener('pointerup',e=>{
  else if(ptr.size===1&&mode&&mode!=='dig'&&moved<=8&&S){gh=ghostAt(e.offsetX,e.offsetY,mode);placeGhost()}
  else if(ptr.size===1&&bs&&moved>8&&rect){boxSelect(rect);boxMode=false;lastUI='';ui()}
  else if(ptr.size===1&&moved<=8){tap((e.offsetX-vw/2)/cam.z+cam.x,(e.offsetY-vh/2)/cam.z+cam.y);lastUI='';ui()}
- bs=null;rect=null;gh=null;ptr.delete(e.pointerId);
- if(!ptr.size&&twist){const n=Math.round(twist/STEP);twist=0;if(n)turn(n)}});
+ bs=null;rect=null;gh=null;ptr.delete(e.pointerId)});
 cv.addEventListener('wheel',e=>{e.preventDefault();const dy=e.deltaY*(e.deltaMode===1?33:1);zoomAt(e.offsetX,e.offsetY,Math.exp(-dy*.0015))},{passive:false});
 cv.addEventListener('pointercancel',e=>{clearTimeout(holdT);bs=null;rect=null;gh=null;ptr.delete(e.pointerId)});
 

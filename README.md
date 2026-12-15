@@ -21,7 +21,7 @@ Handy B ──WebSocket──┘                         │  • Schnappschuss 
 | Server | `src/room.js` | Durable Object: Lobby, Sitzplätze, Tick-Schleife, Befehle prüfen |
 | Einstieg | `src/worker.js` | liefert Dateien aus, vergibt Codes, leitet WebSockets weiter |
 | Client | `public/client.js` | Eingabe, Menüs, Bau-/Technologiebaum, 200 ms Interpolationspuffer gegen Ruckeln |
-| Grafik (Iso) | `public/render.js` | Standard: flaches Gelände im Age-of-Empires-Stil, Drehung in 45°-Schritten (Knopf oder Zwei-Finger-Drehen), Bau-Vorschau |
+| Grafik (Iso) | `public/render.js` | Standard: flaches Gelände im Age-of-Empires-Stil, frei drehbar mit zwei Fingern, Knöpfe in 45°-Schritten, Bau-Vorschau |
 | Grafik (Pixel) | `public/render_pixel.js` + `pix.js`, `terrain.js`, `bld.js`, `units.js` | Pixel-Art mit fester Kamera, Zoom rastet auf ganze Pixel ein |
 | Grafik-Menü | `public/gfx.js` | ⚙️ im Spiel: Stil, Kamera-Neigung, Zoom, Wisch-Tempo, Drehen, Feldgitter, Schatten, Detail – gespeichert im Browser |
 
