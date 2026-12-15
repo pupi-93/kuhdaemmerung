@@ -186,7 +186,7 @@ const cv=$('c'),ctx=cv.getContext('2d');
 const cam={x:0,y:0,z:GFX.zoom};let vw=0,vh=0;
 /* Bau-Vorschau: Gebäude-Feld unter dem Finger (nach Halten), Zustand: Bauart, Feldkoordinaten */
 let gh=null,holdT=0;
-const ghostAt=(px,py,k)=>{const [wx,wy]=toWorld(px,py),s=BUILD[k].s;return{k,x:Math.round(wx-s/2),y:Math.round(wy-s/2)}};
+const ghostAt=(px,py,k)=>{const [wx,wy]=toWorld((px-vw/2)/cam.z+cam.x,(py-vh/2)/cam.z+cam.y),s=BUILD[k].s;return{k,x:Math.round(wx-s/2),y:Math.round(wy-s/2)}};
 /* Grund, warum hier nicht gebaut werden kann – leer = erlaubt (spiegelt die Prüfung im Server) */
 function placeErr(k,x,y){
  const d=BUILD[k],pl=P(),s=d.s;
