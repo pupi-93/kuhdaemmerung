@@ -47,12 +47,20 @@ export class Room extends DurableObject{
   const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();
   let seat=token?this.meta.seats.findIndex(s=>s.token===token):-1;
   if(seat<0){
-   if(!token||this.meta.seats.length>=MAX_SEATS){
-    ws.send(JSON.stringify({t:'err',m:'Dieses Köln ist voll (5 Spieler).'}));ws.close(4000,'full');
-    return new Response(null,{status:101,webSocket:client});
+   if(token&&this.meta.seats.length<MAX_SEATS){
+    this.meta.seats.push({token,name:name||`Spieler ${this.meta.seats.length+1}`});seat=this.meta.seats.length-1;
+   }else{
+    /* Voll: den Sitz übernehmen, der am längsten offline ist (alte Handys, gelöschter Browser-Speicher).
+       Nur wenn wirklich alle 5 gerade online sind, ist das Köln voll. */
+    let old=-1;if(token)this.meta.seats.forEach((s,i)=>{if(!this.online(i)&&(old<0||(s.seen||0)<(this.meta.seats[old].seen||0)))old=i});
+    if(old<0){
+     ws.send(JSON.stringify({t:'err',m:'Dieses Köln ist voll (5 Spieler online).'}));ws.close(4000,'full');
+     return new Response(null,{status:101,webSocket:client});
+    }
+    seat=old;this.meta.seats[seat]={token,name:name||`Spieler ${seat+1}`};
    }
-   this.meta.seats.push({token,name:name||`Spieler ${this.meta.seats.length+1}`});seat=this.meta.seats.length-1;
   }else if(name)this.meta.seats[seat].name=name;
+  this.meta.seats[seat].seen=Date.now();
   const c={ws,seat};this.conns.add(c);
   ws.addEventListener('message',e=>this.onMsg(c,e.data));
   ws.addEventListener('close',()=>this.drop(c));
@@ -100,6 +108,7 @@ export class Room extends DurableObject{
  }
  drop(c){
   if(!this.conns.delete(c))return;
+  if(this.meta.seats[c.seat])this.meta.seats[c.seat].seen=Date.now();
   this.bcast(this.lobby());
   if(!this.conns.size){
    clearInterval(this.iv);this.iv=null;this.save();
