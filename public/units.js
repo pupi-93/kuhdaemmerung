@@ -191,13 +191,14 @@ function build(spec){
   p.r(gx-3,gy-14+bob,3,4,sh(kn?'#8a939b':'#4a3326',0));p.p(gx-3,gy-10+bob,'#2b1d15');
  }else{
   const z2=!!z,mv=mode==='walk';
-  const cols={vil:['#e0a83e','#a87a22'],club:['#b8452f','#7a2a1c'],spear:['#9a7a3c','#5a4220'],bow:['#3f8a4a','#2a5a30'],zombie:['#4b6660','#2c3f3c']}[k]||['#888','#555'];
+  const cols={vil:['#e0a83e','#a87a22'],club:['#b8452f','#7a2a1c'],spear:['#9a7a3c','#5a4220'],bow:['#3f8a4a','#2a5a30'],priest:['#efe8d6','#c9a23a'],zombie:['#4b6660','#2c3f3c']}[k]||['#888','#555'];
   const o={gx,gy,f,mode:mv?'walk':mode||'idle',col:cols[0],trim:cols[1],z:z2,band,scarf:z2?null:band};
   if(z2){o.hat='zhair'}
   else if(k==='vil'){o.hat='straw';o.band=band;o.sack=mv?sack:null;
    const T={chop:TOOLS.chop,mine:TOOLS.mine,dig:TOOLS.dig,farm:TOOLS.farm}[mode];if(T){o.tool=T;o.mode=mode}}
   else if(k==='club'){o.hat='band';o.hair='#6b3a1f';o.tool=mode==='melee'?TOOLS.club:TOOLS.clubIdle;if(mode==='melee')o.mode='melee'}
   else if(k==='spear'){o.hat='band';o.hair='#8a6a2a';o.tool=mode==='melee'?TOOLS.spear:TOOLS.spearIdle;if(mode==='melee')o.mode='melee'}
+  else if(k==='priest'){o.hat='hood'}
   else if(k==='bow'){o.hat='hood';o.tool=mode==='shoot'?TOOLS.bow:TOOLS.bowIdle;if(mode==='shoot')o.mode='shoot'}
   if(mode==='bite')o.mode='bite';
   human(p,o);

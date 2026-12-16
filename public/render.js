@@ -17,7 +17,7 @@ export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.
 /* Bildschirmrechteck der Karte [minX,maxX,minY,maxY] für die Kamera-Begrenzung */
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={center:62,house:32,farm:6,lumber:30,mine:28,store:30,barracks:36,mill:40,pasture:14,smithy:44,wall:22,tower:66,market:24,stable:40,academy:60,workshop:34,temple:48,nest:70,lair:34};
+export const BH={center:62,house:32,farm:6,lumber:30,mine:28,store:30,barracks:36,mill:40,pasture:14,smithy:44,wall:22,tower:66,market:24,stable:40,academy:60,workshop:34,temple:48,tavern:34,nest:70,lair:34};
 
 const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -335,6 +335,12 @@ export function drawBuilding(b,o){
   gable(x+.15,y+.2,x+1.85,y+1.55,18,10,'#7a5a3a','#6a4a30');
   for(let i=0;i<3;i++)prism(x+.3+i*.12,y+1.65,x+.38+i*.12,y+1.95,0,4,'#9a6436');
   break}
+ case'tavern':{
+  prism(x+.12,y+.18,x+.86,y+.84,0,16,'#a0703f');gable(x+.12,y+.18,x+.86,y+.84,16,12,roof,'#a0703f');
+  faceY(x+.4,x+.58,y+.84,0,10,'#4a2f1d');faceX(x+.86,y+.35,y+.55,7,12,'#ffe9a8');
+  const sg=P(x+.86,y+.78,13);line(sg,[sg[0]+7,sg[1]+2],'#5a3b22',1.5);rect(sg[0]+4,sg[1]+2,6,6,'#e8b04a');
+  const pk=P(x+.96,y+.96);ell(pk[0],pk[1]-4,6,4.5,'#e97a1f');rect(pk[0]-1,pk[1]-10,2,3,'#3a6a2a');
+  break}
  case'temple':{
   prism(x+.04,y+.04,x+1.96,y+1.96,0,5,'#d8cfb8');prism(x+.22,y+.22,x+1.78,y+1.78,5,5,'#e5dcc6');
   prism(x+.45,y+.4,x+1.55,y+1.4,10,18,'#f3ecd9');
@@ -424,7 +430,7 @@ export function drawUnit(u,o){
   if(k==='knight')poly([[-12,-9],[8,-9],[8,-14],[-12,-14]],pcol||'#c33');
   g.save();g.translate(-1,-14);humanA(k==='knight'?'#b9c0c7':'#3a5fb0','#f0c9a0',k==='knight'?'#8a939b':pcol,{sw:0,bob:0,tool:true,ang:1.2,len:14,stem:'#c9a06a',head:null});g.restore();
  }else{
-  const col={vil:'#d9a441',club:'#b5432f',spear:'#8a6a3a',bow:'#3f8a4a'}[k]||'#888',hat=k==='vil'?'#c7a25a':pcol||'#c33';
+  const col={vil:'#d9a441',club:'#b5432f',spear:'#8a6a3a',bow:'#3f8a4a',priest:'#efe8d6'}[k]||'#888',hat=k==='vil'?'#c7a25a':k==='priest'?'#d6a63a':pcol||'#c33';
   const o2={sw,bob,sack:an.sack};
   if(k==='vil'){
    if(act==='chop'||act==='mine'){o2.tool=1;o2.ang=.9+Math.sin(t*7)*.9;o2.len=11;o2.stem='#6b4a2b';o2.head=act==='chop'?'#c0c8cc':'#9aa0a4';o2.hs=2.5}
@@ -438,6 +444,7 @@ export function drawUnit(u,o){
   if(k==='bow'){o2.bow=1;o2.pull=act==='shoot'?2+2*(.5+.5*Math.sin(cyc*1.3)):0}
   humanA(col,'#f0c9a0',hat,o2);
  }
+ if(u.bl||k==='priest'){g.globalAlpha=.75;circ(Math.sin(t*5)*7,-26+Math.cos(t*4)*2,1.6,'#ffe680');g.globalAlpha=1}
  if(hitAge>=0&&hitAge<.15){g.globalAlpha=.55*(1-hitAge/.15);circ(0,-14,10,'#ff4a4a');g.globalAlpha=1}
  g.restore();
 }

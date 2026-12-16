@@ -2,7 +2,8 @@
    Online rechnet nur der Server; der Client interpoliert zwischen Schnappschüssen
    (200 ms Puffer), damit es trotz Handynetz-Jitter flüssig läuft. */
 import {W,H,SEASON,SNOW,AGES,SEAS,ICON,AGECOST,BUILD,UNIT,TECH,UK,BK,TK,CROPS,OK,RES,GRASS,FOREST,STONE,GOLD,WATER,
- inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush,computeVis,decSeen} from './sim.js';
+ inb,id,watered,can,buildLock,techLock,hasB,prices,newGame,tick,command,snapshot,flush,computeVis,decSeen,
+ ROLES,RK,DRINK,DK,MIL,broleOf,troleOf,uroleOf,roleLock} from './sim.js';
 import * as ISO from './render.js';
 import * as PIX from './render_pixel.js';
 /* Zwei Grafikstile, umschaltbar im Grafik-Menü: Iso (drehbar, neigbar) und Pixel-Art (feste Kamera) */
@@ -76,9 +77,9 @@ function onSnap(m){
  if(m.full){groundDirty();TT=m.tt.slice();TB=m.tb.slice();snaps=[];rt=m.ts-DELAY;sel=[];mode=null;overShown=false;hideOv();AN.clear();BORN.clear();prevU=null;prevB=null}
  else for(const [c,t,b] of m.tc){if(TT[c]!==t)groundDirty();TT[c]=t;TB[c]=b}
  const units=new Map(),blds=new Map();
- for(const a of m.u)units.set(a[0],{id:a[0],p:a[1],k:UK[a[2]],x:a[3],y:a[4],hp:a[5],max:a[6],ok:OK[a[7]],z:a[1]<0});
+ for(const a of m.u)units.set(a[0],{id:a[0],p:a[1],k:UK[a[2]],x:a[3],y:a[4],hp:a[5],max:a[6],ok:OK[a[7]],bl:a[8],z:a[1]<0});
  for(const [i,l] of m.dg){const u=units.get(i);if(u)u.dig=l}
- for(const a of m.b){const k=BK[a[2]];blds.set(a[0],{id:a[0],p:a[1],k,x:a[3],y:a[4],s:BUILD[k].s,hp:a[5],max:a[6],g:a[7],plant:a[8]===1?'wheat':'turnip',fert:a[9],crop:CROPS[a[10]],rs:a[11]>=0?TK[a[11]]:null,rt:a[12],enemy:a[1]<0})}
+ for(const a of m.b){const k=BK[a[2]];blds.set(a[0],{id:a[0],p:a[1],k,x:a[3],y:a[4],s:BUILD[k].s,hp:a[5],max:a[6],g:a[7],plant:a[8]===1?'wheat':'turnip',fert:a[9],crop:CROPS[a[10]],rs:a[11]>=0?TK[a[11]]:null,rt:a[12],ord:a[13]||[],enemy:a[1]<0})}
  relics=new Set(m.rl);
  if(m.sn)SEEN=decSeen(m.sn);
  LOOT={};for(const c of m.lt||[])LOOT[c]=1;
@@ -180,7 +181,7 @@ const ssn=()=>Math.floor((S?S.ts:0)/SEASON)%4;
 const bAt=c=>TB[c]?S.blds.get(TB[c]):null;
 const myUnits=()=>[...S.units.values()].filter(u=>u.p===me);
 const popCap=()=>5+[...S.blds.values()].filter(b=>b.p===me&&b.k==='house').length*5;
-const pop=()=>myUnits().length+P().q.length;
+const pop=()=>myUnits().filter(u=>u.k!=='priest').length+P().q.length;
 const costStr=c=>Object.entries(c).map(([k,v])=>v+ICON[k]).join(' ');
 const selected=()=>sel.map(i=>S.units.get(i)||S.blds.get(i)).filter(Boolean);
 const blist=()=>[...S.blds.values()];
@@ -238,17 +239,31 @@ function ui(){
  $('top').innerHTML=['food','wood','stone','gold','relic'].map(k=>`<span>${ICON[k]} ${r[k]}</span>`).join('')+`<span>👥 ${pop()}/${popCap()}</span>`+
   `<small>${AGES[pl.age]} · ${SEAS[ssn()]} · Welle in ${S.next}s${partner?` · 🤝 ${partner.name} ${AGES[S.pl[1-me].age]}${S.pl[1-me].out?' 💀':''}`:''}${net instanceof Online?` · 📶 ${ping} ms`:''}</small>`;
  netMsg(S.hold?'⏳ Warte auf Mitspieler – Spiel angehalten':S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
+ roleBar(pl);
  const B=[];let info='';
  const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on});
+ const RL=r=>roleLock(pl,r);
  const sl=selected();sel=sl.map(e=>e.id);const s=sl[0];
  if(mode){
   info=mode==='dig'?'Schaufel: Felder antippen (mehrere möglich).':gh?(placeErr(gh.k,gh.x,gh.y)||`✓ ${BUILD[mode].n} hier loslassen`):`${BUILD[mode].n}: antippen oder gedrückt halten und verschieben.`;
   add('✓ Fertig','',()=>mode=null);
  }else if(s&&!s.s){
-  info=sl.length>1?`${sl.length} Einheiten · Ziel antippen`:`${UNIT[s.k].n} · ❤️ ${s.hp} · Ziel antippen`;
+  info=sl.length>1?`${sl.length} Einheiten · Ziel antippen`:`${UNIT[s.k].n} · ❤️ ${s.hp}${s.bl?' · ✨ gesegnet':''} · Ziel antippen`;
+  const ul=sl.map(u=>RL(uroleOf(u.k))).find(Boolean);
+  if(ul&&sl.every(u=>RL(uroleOf(u.k))))info=`${UNIT[s.k].n}: Befehle gibt ${ul.replace('nur ','')}.`;
   if(sl.every(u=>u.k==='vil')&&!pl.out){
    add('⛏️ Schaufel','Grube/Graben/Relikt',()=>mode='dig');
-   for(const [k,d] of Object.entries(BUILD))if(d.age<=pl.age){const lock=buildLock(pl,blist(),me,k);add(`${d.i} ${d.n}`,lock?`🔒 ${lock}`:`${costStr(d.cost)}${d.d?' · '+d.d:''}`,()=>mode=k,!!lock||!can(r,d.cost))}
+   for(const [k,d] of Object.entries(BUILD))if(d.age<=pl.age&&broleOf(k)===pl.role&&!d.enemy&&k!=='center'){const lock=buildLock(pl,blist(),me,k);add(`${d.i} ${d.n}`,lock?`🔒 ${lock}`:`${costStr(d.cost)}${d.d?' · '+d.d:''}`,()=>mode=k,!!lock||!can(r,d.cost))}
+   const other=RK.filter(q=>q!==pl.role&&Object.keys(BUILD).some(k=>broleOf(k)===q&&BUILD[k].age<=pl.age&&!BUILD[k].enemy&&k!=='center'));
+   if(other.length)info+=` · weitere Bauten: ${other.map(q=>ROLES[q].i).join(' ')}`;
+  }
+  if(sl.length===1&&s.k==='priest'&&pl.role==='priest'){
+   info='🙏 Priester · tippe ein Haus an für einen Hausbesuch · heilt alle in der Nähe';
+   add('🙏 Segnen','alle im Umkreis 4',()=>cmd({c:'bless',ids:[s.id]}));
+   const hs=blist().filter(b=>b.p===me&&b.k==='house').sort((a,b)=>Math.hypot(a.x-s.x,a.y-s.y)-Math.hypot(b.x-s.x,b.y-s.y));
+   if(hs.length)add('🏠 Hausbesuch','nächstes Haus',()=>{const h=hs[0];cmd({c:'act',ids:[s.id],x:h.x+.5,y:h.y+.5})});
+   const hurt=myUnits().filter(u=>u.hp<u.max&&u.k!=='priest').sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+   if(hurt)add('❤️ Zum Verletzten',`${UNIT[hurt.k].n} ${hurt.hp}/${hurt.max}`,()=>cmd({c:'act',ids:[s.id],x:hurt.x,y:hurt.y}));
   }
   const same=vis=>vis.length?`${vis.length} sichtbar`:'keine sichtbar';
   const vs=visMine().filter(u=>u.k===s.k);
@@ -263,16 +278,24 @@ function ui(){
   }
   for(const [k,d] of Object.entries(UNIT))if(!d.z&&d.at===s.k&&d.age<=pl.age){
    const n=k==='siege'&&pl.age>=4?'Kanone':d.n;
-   add('+ '+n,costStr(d.cost)+(d.d?' · '+d.d:''),()=>cmd({c:'train',b:s.id,k}),!can(r,d.cost)||pop()>=popCap());
+   const lk=RL(uroleOf(k));
+   add('+ '+n,lk?`🔒 ${lk}`:costStr(d.cost)+(d.d?' · '+d.d:''),()=>cmd({c:'train',b:s.id,k}),!!lk||!can(r,d.cost)||pop()>=popCap());
   }
   for(const [k,d] of Object.entries(TECH))if(d.at===s.k&&!pl.tech.includes(k)&&d.age<=pl.age){
-   const lock=techLock(pl,k),busy=s.rs||blist().some(o=>o.p===me&&o.rs===k);
+   const lock=techLock(pl,k)||RL(troleOf(k)),busy=s.rs||blist().some(o=>o.p===me&&o.rs===k);
    add('🔬 '+d.n,lock?`🔒 ${lock}`:`${costStr(d.cost)} · ${d.d}`,()=>cmd({c:'research',b:s.id,k}),!!lock||!!busy||!can(r,d.cost));
   }
   if(s.rs)info+=` · 🔬 ${TECH[s.rs].n} ${s.rt}s`;
   if(pl.q.length)info+=` · in Ausbildung: ${pl.q.length}`;
   if(s.k==='center'&&pl.age<4){const c=AGECOST[pl.age];add('⏫ '+AGES[pl.age+1],costStr(c),()=>cmd({c:'age'}),!can(r,c))}
-  if(s.k==='market')for(const k of ['wood','food','stone']){
+  if(s.k==='tavern'){
+   const o=s.ord.map(([d,t])=>`${DRINK[DK[d]].split(' ')[0]} ${t}s`);
+   info=`🍺 Schenke · Stimmung ${pl.mood}% · ${o.length?'Gäste wollen: '+o.join(' · '):'noch keine Gäste'}`;
+   if(RL('kuerbis'))info+=` · bedienen: ${RL('kuerbis')}`;
+   else for(const k of DK){const want=s.ord.some(([d])=>DK[d]===k);add(DRINK[k],want?'bestellt!':'',()=>cmd({c:'serve',b:s.id,d:k}),false,want)}
+  }
+  if(s.k==='market'&&RL('handel'))info+=` · handeln: ${RL('handel')}`;
+  else if(s.k==='market')for(const k of ['wood','food','stone']){
    const [sp,bp]=prices(pl,k);
    add(`${ICON[k]} verkaufen`,`50 → ${sp}🪙`,()=>cmd({c:'trade',k,buy:0}),r[k]<50);
    add(`${ICON[k]} kaufen`,`50 ← ${bp}🪙`,()=>cmd({c:'trade',k,buy:1}),r.gold<bp);
@@ -282,13 +305,18 @@ function ui(){
   const vils=myUnits().filter(u=>u.k==='vil'),idle=vils.filter(u=>!u.ok);
   info=boxMode?'Rahmen ziehen: alle Einheiten darin werden markiert.':pl.out?'Dein Zentrum ist gefallen – hilf mit deinen übrigen Truppen!':pl.age?'Tippe Einheiten oder Gebäude an.':'Tipp: Grab am glitzernden ✦ neben dem Dorf ein Relikt aus.';
   add('😴 Freie Arbeiter',idle.length+' frei',()=>pick((idle.length?idle:vils.slice(-1)).slice(0,1)));
-  const army=myUnits().filter(u=>u.k!=='vil'&&u.k!=='dog'),dogs=myUnits().filter(u=>u.k==='dog');
+  const army=myUnits().filter(u=>MIL.includes(u.k)),dogs=myUnits().filter(u=>u.k==='dog');
+  const pr=myUnits().find(u=>u.k==='priest'),tav=blist().find(b=>b.p===me&&b.k==='tavern'),mk=blist().find(b=>b.p===me&&b.k==='market');
+  if(pl.role==='priest')add('🙏 Priester',pr?`❤️ ${pr.hp}/${pr.max}`:'kommt bald',()=>pick([pr]),!pr);
+  if(pl.role==='kuerbis')add('🍺 Schenke',tav?`${tav.ord.length} Gäste warten`:'noch nicht gebaut',()=>pick([tav]),!tav,tav&&tav.ord.length);
+  if(pl.role==='handel')add('⚖️ Markt',mk?'handeln':'noch nicht gebaut',()=>pick([mk]),!mk);
   add('⚔️ Armee',army.length+' Kämpfer',()=>{sel=army.map(u=>u.id)});
   const vis=visMine();
   add('👁 Sichtbare',vis.length+' Einheiten',()=>sel=vis.map(u=>u.id));
   add(boxMode?'✓ Rahmen aktiv':'▭ Rahmen',boxMode?'Finger ziehen':'zum Markieren',()=>boxMode=!boxMode,false,boxMode);
   if(dogs.length)add('🐕 Hund',dogs.length+'× Späher',()=>pick([dogs[0]]));
   add('🏛️ Zentrum','',()=>pick([...S.blds.values()].filter(b=>b.k==='center'&&b.p===me)));
+  add('📜 Aufgaben','alle Rollen',showQuests);
   add('🌳 Baum','Gebäude & Technik',showTree);
   add(S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
  }
@@ -445,6 +473,43 @@ function showLobby(){
  $('share').onclick=()=>navigator.share?navigator.share({title:'Kuhdämmerung',text:`Spiel mit mir Kuhdämmerung! Code ${code}`,url:link}).catch(()=>{}):navigator.clipboard.writeText(link).then(()=>say('Link kopiert'));
  $('start').onclick=()=>net.send({t:'start'});
  $('back').onclick=()=>{net.dead=1;net.ws.close();net=null;history.replaceState(null,'','/');showStart()};
+}
+/* ---------- Rollen ---------- */
+/* Was gerade drängt: Zahl am Rollen-Knopf */
+function urgent(r){
+ const pl=P(),mine=myUnits(),B=blist().filter(b=>b.p===me);
+ if(r==='bau')return mine.filter(u=>u.k==='vil'&&!u.ok).length+(pop()>=popCap()?1:0);
+ if(r==='feld')return S.next<=30?1:0;
+ if(r==='priest')return mine.filter(u=>u.hp<u.max*.6&&u.k!=='priest').length;
+ if(r==='kuerbis')return B.filter(b=>b.k==='tavern').reduce((n,b)=>n+b.ord.length,0);
+ if(r==='handel')return B.some(b=>b.k==='market')&&['food','wood','stone'].some(k=>pl.res[k]>=400)?1:0;
+ return 0;
+}
+let lastRB='';
+function roleBar(pl){
+ const qs=pl.qs[pl.role]||[],u=RK.map(urgent);
+ const key=pl.role+u.join()+JSON.stringify(qs)+pl.mood;if(key===lastRB)return;lastRB=key;
+ const el=$('roles');el.textContent='';
+ const row=document.createElement('div');row.className='rrow';
+ RK.forEach((r,i)=>{const b=document.createElement('button');b.className='role'+(r===pl.role?' on':'');
+  b.innerHTML=`${ROLES[r].i}<span>${ROLES[r].n}</span>${u[i]&&r!==pl.role?`<i>${u[i]}</i>`:''}`;
+  b.onclick=()=>{if(r!==pl.role){cmd({c:'role',r});mode=null;sel=[];lastUI=''}else showQuests()};row.appendChild(b)});
+ el.appendChild(row);
+ const q=document.createElement('div');q.className='rq';
+ q.innerHTML=`<b>${ROLES[pl.role].i} ${ROLES[pl.role].n}</b> `+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${t} <em>${c}/${n}</em></span>`).join(''):'<span>keine Aufgaben gerade</span>')+(pl.role==='kuerbis'?`<span>Stimmung ${pl.mood}%</span>`:'');
+ q.onclick=showQuests;el.appendChild(q);
+}
+function showQuests(){
+ const pl=P();let h='<div class="tree"><h1>📜 Aufgaben</h1><p>Wechsle die Rolle oben. Jede Rolle hat eigene Jobs – erledigte bringen Belohnung und Ansehen ⭐.</p>';
+ for(const r of RK){
+  const qs=pl.qs[r]||[],rep=(pl.rep&&pl.rep[r])||0;
+  h+=`<h2>${ROLES[r].i} ${ROLES[r].n} ${r===pl.role?'· <small>deine Rolle</small>':''}<small> · ⭐ ${rep}</small></h2><h3>${ROLES[r].d}</h3>`;
+  h+=qs.length?qs.map(([t,c,n])=>`<span class="chip ${c>=n?'done':'open'}">${t}<small>${c}/${n}</small></span>`).join(''):'<span class="chip lock">gerade nichts zu tun</span>';
+  if(r!==pl.role)h+=`<button class="alt" data-r="${r}">${ROLES[r].i} ${ROLES[r].n} werden</button>`;
+ }
+ h+='<button id="closeTree">Zurück zum Spiel</button></div>';
+ ov.style.display='flex';ov.innerHTML=h;$('closeTree').onclick=hideOv;
+ for(const b of ov.querySelectorAll('[data-r]'))b.onclick=()=>{cmd({c:'role',r:b.dataset.r});mode=null;sel=[];lastUI='';hideOv()};
 }
 function showTree(){
  const pl=P(),bl=blist(),chip=(st,txt,sub)=>`<span class="chip ${st}">${txt}${sub?`<small>${esc(sub)}</small>`:''}</span>`;

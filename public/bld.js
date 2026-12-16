@@ -114,6 +114,9 @@ const draw={
  tower(B,o){const {stone,roof}=o;
   box(B,.2,.2,.8,.8,0,19,stone,{tex:'stone'});faceY(B,.45,.55,.8,9,14,'#2a2420');faceX(B,.8,.45,.55,12,16,'#2a2420');
   box(B,.1,.1,.9,.9,19,3,'#8a5d36',{tex:'plank'});pyr(B,.1,.1,.9,.9,22,9,roof);return 40},
+ tavern(B,o){const {roof}=o;
+  box(B,.12,.18,.86,.84,0,8,'#a0703f',{tex:'plank'});gable(B,.12,.18,.86,.84,8,6,roof,'#a0703f',true);door(B,.4,.58,.84,0,4.5);winX(B,.86,.35,.55,3,5.5);
+  const q=B.P(.95,.95,0);B.p.ball(q[0],q[1]-3,3,'#e97a1f');B.p.p(q[0],q[1]-7,'#3a6a2a');return 24},
  market(B){
   const cols=['#e4483b','#3b7de4','#e4b33b','#46b04a'];
   [[.15,.15],[1.05,.15],[.15,1.05],[1.05,1.05]].forEach(([a,c],i)=>{

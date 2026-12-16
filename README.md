@@ -59,6 +59,10 @@ Laufen, Hacken, Graben, Schießen und Schlagen sind in `public/render.js` (`draw
 - Ziel: bis in die Pulverzeit kommen und gemeinsam das Frostnest und die zwei Frosthöhlen zerstören. Solange das Nest steht, kommen Wellen. Verloren, wenn alle Dorfzentren fallen.
 - Schaufel: neben Wasser entsteht ein Bewässerungsgraben, auf Glitzern ein Relikt, sonst eine Fallgrube.
 
+## Rollen
+
+Baumeister, Händler, Feldherr, Priester und Kürbis, jederzeit wechselbar, jede Rolle mit eigenen Aufgaben: siehe `docs/rollen.md`.
+
 ## Bauen
 
 Gebäude im Menü wählen, dann auf die Karte tippen – oder **gedrückt halten**: Die Vorschau zeigt Fläche (grün = frei, rot = belegt) und Gebäude. Ziehen verschiebt sie, Loslassen baut.

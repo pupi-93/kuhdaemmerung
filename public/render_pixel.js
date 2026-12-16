@@ -15,7 +15,7 @@ export const iso=(x,y,z=0)=>[(x-CX-(y-CY))*TW/2,(x-CX+y-CY)*TH/2-z];
 export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2),rx=(a+b)/2,ry=(b-a)/2;return[CX+rx,CY+ry]};
 export const D=(x,y)=>(x-CX)+(y-CY);
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
-export const BH={center:62,house:32,farm:6,lumber:30,mine:28,store:30,barracks:36,mill:40,pasture:14,smithy:44,wall:22,tower:66,market:24,stable:40,academy:60,workshop:34,temple:48,nest:70,lair:34};
+export const BH={center:62,house:32,farm:6,lumber:30,mine:28,store:30,barracks:36,mill:40,pasture:14,smithy:44,wall:22,tower:66,market:24,stable:40,academy:60,workshop:34,temple:48,tavern:34,nest:70,lair:34};
 /* Kunst-Pixel-Koordinaten (ganze Zahlen) */
 const AX=(x,y)=>Math.round((x-CX-(y-CY))*16),AY=(x,y,z=0)=>Math.round((x-CX+y-CY)*8-z);
 /* auf ganze Geräte-Pixel pro Kunst-Pixel einrasten */
