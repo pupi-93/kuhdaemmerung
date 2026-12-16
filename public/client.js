@@ -291,7 +291,7 @@ function ui(){
  const st=S.st,v=S.val;
  const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`,S.evs.fest&&`🍺 Fest ${S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=lobby?lobby.seats.filter((s,i)=>i!==me&&s.on).map(s=>s.name):[];
- $('top').innerHTML=GOODS.map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${S.pop}</span>`+
+ $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾</span>`+GOODS.map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${S.pop}</span>`+
   `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
@@ -361,7 +361,6 @@ function ui(){
   grp='🏛️ Stadt';
   add(`🗺️ ${overlay?OVN[overlay]:'Ansicht'}`,'Versorgung, Wasser …',()=>{overlay=OVL[(OVL.indexOf(overlay)+1)%OVL.length]},false,!!overlay);
   add('🏛️ Ziele',`${MSK.filter(k=>S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
-  add(`${ROLES[myRole()||'bau'].i} Rolle`,ROLES[myRole()||'bau'].n,showRoles);
   add(S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
   add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
   grp='';add('✕ Menü zu','',()=>menuOpen=false);
@@ -580,6 +579,7 @@ function showBirds(){
  ov.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{steer=b.dataset.s;localStorage.ek_steer=steer;if(needGyro()){gyro.enable();gyro.calibrate(true)}showBirds()});
  ov.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{localStorage.ek_bird=b.dataset.b;if(bird)bird.set(b.dataset.b);$('birdBtn').textContent=BIRDS[b.dataset.b].i;if(needGyro()){gyro.enable();gyro.calibrate(true)}hideOv()});
 }
+$('top').addEventListener('click',e=>{if(e.target.closest('[data-act=roles]'))showRoles()});
 /* Hotkeys für die Knöpfe unten (Tastennamen stehen auf den Knöpfen) */
 function hotkey(e){
  if(e.ctrlKey||e.metaKey||e.altKey||ov.style.display==='flex')return false;
