@@ -235,7 +235,8 @@ let lastUI='';
 function ui(){
  if(!S)return;
  const pl=P(),r=pl.res,partner=lobby&&S.n>1?lobby.seats[1-me]:null;
- $('top').innerHTML=['food','wood','stone','gold','relic'].map(k=>`<span>${ICON[k]} ${r[k]}</span>`).join('')+`<span>👥 ${pop()}/${popCap()}</span>`+
+ if(statOpen){if(ov.querySelector('#stats'))renderStats();else statOpen=false}
+ $('top').innerHTML=['food','wood','stone','gold','relic'].map(k=>`<span data-k="${k}">${ICON[k]} ${r[k]}</span>`).join('')+`<span>👥 ${pop()}/${popCap()}</span>`+
   `<small>${AGES[pl.age]} · ${SEAS[ssn()]} · Welle in ${S.next}s${partner?` · 🤝 ${partner.name} ${AGES[S.pl[1-me].age]}${S.pl[1-me].out?' 💀':''}`:''}${net instanceof Online?` · 📶 ${ping} ms`:''}</small>`;
  netMsg(S.hold?'⏳ Warte auf Mitspieler – Spiel angehalten':S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
@@ -402,7 +403,19 @@ function buildGfxPanel(){
 $('gfxBtn').onclick=()=>{const p=$('gfxp');if(p.style.display==='block'){p.style.display='none';return}buildGfxPanel();p.style.display='block'};
 
 /* ---------- Menüs ---------- */
-const ov=$('ov'),hideOv=()=>ov.style.display='none';
+const ov=$('ov');let statOpen=false;
+const hideOv=()=>{statOpen=false;ov.style.display='none'};
+const RNAME={food:'Nahrung',wood:'Holz',stone:'Stein',gold:'Gold',relic:'Relikte'};
+function renderStats(){
+ const pl=P(),st=pl.st||{got:{},spent:{}},min=Math.max((S?S.ts:0)/60,1/60),t=Math.floor(S?S.ts:0);
+ const row=k=>`<tr><td>${ICON[k]} ${RNAME[k]}</td><td>${Math.floor(pl.res[k])}</td><td>${st.got[k]|0}</td><td>${st.spent[k]|0}</td><td>${Math.round((st.got[k]|0)/min)}</td></tr>`;
+ ov.style.display='flex';
+ ov.innerHTML=`<div id="stats"><h1>📊 Rohstoffe</h1><p>Spielzeit ${Math.floor(t/60)}:${String(t%60).padStart(2,'0')}</p>
+ <table class="st"><tr><th></th><th>Bestand</th><th>gesammelt</th><th>verbraucht</th><th>pro Min.</th></tr>${['food','wood','stone','gold','relic'].map(row).join('')}</table>
+ <p class="sub">Gesammelt: Ernte, Weide, Plünderung, Verkauf, Kauf. Verbraucht: Essen, Bau, Ausbildung, Forschung, Verkauf, Kauf.</p>
+ <button id="statX">Zurück zum Spiel</button></div>`;
+ $('statX').onclick=hideOv;
+}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showStart(err){
  ov.style.display='flex';
@@ -478,6 +491,7 @@ function loop(t){
 }
 resize();
 $('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt};
+$('top').onclick=e=>{if(S&&e.target.closest('span[data-k]')){statOpen=true;renderStats()}};
 const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&name){connect(r0)}else showStart();
 requestAnimationFrame(loop);

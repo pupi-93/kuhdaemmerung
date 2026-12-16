@@ -98,9 +98,11 @@ const ssn=()=>season(G);
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 function say(s,to=-1){G.ev.push([to,s])}
 function setT(c,t){if(G.tt[c]!==t){G.tt[c]=t;G.tch.push(c);G.dirty=1}}
-function use(s){G=s;for(const p of G.pl)if(!p.tech)p.tech=[];IDX=new Map();for(const u of G.units)IDX.set(u.id,u);for(const b of G.blds)IDX.set(b.id,b)}
+function use(s){G=s;for(const p of G.pl){if(!p.tech)p.tech=[];if(!p.st)p.st=blankSt()}IDX=new Map();for(const u of G.units)IDX.set(u.id,u);for(const b of G.blds)IDX.set(b.id,b)}
 const bAt=c=>G.tb[c]?E(G.tb[c]):null;
-const pay=(res,c)=>Object.entries(c).forEach(([k,v])=>res[k]-=v);
+/* Rohstoff-Statistik je Spieler: gesammelt (got) und verbraucht (spent) */
+const blankSt=()=>({got:{food:0,wood:0,stone:0,gold:0,relic:0},spent:{food:0,wood:0,stone:0,gold:0,relic:0}});
+const pay=(res,c)=>{const st=G.pl.find(p=>p.res===res)?.st;Object.entries(c).forEach(([k,v])=>{res[k]-=v;if(st)st.spent[k]+=v})};
 const isUnit=e=>e&&e.s===undefined;
 /* Technologie-Effekte */
 const has=(p,k)=>p>=0&&!!G.pl[p]&&G.pl[p].tech.includes(k);
@@ -120,7 +122,7 @@ function scaleHp(e,f){e.max*=f;e.hp*=f}
 export function newGame(n){
  G={v:VERSION,n,time:0,wave:0,next:210,over:0,paused:0,nid:1,pl:[],units:[],blds:[],tt:[],ta:[],tb:[],relics:[],loot:{},seen:new Array(W*H).fill(0),snDirty:1,shots:[],ev:[],tch:[],dirty:1};
  IDX=new Map();
- for(let i=0;i<n;i++)G.pl.push({res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,queue:[],eat:0,price:{food:1,wood:1,stone:1.4},out:0,tech:[]});
+ for(let i=0;i<n;i++)G.pl.push({res:{food:200,wood:200,stone:30,gold:0,relic:0},age:0,queue:[],eat:0,price:{food:1,wood:1,stone:1.4},out:0,tech:[],st:blankSt()});
  /* Fluss in der Mitte (Furten frei), Dörfer unten links und rechts, Frostnest oben */
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const river=(x===39||x===40)&&y>=SNOW&&![44,45,80,81].includes(y);
@@ -265,7 +267,7 @@ function findRes(x,y,t){let r=null,bd=12;for(let j=0;j<H;j++)for(let i=0;i<W;i++
 function deliver(u,dt){
  const drop=u.ct==='wood'?'lumber':u.ct==='food'?'mill':'mine';
  const s=nearest(u,G.blds.filter(b=>b.p===u.p&&(b.k==='center'||b.k==='store'||b.k===drop)),1e9);if(!s)return true;
- if(goTo(u,s.x,s.y,s.s,true,dt)){G.pl[u.p].res[u.ct]+=u.carry;u.carry=0;return true}return false;
+ if(goTo(u,s.x,s.y,s.s,true,dt)){G.pl[u.p].res[u.ct]+=u.carry;G.pl[u.p].st.got[u.ct]+=u.carry;u.carry=0;return true}return false;
 }
 function villager(u,dt){
  const o=u.o;if(!o)return;
@@ -309,7 +311,7 @@ function villager(u,dt){
     o.p=0;o.list.shift();u.path=null;
     const wet=DIRS.some(([a,b])=>inb(x+a,y+b)&&[WATER,CANAL].includes(G.tt[id(x+a,y+b)]));
     const r=G.relics.indexOf(c);
-    if(r>=0){G.relics.splice(r,1);G.pl[u.p].res.relic++;say('🏺 Relikt ausgegraben!',u.p)}
+    if(r>=0){G.relics.splice(r,1);G.pl[u.p].res.relic++;G.pl[u.p].st.got.relic++;say('🏺 Relikt ausgegraben!',u.p)}
     else if(wet){setT(c,CANAL);say('💧 Graben läuft voll: Äcker in 2 Feldern Umkreis wachsen doppelt.',u.p)}
     else setT(c,TRAP);
    }
@@ -385,7 +387,7 @@ export function tick(state){
   if(b.k==='farm'&&b.g>0&&b.g<1){const s=ssn(),r=s===3?(b.plant==='turnip'?.5:0):s===1?1.2:1;b.g=Math.min(1,b.g+dt/20*r*(watered(G.tt,b)?2:1))}
   if(b.k==='temple'){const h=dt*(has(b.p,'faith')?4:2);for(const u of own)if(u.hp<u.max&&Math.hypot(u.x-b.x-1,u.y-b.y-1)<=4)u.hp=Math.min(u.max,u.hp+h)}
   if(b.rs&&(b.rs.t-=dt)<=0){const k=b.rs.k;b.rs=null;research(b.p,k)}
-  if(b.k==='pasture'&&(b.milk+=dt)>=4){b.milk=0;G.pl[b.p].res.food+=ssn()===3?3:6}
+  if(b.k==='pasture'&&(b.milk+=dt)>=4){const f=ssn()===3?3:6;b.milk=0;G.pl[b.p].res.food+=f;G.pl[b.p].st.got.food+=f}
   if((b.k==='tower'||b.p<0||b.k==='center')&&b.cd<=0){
    const o={x:b.x+b.s/2,y:b.y+b.s/2},e=nearest(o,b.p<0?own:foes,(b.k==='center'?4:5.5)+(b.k==='tower'&&has(b.p,'fletch')?1:0));
    if(e){const a=b.p<0?0:G.pl[b.p].age;b.cd=b.k==='center'?1.6:1.2;hit(o,e,b.p<0?(b.k==='lair'?6:9):(b.k==='center'?16+a*3:8+a*3)*(has(b.p,'ballistics')?1.3:1),5)}
@@ -401,7 +403,9 @@ export function tick(state){
   }
   if((pl.eat+=dt)>=10){
    pl.eat=0;const mine=own.filter(u=>u.p===p);
-   pl.res.food=Math.max(0,pl.res.food-mine.reduce((n,u)=>n+(u.k==='vil'||u.k==='dog'?1:2),0));
+   const before=pl.res.food;
+   pl.res.food=Math.max(0,before-mine.reduce((n,u)=>n+(u.k==='vil'||u.k==='dog'?1:2),0));
+   pl.st.spent.food+=before-pl.res.food;
    if(pl.res.food<=0&&mine.length){say('🍽️ Hunger! Dein Volk wird schwach.',p);mine.forEach(u=>u.hp-=6)}
   }
  });
@@ -411,7 +415,7 @@ export function tick(state){
   if(b.k==='center'){G.pl[b.p].out=1;say(`💀 Dorfzentrum von Spieler ${b.p+1} gefallen!`);if(G.pl.every(p=>p.out))G.over=2}
   if(b.p<0){if(G.blds.some(o=>o.p<0))say(`❄️ ${BUILD[b.k].n} zerstört! Noch ${G.blds.filter(o=>o.p<0).length} Frostbau${G.blds.filter(o=>o.p<0).length>1?'ten':''}.`);else G.over=1}
  }
- for(const u of own){const c=id(u.x|0,u.y|0),l=G.loot[c];if(l){delete G.loot[c];const r=G.pl[u.p].res;let t='';for(const k in l){r[k]+=l[k];t+=l[k]+ICON[k]+' '}say(`🎁 Vergessene Vorräte: ${t.trim()}`,u.p)}}
+ for(const u of own){const c=id(u.x|0,u.y|0),l=G.loot[c];if(l){delete G.loot[c];const pl=G.pl[u.p],r=pl.res;let t='';for(const k in l){r[k]+=l[k];pl.st.got[k]+=l[k];t+=l[k]+ICON[k]+' '}say(`🎁 Vergessene Vorräte: ${t.trim()}`,u.p)}}
  G.units=G.units.filter(u=>u.hp>0);
  G.shots=G.shots.filter(s=>(s.l-=dt)>0);
 }
@@ -472,8 +476,9 @@ export function command(state,p,m){
  if(m.c==='crop'){const b=E(m.b);if(b&&b.p===p&&b.k==='farm'&&CROPS.includes(m.v)&&!(m.v==='turnip'&&pl.age<1))b.crop=m.v}
  if(m.c==='trade'&&['wood','food','stone'].includes(m.k)&&G.blds.some(b=>b.p===p&&b.k==='market')){
   const r=pl.res,k=m.k,[sell,buy]=prices(pl,k);
-  if(!m.buy&&r[k]>=50){r[k]-=50;r.gold+=sell;pl.price[k]=Math.max(.4,pl.price[k]*.88)}
-  if(m.buy&&r.gold>=buy){r.gold-=buy;r[k]+=50;pl.price[k]=Math.min(2.5,pl.price[k]*1.12)}
+  const st=pl.st;
+  if(!m.buy&&r[k]>=50){r[k]-=50;r.gold+=sell;pl.price[k]=Math.max(.4,pl.price[k]*.88);st.spent[k]+=50;st.got.gold+=sell}
+  if(m.buy&&r.gold>=buy){r.gold-=buy;r[k]+=50;pl.price[k]=Math.min(2.5,pl.price[k]*1.12);st.spent.gold+=buy;st.got[k]+=50}
  }
 }
 
@@ -485,7 +490,7 @@ const r2=v=>Math.round(v*100)/100;
 export function snapshot(state,full){
  G=state;
  const s={t:'s',ts:r2(G.time),n:G.n,wave:G.wave,next:Math.ceil(G.next),over:G.over,paused:G.paused,
-  pl:G.pl.map(p=>({res:Object.fromEntries(Object.entries(p.res).map(([k,v])=>[k,Math.floor(v)])),age:p.age,q:p.queue.map(q=>[q.k,q.b]),price:p.price,out:p.out,tech:p.tech})),
+  pl:G.pl.map(p=>({res:Object.fromEntries(Object.entries(p.res).map(([k,v])=>[k,Math.floor(v)])),age:p.age,q:p.queue.map(q=>[q.k,q.b]),price:p.price,out:p.out,tech:p.tech,st:p.st||blankSt()})),
   u:G.units.map(u=>[u.id,u.p,UK.indexOf(u.k),r2(u.x),r2(u.y),Math.ceil(u.hp),Math.ceil(u.max),u.o?OK.indexOf(u.o.k):0]),
   dg:G.units.filter(u=>u.o&&u.o.k==='dig').map(u=>[u.id,u.o.list]),
   b:G.blds.map(b=>[b.id,b.p,BK.indexOf(b.k),b.x,b.y,Math.ceil(b.hp),b.max,r2(b.g),b.plant==='wheat'?1:2,r2(b.fert),CROPS.indexOf(b.crop),b.rs?TK.indexOf(b.rs.k):-1,b.rs?Math.ceil(b.rs.t):0]),
