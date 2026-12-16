@@ -3,7 +3,7 @@
 Städtebau fürs Handy: Ihr baut das historische Köln, von der Ubier-Siedlung (38 v. Chr.) bis heute und darüber hinaus.
 Allein oder mit bis zu 5 Spielern online. Das Spiel endet nie. Kühe gibt es trotzdem.
 
-**Spielen:** https://kuhdaemmerung.gta-7.workers.dev
+**Spielen:** https://ewig-koelle.gta-7.workers.dev (eigener Worker, `npx wrangler deploy -c wrangler.ewig.toml`; unter kuhdaemmerung.* läuft weiter Kuhdämmerung)
 → „Neues Köln online gründen“ → Code oder Link verschicken → jeder kann jederzeit dazukommen.
 
 Spielregeln und Hintergründe: [`docs/DESIGN-EWIG-KOELLE.md`](docs/DESIGN-EWIG-KOELLE.md).

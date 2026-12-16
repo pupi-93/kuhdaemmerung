@@ -1,0 +1,24 @@
+# Ewig Kölle als eigener Worker (eigene Durable Objects), damit Kuhdämmerung unter kuhdaemmerung.* unberührt bleibt.
+# Veröffentlichen: npx wrangler deploy -c wrangler.ewig.toml
+name = "ewig-koelle"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+[build]
+command = "node build.mjs"
+watch_dir = ["src/room.js", "src/worker.js", "public"]
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]
+
+[observability]
+enabled = true
+head_sampling_rate = 0.1
+
+[[migrations]]
+tag = "v3"
