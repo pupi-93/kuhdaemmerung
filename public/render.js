@@ -449,7 +449,10 @@ export function render(ctx,st){
  const key=groundVer+'|'+season+'|'+vk;
  const blocks=infos.filter(bi=>bi.gx<cam.x+hw&&bi.gx+bi.w>cam.x-hw&&bi.gy<cam.y+hh&&bi.gy+bi.h>cam.y-hh).sort((a,b)=>a.d-b.d);
  const fits=e=>e&&e.key.endsWith('|'+vk);
- if(stillN<3&&blocks.some(bi=>!fits(GCACHE.get(bi.k)))){
+ /* Passen Blöcke nicht zur Ansicht: Felder direkt zeichnen und im Stillstand höchstens 4 Blöcke pro Bild
+    neu bauen. Früher wurden alle sichtbaren Blöcke im selben Bild gebaut – rausgezoomt fast die ganze Karte auf einmal. */
+ if(blocks.some(bi=>!fits(GCACHE.get(bi.k)))){
+  if(stillN>=3){let n=4;for(const bi of blocks){const e=GCACHE.get(bi.k);if(!fits(e)){renderBlock(bi,TT,season,key,e).used=frameNo;if(!--n)break}else e.used=frameNo}g=ctx}
   const order=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const [sx,sy]=P(x+.5,y+.5);if(vis(sx,sy))order.push([D(x+.5,y+.5),x,y])}
   order.sort((a,b)=>a[0]-b[0]);
   for(const [,x,y] of order)tile(x,y,TT,season);

@@ -16,7 +16,7 @@ function init(){
  dry=AC.createGain();dry.gain.value=.8;dry.connect(bus);
  /* Hall: selbst gebaute Impulsantwort (abklingendes Rauschen) */
  const cv=AC.createConvolver(),n=AC.sampleRate*2.2|0,ir=AC.createBuffer(2,n,AC.sampleRate);
- for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3}
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++){const k=1-i/n;d[i]=(Math.random()*2-1)*k*k*k}}
  cv.buffer=ir;wet=AC.createGain();wet.gain.value=.3;cv.connect(wet);wet.connect(bus);
  dry.rev=cv;return true;
 }

@@ -461,6 +461,9 @@ function tap(px,py){
  if(b){sel={t:'b',id:b.id};menu=null}else sel=null;
 }
 const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null,down=null;
+/* Zwei Finger: Drehen und Kippen erst ab klarer Absicht (7° bzw. 30 px). Fingerzittern beim Zoomen
+   hat sonst jedes Mal den vorgerenderten Boden ungültig gemacht – danach hing das Bild (und der Ping) kurz. */
+let gA=0,gT=0,gZ=0,rotOn=false,tiltOn=false;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function zoomAt(px,py,f){const nz=clamp(cam.z*f,ZMIN,GFX.zoomMax),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
 function placeGhost(){const q=gh;gh=null;finger=null;const e=placeErr(q.k,q.x,q.y);if(e){say(e);snd.play('fail')}else{cmd({c:'build',k:q.k,x:q.x,y:q.y});const s=BUILD[q.k].s;fxAt(q.x+s/2,q.y+s/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});mode=null}lastUI='';ui()}
@@ -471,7 +474,7 @@ cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(
   else if(mode&&S)gh=ghostAt(e.offsetX,e.offsetY,mode,0);
   else{const cx=e.clientX,cy=e.clientY,ox=e.offsetX,oy=e.offsetY;holdT=setTimeout(()=>{if(moved>8||ptr.size!==1)return;const h=explainAt(ox,oy);if(h)showTip(h,cx,cy)},450);
    const o=selObj();if(o&&sel.t==='r'&&canCmdReg(o)){const [sx,sy]=iso2scr(...iso(o.x,o.y));if(Math.hypot(sx-e.offsetX,sy-e.offsetY)<50)drag={sx,sy,to:null}}}
- }else{moved=99;paint=null;drag=null}pinch=0;ang=null;mid=null});
+ }else{moved=99;paint=null;drag=null}pinch=0;ang=null;mid=null;gA=0;gT=0;gZ=0;rotOn=tiltOn=false});
 cv.addEventListener('pointermove',e=>{if(flyMove(e))return;
  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);
@@ -481,12 +484,13 @@ cv.addEventListener('pointermove',e=>{if(flyMove(e))return;
   if(moved>8&&!gh){clearTimeout(holdT);cam.x-=dx/cam.z*GFX.pan;cam.y-=dy/cam.z*GFX.pan}return}
  gh=null;
  const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
- if(pinch&&d>0)zoomAt(m[0],m[1],d/pinch);
+ if(pinch&&d>0){zoomAt(m[0],m[1],d/pinch);gZ+=Math.abs(Math.log(d/pinch))}
  if(ang!==null&&!flying()){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
-  /* um die Fingermitte drehen: der Punkt darunter bleibt liegen */
-  const [wx,wy]=scrToWorld(m[0],m[1]);VIEW.a+=da;const [ix,iy]=iso(wx,wy);cam.x=ix-(m[0]-vw/2)/cam.z;cam.y=iy-(m[1]-vh/2)/cam.z}
+  if(!rotOn){gA+=da;rotOn=Math.abs(gA)>.12;da=0}
+  if(da){  /* um die Fingermitte drehen: der Punkt darunter bleibt liegen */
+  const [wx,wy]=scrToWorld(m[0],m[1]);VIEW.a+=da;const [ix,iy]=iso(wx,wy);cam.x=ix-(m[0]-vw/2)/cam.z;cam.y=iy-(m[1]-vh/2)/cam.z}}
  /* zwei Finger gemeinsam: im Malmodus verschieben, sonst neigen */
- if(mid){if(mode){cam.x-=(m[0]-mid[0])/cam.z;cam.y-=(m[1]-mid[1])/cam.z}else{const [wx,wy]=scrToWorld(m[0],m[1]);VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3);const [ix,iy]=iso(wx,wy);cam.x=ix-(m[0]-vw/2)/cam.z;cam.y=iy-(m[1]-vh/2)/cam.z}}
+ if(mid){if(mode){cam.x-=(m[0]-mid[0])/cam.z;cam.y-=(m[1]-mid[1])/cam.z}else if(!tiltOn){gT+=m[1]-mid[1];tiltOn=Math.abs(gT)>30&&!rotOn&&gZ<.2}else{const [wx,wy]=scrToWorld(m[0],m[1]);VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3);const [ix,iy]=iso(wx,wy);cam.x=ix-(m[0]-vw/2)/cam.z;cam.y=iy-(m[1]-vh/2)/cam.z}}
  pinch=d;ang=an;mid=m;
 });
 cv.addEventListener('pointerup',e=>{if(flyUp(e))return;
