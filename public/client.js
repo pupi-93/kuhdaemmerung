@@ -514,6 +514,7 @@ function showHist(k){
 const gyro=new Gyro();if(location.hash==='#debug')window.__gy=gyro; /* nur zum Testen */
 let fly=localStorage.ek_fly!=='0',bird=null,birdSent=0;
 let steer=STEERS[localStorage.ek_steer]?localStorage.ek_steer:'daumen';
+let wende=localStorage.ek_wende==='1';   /* Wendekreis: standardmäßig aus */
 const OB=new Map();   /* Vögel der Mitspieler: Platz → {b,t} */
 const FP=new Map();   /* Finger im Flug: id → {side,ox,oy,x,y,t0,moved} */
 const keys=new Set();
@@ -538,9 +539,11 @@ function showBirds(){
   lenkrad:'📱 Handy wie ein Lenkrad drehen = Kurve (wie im Köln-Heli).<br>👉 Rechts: Tempo. 👈 Daumen hoch/runter = Höhe.'};
  ov.innerHTML=`<div><h1>Welcher Vogel bist du?</h1>
  <div class="row">${Object.entries(STEERS).map(([k,n])=>`<button class="${steer===k?'':'alt'}" data-s="${k}" style="font-size:13px;padding:6px 4px">${n}</button>`).join('')}</div>
+ ${steer!=='lenkrad'?`<button id="wende" class="${wende?'':'alt'}" style="font-size:13px;padding:6px">🔄 Wendekreis: ${wende?'an (Kurven mit Schwung)':'aus (sofort in Daumenrichtung)'}</button>`:''}
  <p style="margin-top:8px">${help[steer]}<br>👆 Kurz tippen = auswählen. Loslassen = der Vogel macht sein Ding.</p>
  ${BIRD_KEYS.map(k=>`<button class="${bird&&bird.kind===k?'':'alt'}" data-b="${k}">${BIRDS[k].i} ${BIRDS[k].n}<small>${BIRDS[k].d}</small></button>`).join('')}</div>`;
  ov.style.display='flex';
+ if($('wende'))$('wende').onclick=()=>{wende=!wende;localStorage.ek_wende=wende?'1':'0';showBirds()};
  ov.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{steer=b.dataset.s;localStorage.ek_steer=steer;if(needGyro()){gyro.enable();gyro.calibrate(true)}showBirds()});
  ov.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{localStorage.ek_bird=b.dataset.b;if(bird)bird.set(b.dataset.b);$('birdBtn').textContent=BIRDS[b.dataset.b].i;if(needGyro()){gyro.enable();gyro.calibrate(true)}hideOv()});
 }
@@ -597,7 +600,7 @@ function flyStep(dt){
  const g=frozen()?null:needGyro()?gyro.read(dt):null;
  if(steer==='neigen'&&!FP.size&&!sx&&!sy&&g){const d=tiltDir(g);sx=d[0];sy=d[1]}
  if(steer==='lenkrad'&&g)turn=Math.max(-1,Math.min(1,turn+wheelTurn(g)));
- c.dir=scrDir(sx,sy);c.turn=turn;c.climb=climb;
+ c.dir=scrDir(sx,sy);c.turn=turn;c.climb=climb;c.free=!wende;
  if(!frozen())bird.step(dt,c,W,H);
  /* Kamera: weich hinterher, schaut etwas voraus; die Karte dreht sich nie */
  const la=bird.v*.45,[tx,ty]=iso(bird.x+Math.cos(bird.h)*la,bird.y+Math.sin(bird.h)*la);

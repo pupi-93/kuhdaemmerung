@@ -34,7 +34,7 @@ Ihr fliegt als Vogel über Köln und führt von oben Regie. Die Karte dreht sich
 
 **Flughöhe bis 800 m:** Der Schieber arbeitet logarithmisch (unten fein, oben schnell). Ganz oben sieht man die ganze Karte samt Umgebung.
 
-Kurz tippen wählt Gebäude oder Regimenter aus. Lässt man los, macht der Vogel sein Ding. Sturzflug macht schnell, Steigen kostet Tempo.
+Ohne Wendekreis (Standard) dreht der Vogel sofort in Daumenrichtung; 🔄 im Vogel-Menü schaltet Kurven mit Schwung ein. Kurz tippen wählt Gebäude oder Regimenter aus. Lässt man los, macht der Vogel sein Ding. Sturzflug macht schnell, Steigen kostet Tempo.
 Tastatur: Pfeile/WASD = Richtung, R/F = Höhe, Leertaste = bremsen (Lenkrad: A/D Kurve, W/S Höhe, ↑/↓ Tempo). 🗺️ schaltet zurück zur Karte.
 
 | Vogel | Flugverhalten |

@@ -62,9 +62,15 @@ export class Bird{
   }
   if(c.brake>.02)vt*=1-c.brake;
   /* Drehrate mit Trägheit; bei Tempo nahe 0 dreht man sich auf der Stelle (langsamer) */
-  const wmax=p.turn*(this.v<1?.6:1);
-  this.w+=clamp(clamp(wt,-wmax,wmax)-this.w,-p.tacc*dt,p.tacc*dt);
-  this.h=wrap(this.h+this.w*dt);
+  if(c.free&&this.active&&c.mode!=='lenkrad'){
+   /* ohne Wendekreis: der Vogel fliegt sofort dorthin, wohin der Daumen zeigt (kurz geglättet fürs Auge) */
+   const d=wrap(Math.atan2(c.dir[1],c.dir[0])-this.h),k=Math.min(1,dt*18);
+   this.w=d*k/Math.max(dt,1e-3);this.h=wrap(this.h+d*k);
+  }else{
+   const wmax=p.turn*(this.v<1?.6:1);
+   this.w+=clamp(clamp(wt,-wmax,wmax)-this.w,-p.tacc*dt,p.tacc*dt);
+   this.h=wrap(this.h+this.w*dt);
+  }
   /* Höhe: weich zum Ziel; im Lenkrad-Modus steuert climb direkt */
   if(c.mode==='lenkrad'&&c.climb)this.altC=clamp(this.alt+c.climb*(c.climb>0?p.climb:p.sink)*.6,p.aMin,p.aMax);
   if(p.idle==='circle'&&!this.active&&c.mode!=='lenkrad')this.altC=Math.min(p.aMax,this.altC*(1+.02*dt));   /* Thermik */
