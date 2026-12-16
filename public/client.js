@@ -223,7 +223,9 @@ function draw(){
  const dpr=devicePixelRatio||1;
  if(covDirty&&S){COV=coverage([...BL.values()]);covDirty=false}
  const ghost=gh&&mode&&BUILD[mode]?{...gh,ok:!placeErr(gh.k,gh.x,gh.y)}:null;
- const ov=overlay||(mode&&BUILD[mode]&&BUILD[mode].cov)||(mode==='dike'?'flood':null);
+ const sb=sel&&sel.t==='b'&&BL.get(sel.id),sov=sb&&BUILD[sb.k]&&BUILD[sb.k].cov;
+ /* gewähltes Gebäude mit Umkreis (Brunnen, Schänke, Wachposten …) zeigt seine Ansicht von selbst */
+ const ov=(mode&&BUILD[mode]&&BUILD[mode].cov)||(mode==='dike'?'flood':null)||sov||overlay;
  render(ctx,{vw,vh,cam,TT,ZN,FL,TB,BT,R,S,time:rt,sel:sel?[sel.id]:[],season:ssn(),dpr,BORN,ghost,overlay:ov,COV,paint:paintShow()});
  drawBirds(dpr);
  if(gh&&finger){const s=BUILD[gh.k].s,[cx,cy]=iso2scr(...iso(gh.x+s/2,gh.y+s/2));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(finger[0],finger[1]);ctx.lineTo(cx,cy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(finger[0],finger[1],5,0,7);ctx.fill()}
