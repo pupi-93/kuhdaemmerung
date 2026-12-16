@@ -1,0 +1,88 @@
+# Folge 2: Colonia (CCAA) – Entscheidungen
+
+Stand nach dem Feedback zu Folge 1 (Ubier, Ziel 1.000 Einwohner).
+Eine Folge ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf demselben Köln weiter.
+
+## Feedback zu Folge 1
+
+| Punkt | Urteil |
+|---|---|
+| Schwierigkeit (1.000 Einwohner) | genau richtig für eine Folge, Balance bleibt |
+| Spielspaß | gut |
+| Strategie | zu wenig: Es war unklar, was richtig oder falsch war |
+| Bilder / UI | zu wenig Bilder, alles Emojis, zu klein |
+| Rollen | Antippen soll eine Übersicht der Aufgaben zeigen, Pixel-Avatare |
+| Knöpfe | großes Bild (entscheidet), kleine Schrift |
+
+## Oberfläche
+
+| Thema | Entscheidung |
+|---|---|
+| Knöpfe | **alle** Knöpfe: großes Bild, kleine Schrift. Gebäude zeigen ihr echtes Spielbild, Wege/Zonen/Wall als Pixel Art, der Rest als großes Emoji |
+| Rolle antippen | öffnet erst die **Rollenübersicht**: großer Avatar, „Jetzt wichtig“, Aufgaben mit Fortschrittsbalken, was die Rolle bauen darf (als Bilder), Knopf „Rolle übernehmen“ |
+| Avatare | Pixel Art, **historisch, je Epoche ein eigener Avatar** (Köbes bleibt Köbes) |
+| Strategie | **Etappen-Plan** (nur im Menü 🏛️ Kampagne, nicht dauerhaft auf der Karte) und **Zuzug-Check** (✅/❌ Nahrung, freie Wohnzone, Arbeit, Zufriedenheit, Beliebtheit) |
+| Etappen | geben eine **kleine Belohnung** (Waren + Geschichtstext) |
+| Rückblick | am Ende der Epoche, mit **Verlaufskurve** der Einwohner (Ereignisse markiert) |
+
+### Avatare
+
+| Rolle | Epoche 1 (Ubier) | Epoche 2 (CCAA) |
+|---|---|---|
+| 📐 Baumeister | Ubier-Zimmermann | Architectus |
+| ⚖️ Händler | Ubier-Händler | Mercator |
+| ⚔️ Feldherr | Ubier-Krieger | Legat |
+| 🔥 Priester | Priester der Ara Ubiorum | Pontifex |
+| 🍺 Köbes | Köbes (Augenzwinkern) | Köbes |
+
+## Übergang zu Epoche 2
+
+| Thema | Entscheidung |
+|---|---|
+| Spielstand | Das Köln vom Ende der Folge 1 bleibt **unverändert** erhalten (Sicherung `saves/CCAA-2026-12-16.json`) |
+| Karte | wächst auf das **Doppelte: 192×192**. Das alte Köln liegt in der Mitte, die Karte erweitert sich drumherum |
+| Ziel | **gleiche Spielzeit wie Folge 1, aber realistische Einwohnerzahl**. Vorschlag: 10.000 (CCAA hatte bis zu 20.000); erreichbar, weil Domus und Insula viel mehr Leute fassen |
+
+## Epoche 2: Meilensteine
+
+| Meilenstein | Historisch |
+|---|---|
+| Römische Stadtmauer mit Nordtor | Steinmauer mit Toren, das Nordtor steht heute am Dom |
+| Eifelwasserleitung | Aquädukt aus der Eifel (ca. 80 n. Chr.) |
+| Praetorium | Palast des Statthalters am Rhein (heute unter dem Rathaus) |
+| Kapitol + Thermen | Tempel auf dem Kapitolshügel (heute St. Maria im Kapitol) und öffentliche Bäder |
+
+## Epoche 2: neue Mechaniken (alle für die nächste Folge)
+
+| Mechanik | Inhalt |
+|---|---|
+| Wassernetz | Aquädukt → Leitungen → Brunnen/Thermen; Wasser wird verlegt statt einzelner Brunnen |
+| Römische Hausstufen | Langhaus → Domus → Insula, brauchen Wein, Öl, Glas |
+| Straßenraster | Cardo und Decumanus als Hauptachsen, Raster gibt Bonus |
+| Bessere Straßen und Brücken | Pflasterstraßen (schneller), Brücken bauen |
+| Transport | Esel und Karren als Träger, Pferde |
+| Reiterei | Pferde auch für Kampfeinheiten |
+| Jagd | Jäger im Wald: Wild als Nahrung, seltene Felle als Handelsware und Rohstoff (z. B. für Kleidung) |
+
+## Epoche 2: Ereignisse
+
+| Ereignis | Wirkung |
+|---|---|
+| Bataveraufstand (69/70 n. Chr.) | großer Angriff mit Reiterei, die Mauer sollte vorher stehen |
+| Frankeneinfälle | wiederkehrende Überfälle über den Rhein |
+| Brand | dichte Insulae können brennen |
+| Seuche | schlechtes Wasser macht krank |
+
+## Bauplan (Reihenfolge)
+
+1. Oberfläche: Bildknöpfe, Pixel-Avatare, Rollenübersicht, Kampagne mit Etappen und Zuzug-Check, Rückblick
+2. Übergang: Karte 192×192 um den bestehenden Spielstand, Epoche 2 freischalten
+3. Meilensteine und Hausstufen Domus/Insula, neue Waren (Wein, Öl, Glas, Fell, Kleidung)
+4. Straßen, Brücken, Esel/Karren, Reiterei
+5. Wassernetz und Jagd
+6. Ereignisse Bataveraufstand, Franken, Brand, Seuche
+
+## Offen
+
+- Zielzahl Epoche 2 bestätigen (Vorschlag 10.000)
+- Grenzen auf dem Handy: 192×192 = 4× so viele Felder; Boden-Vorrendern und Wegsuche müssen mitwachsen

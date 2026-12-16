@@ -534,3 +534,20 @@ export function buildingAt(blds,px,py){
  }
  return best;
 }
+
+/* Vorschaubild eines Gebäudes für Knöpfe und Übersichten: das echte Spielbild, ungedreht, auf einem Stück Wiese.
+   Wird einmal gezeichnet und als Bild-URL gemerkt. */
+const THUMB=new Map();
+export function thumb(k,lv=0){
+ const key=k+lv;if(THUMB.has(key))return THUMB.get(key);
+ const d=BUILD[k];if(!d)return'';
+ const s=d.s,C=s===1?84:150,Z=2,c=document.createElement('canvas');c.width=c.height=C*Z;
+ const old=g,va=VIEW.a,vk=VIEW.k;VIEW.a=0;VIEW.k=1;
+ g=c.getContext('2d');g.setTransform(Z,0,0,Z,0,0);g.translate(C/2,C*.78-s*16);
+ const x=W/2,y=H/2,gr=k==='harbor'||k==='fisher'?'#5aa0c8':'#7ccb55';
+ poly([P(x-.15,y-.15),P(x+s+.15,y-.15),P(x+s+.15,y+s+.15),P(x-.15,y+s+.15)],shade(gr,-.25));
+ poly([P(x-.15,y-.15),P(x+s+.15,y-.15),P(x+s+.15,y+s+.15),P(x-.15,y+s+.15)].map(([a,b])=>[a,b-2]),gr);
+ try{drawBuilding({id:7,k,x,y,s,hp:1,max:1,lv,res:4,wk:1,prog:6},{time:1.3,season:1,pcol:'#c33'})}catch{}
+ g=old;VIEW.a=va;VIEW.k=vk;
+ const u=c.toDataURL();THUMB.set(key,u);return u;
+}
