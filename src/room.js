@@ -18,6 +18,14 @@ export class Room extends DurableObject{
   });
  }
  async fetch(req){
+  /* Umzug einer Stadt vom alten Worker (nur intern über worker.js): nie über ein schon gegründetes Köln schreiben */
+  if(new URL(req.url).pathname==='/import'){
+   if(this.meta.started&&this.G)return Response.json({ok:false,m:'Unter diesem Code gibt es hier schon ein Köln.'},{status:409});
+   const d=await req.json(),g=d&&d.G;
+   if(!g||!(g.v>=5&&g.v<=VERSION))return Response.json({ok:false,m:g?`Kein Ewig-Kölle-Stand (Version ${g.v}).`:'Kein Spielstand gefunden.'},{status:422});
+   g.roles=[];this.G=unpack(g);this.G.v=VERSION;this.meta={seats:[],started:true};this.save();
+   return Response.json({ok:true,pop:this.G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0),buildings:this.G.blds.length,time:Math.round(this.G.time)});
+  }
   /* nur lesen: ist die Stadt gespeichert? (tritt nicht als Spieler bei) */
   if(new URL(req.url).pathname==='/info'){const G=this.G;
    return Response.json({started:this.meta.started,players:this.meta.seats.map(s=>s.name),online:this.conns.size,

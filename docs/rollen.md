@@ -1,0 +1,26 @@
+# Rollen und Aufgaben (Ewig Kölle)
+
+Jeder Spieler spielt immer eine Rolle und wechselt sie jederzeit in der Rollenleiste unter den Waren.
+**Nur wer gerade eine Rolle spielt, darf ihre Arbeit tun.** Die Aufgaben gehören der Rolle, nicht dem Spieler:
+Wer die Rolle übernimmt, macht dort weiter. Jede Rolle hat zwei Aufgaben. Erledigte bringen Waren in den Speicher und Ansehen ⭐.
+Die rote Zahl an einem Rollen-Knopf zeigt, dass dort gerade etwas drängt.
+
+| Rolle | darf | Aufgaben (Beispiele) | rote Zahl |
+|---|---|---|---|
+| 📐 Baumeister | Wege, Wohnzonen, Dämme, Abreißen, Betriebe (Speicher, Fischer, Holzfäller, Gehöft, Backhaus, Lehmgrube, Töpferei, Steinbruch) | Betrieb bauen, Wege legen, Einwohnerziel, Langhäuser | Wohnzone fehlt |
+| ⚖️ Händler | Marktplatz, Rheinhafen, Handel mit dem Römer | Markt/Hafen, handeln, Nahrung und Keramik lagern | Händler ist da |
+| ⚔️ Feldherr | Wachposten, Wall, Regimenter aufstellen und führen | Wachposten, Wall ziehen, Regiment, Germanen schlagen, Sicherheit | Überfall |
+| 🔥 Priester | Priester-Figur, Brunnen, Ara Ubiorum | Häuser segnen, Soldaten heilen, Brunnen, Wasserversorgung | Verwundete, Unzufriedenheit |
+| 🍺 Köbes | Schänke, Runde schmeißen, Gäste bedienen | Schänke, Gäste bedienen, Serie, Runde, Bier lagern | wartende Gäste |
+
+## Priester
+- Eine Figur für ganz Köln. Antippen wählt ihn aus, dann Boden oder Haus antippen: Er geht hin, auf Wegen schneller, und auch in Häuser hinein.
+- Betritt er ein Haus, ist die Familie 150 s lang gesegnet (+20 % Zufriedenheit, ✨ in der Hausinfo).
+- **Segnen** (alle 25 s): alle Häuser im Umkreis 4, Regimenter in der Nähe bekommen volle Moral.
+- Heilt Regimenter in seiner Nähe: alle 2,5 s ein Mann zurück.
+
+## Schänke (Minispiel des Köbes)
+- Gäste kommen nur in eine besetzte Schänke und bestellen 🍺 Cervesia, 🍷 Wein, 🍞 Brot oder 🐟 Fisch (höchstens 4, je 18 s Geduld).
+- Bedienen kostet eine Ware aus dem Speicher. Ist sie alle, sagt der Köbes Bescheid.
+- Richtig bedient: Stimmung +4, flott bedient gibt Trinkgeld. Falsch: der Gast geht, Stimmung −4. Zu lange gewartet: Stimmung −3.
+- Die Stimmung (0–100 %, zieht langsam zurück zu 50 %) ändert die Zufriedenheit aller Häuser um bis zu ±12,5 %.

@@ -10,6 +10,14 @@ export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟'
 export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren',beer:'Bier (Cervesia)'};
 export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'}};
 export const RK=Object.keys(ROLES);
+/* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
+const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes'};
+export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
+export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
+export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';
+/* Schänke: Bestellungen der Gäste, jede kostet eine Ware aus dem Speicher */
+export const DRINK={beer:['🍺','Cervesia'],roman:['🍷','Wein'],bread:['🍞','Brot'],fish:['🐟','Fisch']};
+export const DK=Object.keys(DRINK);
 /* Hausstufen (Anno): Bedürfnisse je Stufe */
 export const LV=[{n:'Hütte',cap:6,need:['food']},{n:'Langhaus',cap:14,need:['food','health','safety']},{n:'Großes Langhaus',cap:24,need:['food','health','safety','pottery','joy']}];
 const LVA=['eine Hütte','ein Langhaus','ein großes Langhaus'];
@@ -116,7 +124,7 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 const E=i=>IDX.get(i);
 function say(s,to=-1,h){G.ev.push(h?[to,s,h]:[to,s])}
 function setT(c,t){if(G.tt[c]!==t){G.tt[c]=t;G.tch.push(c);G.mapV++}}
-function use(s){G=s;IDX=new Map();for(const b of G.blds)IDX.set(b.id,b);for(const r of G.regs)IDX.set(r.id,r)}
+function use(s){G=s;if(!G.qs){G.qs={};G.rep={};G.qst={};G.km=50}if(!G.pr)G.pr=newPriest();IDX=new Map();for(const b of G.blds)IDX.set(b.id,b);for(const r of G.regs)IDX.set(r.id,r)}
 const pay=(c)=>{for(const k in c)G.st[k]-=c[k]};
 const pop=()=>G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0);
 
@@ -165,7 +173,7 @@ export function genMap(){
 export function newGame(){
  const m=genMap();
  G={v:VERSION,time:0,sp:1,paused:0,nid:1,mapV:1,tt:m.tt,bt:m.tt.slice(),ta:m.ta,tb:new Array(W*H).fill(0),zn:new Array(W*H).fill(0),fl:new Array(W*H).fill(0),
-  st:{wood:150,clay:0,stone:15,grain:0,fish:40,bread:0,pottery:0,roman:0,beer:0},blds:[],regs:[],trips:[],roles:[],
+  st:{wood:150,clay:0,stone:15,grain:0,fish:40,bread:0,pottery:0,roman:0,beer:0},blds:[],regs:[],trips:[],roles:[],qs:{},rep:{},qst:{},km:50,pr:null,
   val:{food:1,health:0,safety:0,joy:0,happy:1,work:1},dem:1,hunger:0,ms:{},era:0,evs:{},evT:240,evLast:'',wave:0,cowT:600,
   t1:0,t10:0,ev:[],tch:[],flc:0,bch:new Set(),bdel:[],newTrips:[]};
  IDX=new Map();
@@ -176,6 +184,7 @@ export function newGame(){
  for(let y=Y-3;y<=Y+7;y++)paintCell('road',X+3,y,true);
  for(let y=Y+3;y<=Y+5;y++)for(let x=X-4;x<=X+2;x++)paintCell('zone',x,y,true);
  for(const [x,y] of [[X-3,Y+3],[X-1,Y+3],[X+1,Y+3]]){const h=addB('hut',x,y);h.res=4}
+ G.pr=newPriest();
  return G;
 }
 function addB(k,x,y){
@@ -290,7 +299,7 @@ function houses(dt){
   if(n.food)fed++;if(n.health)hl++;if(n.safety)sf++;if(n.joy)jy++;
   const fl=floodedB(b);
   /* Zufriedenheit des Hauses: Nahrung zählt am meisten, Hunger und Flut drücken sie */
-  b.hap=G.hunger?0:Math.max(0,Math.min(1,.35*n.food+.2*n.health+.2*n.safety+.25*n.joy+fest-(fl?.3:0)));hp+=b.hap;
+  const bl=b.bl>G.time;b.hap=G.hunger?0:Math.max(0,Math.min(1,.35*n.food+.2*n.health+.2*n.safety+.25*n.joy+fest+(bl?.2:0)+(G.km-50)/400-(fl?.3:0)));hp+=b.hap;
   const okNow=meets(n,b.lv)&&!G.hunger&&!fl,okNext=b.lv<2&&!G.hunger&&!fl&&meets(n,b.lv+1);
   if(okNow)b.badT=0;else b.badT+=dt;
   if(fl||!n.food||G.hunger){if(fl||b.badT>6)b.res=Math.max(fl?0:1,b.res-1)}
@@ -300,7 +309,7 @@ function houses(dt){
   /* Unzufriedene ziehen weg */
   if(b.hap<.25&&!G.hunger&&!fl){b.sadT=(b.sadT||0)+dt;if(b.sadT>15&&b.res>1){b.res--;b.sadT=0;if(!G._sadSaid){G._sadSaid=1;say('😞 Unzufriedene Ubier ziehen weg. Wasser, Sicherheit und Geselligkeit fehlen.')}}}else b.sadT=0;
   if(b.res<=0&&b.badT>30){delB(b);continue}
-  const k=n.food+2*n.health+4*n.safety+8*n.pottery+16*n.joy;
+  const k=n.food+2*n.health+4*n.safety+8*n.pottery+16*n.joy+32*bl;
   if(old[0]!==b.lv||old[1]!==b.res||b.ok!==k){b.ok=k;G.bch.add(b.id)}
  }
  G.val.food=cnt?fed/cnt:1;G.val.health=cnt?hl/cnt:0;G.val.safety=cnt?sf/cnt:0;G.val.joy=cnt?jy/cnt:0;G.val.happy=cnt?Math.round(hp/cnt*100)/100:1;
@@ -454,7 +463,7 @@ function combat(dt){
  for(let i=0;i<G.regs.length;i++)for(let j=i+1;j<G.regs.length;j++){const a=G.regs[i],b=G.regs[j];if(a.side!==b.side)continue;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>1.1)continue;if(d<.01){dx=.1;dy=.05;d=.11}const k=(1.1-d)*.15/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}
  G.regs=G.regs.filter(r=>{
-  if(r.men<=0||r.side===1&&(r.rout||G.evs.raid<G.time)&&r.x>W-3){IDX.delete(r.id);if(r.men>0&&!r.rout)G.evs.plunder=1;if(r.men<=0)say(r.side?'⚔️ Ein Kriegerhaufen der Germanen ist geschlagen.':'💀 Ein Regiment ist gefallen.');return false}return true});
+  if(r.men<=0||r.side===1&&(r.rout||G.evs.raid<G.time)&&r.x>W-3){IDX.delete(r.id);if(r.men>0&&!r.rout)G.evs.plunder=1;if(r.men<=0){say(r.side?'⚔️ Ein Kriegerhaufen der Germanen ist geschlagen.':'💀 Ein Regiment ist gefallen.');if(r.side)qadd('kill')}return false}return true});
  if(G.evs.raid&&!G.regs.some(r=>r.side===1)){G.evs.raid=0;say(G.evs.plunder?'💰 Die Sugambrer ziehen mit ihrer Beute zurück über den Rhein.':'🏆 Der Überfall ist abgewehrt! Die Ubier atmen auf.');G.evs.plunder=0}
  /* Zeitlupe während der Schlacht */
  G.sp+=((fighting?.5:1)-G.sp)*Math.min(1,dt*2);
@@ -482,7 +491,8 @@ export function tick(state){
  G.trips=G.trips.filter(t=>!t.done);
  for(const r of [...G.regs])if(r.men>0)moveReg(r,dt);
  combat(dt);flood(dt);
- if((G.t1+=dt)>=1){G.t1=0;staff();houses(1);milestones()}
+ priestStep(dt);for(const b of G.blds)if(b.k==='tavern')tavern(b,dt);
+ if((G.t1+=dt)>=1){G.t1=0;staff();houses(1);milestones();quests();G.km+=(50-G.km)*.004}
  if((G.t10+=dt)>=10){G.t10=0;eat()}
  if(Math.floor(G.time/2.5)!==Math.floor((G.time-dt)/2.5))immigrate();
  if(G.time>=G.evT)nextEvent();
@@ -492,6 +502,81 @@ export function tick(state){
  if((G.cowT-=dt)<=0){G.cowT=rnd(500,900);say(G.wallN?'🐄 Eine Kuh ist auf den Wall geklettert und muht Richtung Deutz. Niemand weiß, warum.':'🐄 Muuuh. Eine Kuh bestaunt den Rhein. Sie wird hier noch lange bleiben.')}
 }
 
+/* ---------- Priester: läuft über die Wege und in die Häuser, segnet und heilt ---------- */
+const PRSP=2.2;
+function newPriest(){const l=G&&G.blds&&G.blds.find(b=>b.k==='lager');return{x:l?l.x+1.5:48,y:l?l.y+2.5:44,path:[],go:0,cd:0,fx:1}}
+function priestStep(dt){
+ const pr=G.pr;pr.cd=Math.max(0,pr.cd-dt);
+ if(pr.path.length){
+  const [tx,ty]=pr.path[0],dx=tx-pr.x,dy=ty-pr.y,d=Math.hypot(dx,dy),road=[ROAD,BRIDGE,GATE].includes(G.tt[id(pr.x|0,pr.y|0)]),m=PRSP*(road?1.4:1)*dt;
+  if(Math.abs(dx)>.01)pr.fx=dx>0?1:-1;
+  if(d<=m){pr.x=tx;pr.y=ty;pr.path.shift();if(!pr.path.length)arrive()}else{pr.x+=dx/d*m;pr.y+=dy/d*m}
+ }
+ /* Soldaten in der Nähe werden geheilt */
+ if((pr.ht=(pr.ht||0)+dt)>=2.5){pr.ht=0;
+  for(const r of G.regs)if(r.side===0&&!r.rout&&Math.hypot(r.x-pr.x,r.y-pr.y)<2.5){if(r.men<r.max){r.men++;qadd('heal')}r.morale=Math.min(100,r.morale+8)}}
+}
+function blessHut(b){if(b.k!=='hut'||b.bl>G.time+60)return 0;b.bl=G.time+150;G.bch.add(b.id);qadd('bless');return 1}
+function arrive(){
+ const b=E(G.tb[id(G.pr.x|0,G.pr.y|0)]);
+ if(b&&b.k==='hut'){if(blessHut(b))say('🔥 Hausbesuch: Der Priester segnet die Familie. 150 s lang zufriedener.',G.pr.by??-1)}
+}
+/* ---------- Schänke: Minispiel des Köbes ---------- */
+function tavern(b,dt){
+ b.ord=b.ord||[];if(!b.wk){b.ord.length=0;return}
+ for(const o of b.ord)o.t-=dt;
+ const gone=b.ord.filter(o=>o.t<=0).length;
+ if(gone){b.ord=b.ord.filter(o=>o.t>0);G.km=Math.max(0,G.km-3*gone);G.qst.streak=0;
+  if(!(G._kbm>G.time)){G._kbm=G.time+40;say('😠 Köbes, wo bleibst du? Gäste gehen durstig nach Hause.',G.roles.indexOf('koebes'))}}
+ if((b.oc=(b.oc??5)-dt)<=0){b.oc=rnd(8,14);if(b.ord.length<4)b.ord.push({d:DK[Math.random()*DK.length|0],t:18})}
+}
+/* ---------- Aufgaben je Rolle (gehören der Rolle, nicht dem Spieler) ---------- */
+function qadd(k,v=1){G.qst[k]=(G.qst[k]||0)+v}
+const qv=k=>G.qst[k]||0;
+const cntB=k=>G.blds.filter(b=>b.k===k).length;
+const cntT=(...t)=>G.tt.reduce((n,v)=>n+(t.includes(v)?1:0),0);
+const huts=()=>G.blds.filter(b=>b.k==='hut');
+const newB=(r,list)=>({r,t:q=>`Baue ${BUILD[q.a].i} ${BUILD[q.a].n}`,m:q=>cntB(q.a),mk:()=>{const a=list.find(k=>!cntB(k)&&(k!=='altar'||G.st.roman>=20));return a&&{a,n:1}},rw:{wood:30,stone:10}});
+const up=(v,s)=>(Math.floor(v/s)+1)*s;
+export const QUEST={
+ b_new:newB('bau',['fisher','wood','farm','bakery','clay','quarry','potter']),
+ b_road:{r:'bau',t:q=>`Lege ${q.n} Felder Weg`,m:()=>cntT(ROAD,BRIDGE,GATE),mk:()=>({n:12}),rw:{wood:25}},
+ b_pop:{r:'bau',abs:1,t:q=>`Bringe Köln auf ${q.n} Einwohner`,m:()=>pop(),mk:()=>({n:up(pop(),40)}),rw:{fish:30,wood:30}},
+ b_lv:{r:'bau',abs:1,t:q=>`${q.n} Häuser auf Stufe Langhaus`,m:()=>huts().filter(b=>b.lv>=1).length,mk:()=>huts().length>=4&&{n:huts().filter(b=>b.lv>=1).length+2},rw:{clay:20,stone:10}},
+ h_new:newB('handel',['market','harbor']),
+ h_trade:{r:'handel',t:q=>`Handle ${q.n}× mit dem römischen Händler`,m:()=>qv('trade'),mk:()=>(cntB('market')||cntB('harbor'))&&{n:2},rw:{stone:20}},
+ h_food:{r:'handel',abs:1,t:q=>`Lagere ${q.n} Nahrung (🐟 + 🍞)`,m:()=>G.st.fish+G.st.bread,mk:()=>({n:up(Math.max(G.st.fish+G.st.bread,pop()*.6),20)}),rw:{wood:40}},
+ h_pot:{r:'handel',abs:1,t:q=>`Lagere ${q.n} 🏺 Keramik`,m:()=>G.st.pottery,mk:()=>cntB('potter')&&{n:up(G.st.pottery,10)},rw:{roman:4}},
+ f_new:newB('feld',['watch']),
+ f_wall:{r:'feld',t:q=>`Ziehe ${q.n} Felder Holz-Erd-Wall`,m:()=>cntT(WALL,GATE),mk:()=>!G.ms.wall&&pop()>=30&&{n:10},rw:{wood:30,stone:10}},
+ f_reg:{r:'feld',t:()=>'Stelle ein Regiment auf',m:()=>qv('recruit'),mk:()=>cntB('watch')&&pop()>=32&&{n:1},rw:{fish:30}},
+ f_kill:{r:'feld',t:()=>'Schlage einen Kriegerhaufen der Germanen',m:()=>qv('kill'),mk:()=>pop()>=40&&{n:1},rw:{stone:30,roman:3}},
+ f_safe:{r:'feld',abs:1,t:q=>`Sicherheit für ${q.n} % der Häuser`,m:()=>Math.round(G.val.safety*100),mk:()=>cntB('watch')&&G.val.safety<.95&&{n:Math.min(100,up(G.val.safety*100,20))},rw:{wood:30}},
+ p_bless:{r:'priester',t:q=>`Segne ${q.n} Häuser`,m:()=>qv('bless'),mk:()=>({n:4}),rw:{fish:20,clay:10}},
+ p_heal:{r:'priester',t:q=>`Heile ${q.n} Soldaten`,m:()=>qv('heal'),mk:()=>G.regs.some(r=>r.side===0)&&{n:4},rw:{stone:15}},
+ p_new:newB('priester',['well','altar']),
+ p_water:{r:'priester',abs:1,t:q=>`Wasser für ${q.n} % der Häuser`,m:()=>Math.round(G.val.health*100),mk:()=>cntB('well')&&G.val.health<.95&&{n:Math.min(100,up(G.val.health*100,20))},rw:{clay:15}},
+ k_new:newB('koebes',['tavern']),
+ k_serve:{r:'koebes',t:q=>`Bediene ${q.n} Gäste`,m:()=>qv('serve'),mk:()=>cntB('tavern')&&{n:5},rw:{grain:15,wood:15}},
+ k_streak:{r:'koebes',abs:1,t:q=>`${q.n} Gäste in Folge richtig bedienen`,m:()=>qv('streak'),mk:()=>cntB('tavern')&&{n:4},rw:{roman:3}},
+ k_runde:{r:'koebes',t:()=>'Schmeiß eine Runde',m:()=>qv('runde'),mk:()=>cntB('tavern')&&{n:1},rw:{grain:20}},
+ k_beer:{r:'koebes',abs:1,t:q=>`Lagere ${q.n} 🍺 Bier`,m:()=>G.st.beer,mk:()=>cntB('tavern')&&{n:up(G.st.beer,10)},rw:{fish:25}}
+};
+export const QK=Object.keys(QUEST);
+const qCur=q=>Math.max(0,Math.floor(QUEST[q.k].m(q)-q.b));
+function quests(){
+ for(const r of RK){
+  const L=G.qs[r]=(G.qs[r]||[]).filter(q=>QUEST[q.k]);
+  for(const q of [...L])if(qCur(q)>=q.n){
+   L.splice(L.indexOf(q),1);for(const [k,v] of Object.entries(QUEST[q.k].rw))G.st[k]+=v;G.rep[r]=(G.rep[r]||0)+1;
+   say(`✅ ${ROLES[r].i} ${ROLES[r].n}: ${QUEST[q.k].t(q)} – Belohnung ${costStr(QUEST[q.k].rw)}`);
+  }
+  if(L.length<2){
+   const c=QK.filter(k=>QUEST[k].r===r&&!L.some(q=>q.k===k)).map(k=>[k,QUEST[k].mk()]).filter(x=>x[1]&&!(QUEST[x[0]].abs&&QUEST[x[0]].m(x[1])>=x[1].n));
+   if(c.length){const [k,o]=c[Math.random()*c.length|0],q={k,a:o.a,n:o.n,b:0};if(!QUEST[k].abs)q.b=QUEST[k].m(q);L.push(q)}
+  }
+ }
+}
 /* ---------- Befehle (vom Server geprüft). online: wer gerade da ist ---------- */
 function paintCell(k,x,y,free){
  if(!inb(x,y))return false;const c=id(x,y),t=G.tt[c];
@@ -518,15 +603,38 @@ function paintCell(k,x,y,free){
 export function command(state,p,m,online=[]){
  use(state);
  if(m.c==='pause'){G.paused=G.paused?0:1;say(G.paused?`⏸️ Spieler ${p+1} hat pausiert.`:'▶️ Weiter geht’s!');return}
- if(m.c==='role'&&RK.includes(m.r)){G.roles[p]=m.r;return}
+ if(m.c==='role'&&RK.includes(m.r)){if(G.roles[p]!==m.r){G.roles[p]=m.r;say(`${ROLES[m.r].i} Du bist jetzt ${ROLES[m.r].n}.`,p)}return}
+ const lock=r=>{const e=roleLock(G.roles,p,r);if(e)say(e,p);return!!e};
+ if(m.c==='pgo'){
+  if(lock('priester'))return;const x=Math.floor(+m.x),y=Math.floor(+m.y);if(!inb(x,y))return;
+  const pr=G.pr,r=astar(id(Math.min(W-1,pr.x|0),Math.min(H-1,pr.y|0)),[id(x,y)],false,8000);
+  pr.path=r?r.path.slice(1).map(c=>[c%W+.5,(c/W|0)+.5]):[];pr.by=p;if(!r)say('Dahin findet der Priester keinen Weg.',p);return;
+ }
+ if(m.c==='segen'){
+  if(lock('priester'))return;const pr=G.pr;
+  if(pr.cd>0){say(`🔥 Der nächste Segen geht in ${Math.ceil(pr.cd)} s.`,p);return}
+  let n=0;for(const b of G.blds)if(Math.hypot(b.x+.5-pr.x,b.y+.5-pr.y)<=4)n+=blessHut(b);
+  for(const r of G.regs)if(r.side===0&&Math.hypot(r.x-pr.x,r.y-pr.y)<4)r.morale=100;
+  pr.cd=25;say(n?`🔥 ${n} Häuser gesegnet: 150 s lang zufriedener.`:'🔥 Hier ist kein Haus, das noch Segen braucht.',p);return;
+ }
+ if(m.c==='serve'){
+  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk||!DRINK[m.d])return;
+  const o=b.ord=b.ord||[],i=o.findIndex(q=>q.d===m.d);
+  if(i<0){if(o.length){o.shift();G.km=Math.max(0,G.km-4);G.qst.streak=0;say('🤦 Köbes: „Dat hätt keiner bestellt!“ Der Gast geht beleidigt.',p)}return}
+  if(G.st[m.d]<1){say(`🍺 Köbes: „${DRINK[m.d][1]} es alle!“ Erst muss Nachschub in den Speicher.`,p);return}
+  const q=o.splice(i,1)[0];G.st[m.d]--;G.km=Math.min(100,G.km+4);qadd('serve');qadd('streak');
+  if(q.t>12){const g=['wood','clay','stone'][Math.random()*3|0];G.st[g]+=2;say(`🍺 Flott bedient! Trinkgeld: 2${ICON[g]}`,p)}
+  return;
+ }
  if(m.c==='paint'&&PAINT[m.k]&&Array.isArray(m.cells)){
+  if(lock(broleOf(m.k)))return;
   let n=0,broke=false;
   for(const c of m.cells.slice(0,600)){const x=c%W,y=c/W|0;const r=paintCell(m.k,x,y,false);if(r===null){broke=true;break}if(r)n++}
   if(broke)say(`Nicht genug Rohstoffe für mehr ${PAINT[m.k].n}.`,p);
   return;
  }
  if(m.c==='build'){
-  const k=m.k,d=BUILD[k];if(!d||d.auto)return;const x=Math.floor(+m.x),y=Math.floor(+m.y);
+  const k=m.k,d=BUILD[k];if(!d||d.auto)return;if(lock(broleOf(k)))return;const x=Math.floor(+m.x),y=Math.floor(+m.y);
   const e=siteErr(G.tt,G.tb,G.fl,k,x,y);if(e){say(e,p);return}
   if(d.ms&&G.blds.some(b=>b.k===k)){say(`${d.n} gibt es nur einmal.`,p);return}
   if(!can(G.st,d.cost)){say('Nicht genug Rohstoffe.',p);return}
@@ -535,25 +643,28 @@ export function command(state,p,m,online=[]){
   if(first)say('🍺 Die erste Schänke! Der Köbes bindet sich die Schürze um.',-1,'koebes');return;
  }
  if(m.c==='runde'){
+  if(lock('koebes'))return;
   if(!G.blds.some(b=>b.k==='tavern'&&b.wk)){say('Ohne besetzte Schänke kein Köbes, ohne Köbes keine Runde.',p);return}
   if((G.evs.festCool||0)>G.time){say(`🍺 Köbes: „Langsam! Die nächste Runde jitt et en ${Math.ceil(G.evs.festCool-G.time)} Sekunde.“`,p);return}
   if(!can(G.st,FEST.cost)){say('🍺 Köbes: „Kein Bier, kein Fest. Erst brauen, dann feiern.“',p);return}
-  pay(FEST.cost);G.evs.fest=G.time+FEST.dur;G.evs.festCool=G.time+FEST.cool;
+  pay(FEST.cost);qadd('runde');G.evs.fest=G.time+FEST.dur;G.evs.festCool=G.time+FEST.cool;
   say(`🍺 Spieler ${p+1} schmeißt eine Runde! Köbes: „Eine för all! Prost, Ubier!“ (${FEST.dur} s zufriedener)`);return;
  }
- if(m.c==='del'){const b=E(m.b);if(b&&b.s&&b.k!=='altar')delB(b);return}
+ if(m.c==='del'){const b=E(m.b);if(b&&b.s&&b.k!=='altar'&&!lock('bau'))delB(b);return}
  if(m.c==='recruit'){
+  if(lock('feld'))return;
   const b=E(m.b);if(!b||b.k!=='watch'||!b.wk)return;
   if(pop()<REG.pop+20){say('Zu wenige Einwohner für ein Regiment (mindestens 32).',p);return}
   if(!can(G.st,REG.cost)){say('Nicht genug Rohstoffe.',p);return}
   pay(REG.cost);let need=REG.pop;
   for(const h of G.blds.filter(h=>h.k==='hut').sort((a,b)=>b.res-a.res)){const v=Math.min(need,h.res-1);if(v>0){h.res-=v;need-=v;G.bch.add(h.id)}if(!need)break}
-  const r=addReg(0,p,b.x+.5,b.y+1.6,REG.men,0,1);r.ty=b.y+2.5;say(`🚩 Neues Regiment aufgestellt (${REG.men} Mann).`,p);return;
+  qadd('recruit');const r=addReg(0,p,b.x+.5,b.y+1.6,REG.men,0,1);r.ty=b.y+2.5;say(`🚩 Neues Regiment aufgestellt (${REG.men} Mann).`,p);return;
  }
  const r=E(m.id);
  if(r&&r.side===0){
-  const ok=r.owner===p||!online[r.owner]&&G.roles[p]==='feld'||!online[r.owner]&&!online.some((o,i)=>o&&G.roles[i]==='feld');
-  if(!ok){say('Dieses Regiment gehört einem anderen Spieler.',p);return}
+  if(lock('feld'))return;
+  const ok=r.owner===p||!online[r.owner];
+  if(!ok){say('Dieses Regiment führt gerade ein anderer Feldherr.',p);return}
   if(m.c==='reg'&&!r.rout){r.tx=Math.max(.5,Math.min(W-.5,+m.x));r.ty=Math.max(.5,Math.min(H-.5,+m.y));r.path=null;r.charge=0;if(Number.isFinite(+m.fx)&&(m.fx||m.fy)){const l=Math.hypot(m.fx,m.fy);r.fx=m.fx/l;r.fy=m.fy/l}}
   if(m.c==='form'&&FORMS[m.f])r.form=m.f;
   if(m.c==='disband'){
@@ -563,8 +674,9 @@ export function command(state,p,m,online=[]){
   return;
  }
  if(m.c==='trade'&&G.evs.trader>G.time){
+  if(lock('handel'))return;
   const t=TRADES[m.i];if(!t)return;if(!can(G.st,t.give)){say('Nicht genug Waren.',p);return}
-  const f=G.evs.tradeAt==='harbor'?1:.6;pay(t.give);for(const g in t.get)G.st[g]+=Math.max(1,Math.round(t.get[g]*f));
+  const f=G.evs.tradeAt==='harbor'?1:.6;pay(t.give);qadd('trade');for(const g in t.get)G.st[g]+=Math.max(1,Math.round(t.get[g]*f));
  }
 }
 
@@ -573,10 +685,13 @@ const r2=v=>Math.round(v*100)/100;
 const bArr=b=>[b.id,BK.indexOf(b.k),b.x,b.y,Math.ceil(b.hp),b.max,b.lv,b.res,b.wk,Math.round(b.prog*10),b.st,b.ok];
 const tArr=t=>[t.id,GOODS.indexOf(t.g),t.a,t.path,r2(t.t0),r2(t.dur)];
 export function snapshot(state,full){
- G=state;
+ G=state;if(!G.qs||!G.pr)use(state);
  const P=G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0);
  const s={t:'s',ts:r2(G.time),sp:r2(G.sp),paused:G.paused,pop:P,force:G.force||0,jobs:G.jobs||0,
-  st:Object.fromEntries(GOODS.map(k=>[k,Math.floor(G.st[k])])),val:G.val,dem:G.dem,hunger:G.hunger,ms:G.ms,era:G.era,roles:G.roles,wall:G.wallN||0,
+  st:Object.fromEntries(GOODS.map(k=>[k,Math.floor(G.st[k])])),val:G.val,dem:G.dem,hunger:G.hunger,ms:G.ms,era:G.era,roles:G.roles,wall:G.wallN||0,km:Math.round(G.km),rep:G.rep,
+  qs:Object.fromEntries(RK.map(r=>[r,(G.qs[r]||[]).map(q=>[QUEST[q.k].t(q),Math.min(q.n,qCur(q)),q.n])])),
+  pr:[r2(G.pr.x),r2(G.pr.y),Math.ceil(G.pr.cd),G.pr.path.length?1:0,G.pr.fx],
+  ord:G.blds.filter(b=>b.k==='tavern'&&b.ord&&b.ord.length).map(b=>[b.id,b.ord.map(o=>[DK.indexOf(o.d),Math.ceil(o.t)])]),
   evs:{flood:G.evs.flood>G.time?1:0,blight:G.evs.blight>G.time?Math.ceil(G.evs.blight-G.time):0,trader:G.evs.trader>G.time?Math.ceil(G.evs.trader-G.time):0,tradeAt:G.evs.tradeAt,raid:G.evs.raid?1:0,fert:G.evs.fert>G.time?1:0,fest:G.evs.fest>G.time?Math.ceil(G.evs.fest-G.time):0,festCool:G.evs.festCool>G.time?Math.ceil(G.evs.festCool-G.time):0,next:Math.ceil(G.evT-G.time)},
   u:G.regs.map(r=>[r.id,r.side,r.owner,r2(r.x),r2(r.y),r.men,r.max,r2(r.fx),r2(r.fy),r.form==='wedge'?1:0,Math.round(r.morale),r.rout,r.eng?1:0,r.hit?1:0]),
   ev:full?[]:G.ev};

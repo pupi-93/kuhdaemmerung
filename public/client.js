@@ -3,7 +3,7 @@
    (200 ms Puffer) und berechnet die laufenden Träger selbst aus ihren Wegen. */
 import {W,H,DT,VERSION,SEASON,SEAS,GOODS,ICON,GNAME,ROLES,RK,LV,NEEDN,BUILD,FEST,BK,PAINT,FORMS,REG,TRADES,EVN,MSN,MSK,HIST,STN,
  GRASS,AUE,WATER,BACH,ROAD,BRIDGE,WALL,GATE,DIKE,inb,id,season,yearOf,yearStr,can,costStr,buildable,coverage,siteErr,genMap,decT,
- newGame,tick,command,snapshot,flush,pack,unpack} from './sim.js';
+ newGame,tick,command,snapshot,flush,pack,unpack,DRINK,DK,broleOf,roleLock} from './sim.js';
 import * as ISO from './render.js';
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
 import {Bird,BIRDS,BIRD_KEYS,STEERS,ZMIN,drawBird,tiltDir,wheelTurn} from './bird.js';
@@ -115,7 +115,8 @@ function onSnap(m){
  for(const a of m.u)regs.set(a[0],{id:a[0],side:a[1],owner:a[2],x:a[3],y:a[4],men:a[5],max:a[6],fx:a[7],fy:a[8],form:a[9]?'wedge':'line',morale:a[10],rout:a[11],eng:a[12],hit:a[13]});
  if(S)for(const [i,r] of regs){const o=S.regs.get(i);if(o&&r.men<o.men)fxAt(r.x,r.y,10,4*(o.men-r.men),{c:'#ffb0a0',s:.8,up:.6,l:.4,r:2})}
  for(const [to,t,h] of m.ev){if(to>=0&&to!==me)continue;if(t){say(names(t));evSound(t)}if(h){histQ.push(h);snd.play('goal')}}
- const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs};
+ const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs,km:m.km??50,rep:m.rep||{},qs:m.qs||{},
+  pr:m.pr?{x:m.pr[0],y:m.pr[1],cd:m.pr[2],mv:m.pr[3],fx:m.pr[4]}:null,ord:new Map((m.ord||[]).map(([i,o])=>[i,o.map(([d,t])=>[DK[d],t])]))};
  const last=snaps[snaps.length-1];
  if(last&&last.ts>=s.ts)snaps[snaps.length-1]=s;else snaps.push(s);
  if(snaps.length>30)snaps.shift();
@@ -155,7 +156,8 @@ function view(dt){
  }
  /* Arbeitsfunken: Holzfäller und Steinbruch, wenn sie arbeiten */
  for(const bb of BL.values()){if(!bb.wk||bb.st||!['wood','quarry','clay'].includes(bb.k))continue;if(Math.random()<dt*1.2)fxAt(bb.x+.5,bb.y+.5,8,3,{c:bb.k==='wood'?'#c08a4a':bb.k==='clay'?'#8a5a2a':'#c8cdd0',s:.8,up:.9,g:3,l:.5,r:2})}
- return{regs,blds:[...BL.values()],trips};
+ let pr=base.pr;if(pr&&b&&a.pr)pr={...pr,x:a.pr.x+(b.pr.x-a.pr.x)*f,y:a.pr.y+(b.pr.y-a.pr.y)*f};
+ return{regs,blds:[...BL.values()],trips,pr};
 }
 const TGT=new Map(); /* zuletzt befohlene Ziele eigener Regimenter (nur Anzeige) */
 
@@ -165,8 +167,9 @@ const myRole=()=>S&&S.roles[me];
 let msgT;
 function say(s){const m=$('msg');m.textContent=s;clearTimeout(msgT);msgT=setTimeout(()=>m.textContent='',4000)}
 const pct=v=>Math.round(v*100)+' %';
-const selObj=()=>!sel?null:sel.t==='b'?BL.get(sel.id):R&&R.regs.find(r=>r.id===sel.id);
-const canCmdReg=r=>r&&r.side===0&&(r.owner===me||!lobby||!lobby.seats[r.owner]||!lobby.seats[r.owner].on);
+const selObj=()=>!sel?null:sel.t==='b'?BL.get(sel.id):sel.t==='p'?R&&R.pr:R&&R.regs.find(r=>r.id===sel.id);
+const RL=r=>S?roleLock(S.roles,me,r):'';
+const canCmdReg=r=>r&&r.side===0&&!RL('feld')&&(r.owner===me||!lobby||!lobby.seats[r.owner]||!lobby.seats[r.owner].on);
 
 /* ---------- Darstellung ---------- */
 const cv=$('c'),ctx=cv.getContext('2d');
@@ -238,19 +241,19 @@ function suggest(){
  const tips={
   bau:[
    [S.dem===1||!freeZone&&S.dem,'Wohnbedarf! Weise neue 🏠 Wohnzone an einem Weg aus.'],
-   [huts.length>3&&S.val.health<.6,'Viele Häuser ohne Wasser: Baue einen 💧 Brunnen.'],
-   [huts.length>3&&S.val.safety<.6,'Häuser fühlen sich unsicher: Baue einen 🛡️ Wachposten.'],
-   [S.pop>60&&!has('market'),'Ein ⚖️ Marktplatz versorgt Häuser in weitem Umkreis.'],
-   [!S.ms.harbor&&S.pop>80,'Meilenstein: Baue den ⚓ Rheinhafen am Rheinarm hinter der Insel.'],
-   [!S.ms.wall&&S.pop>120,`Meilenstein: Ziehe den Holz-Erd-Wall um das Oppidum (${S.wall}/40).`],
+   [huts.length>3&&S.val.health<.6,'Viele Häuser ohne Wasser: Der 🔥 Priester baut 💧 Brunnen.'],
+   [huts.length>3&&S.val.safety<.6,'Häuser fühlen sich unsicher: Der ⚔️ Feldherr baut 🛡️ Wachposten.'],
+   [S.pop>60&&!has('market'),'Ein ⚖️ Marktplatz versorgt Häuser in weitem Umkreis. Den baut der ⚖️ Händler.'],
+   [!S.ms.harbor&&S.pop>80,'Meilenstein: Der ⚖️ Händler baut den ⚓ Rheinhafen am Rheinarm hinter der Insel.'],
+   [!S.ms.wall&&S.pop>120,`Meilenstein: Der ⚔️ Feldherr zieht den Holz-Erd-Wall um das Oppidum (${S.wall}/40).`],
    [S.evs.flood,'Hochwasser! Dämme ⛰️ auf der Aue schützen beim nächsten Mal.'],
    [true,'Baue Wege 🛣️ und Wohnzonen 🏠 – die Ubier ziehen von selbst ein.']],
   handel:[
-   [food<S.pop*.3+5,'Nahrung wird knapp: Baue 🐟 Fischer am Rhein oder ein 🌾 Gehöft mit 🍞 Backhaus.'],
+   [food<S.pop*.3+5,'Nahrung wird knapp: Der 📐 Baumeister soll 🐟 Fischer oder ein 🌾 Gehöft mit 🍞 Backhaus bauen.'],
    [S.evs.trader,'🍷 Ein Händler ist da! Tausche jetzt Waren.'],
-   [st.grain>20&&!has('bakery'),'Getreide liegt im Speicher: Ein 🍞 Backhaus macht Brot daraus.'],
-   [st.stone<15,'Stein fehlt: Ein ⛏️ Steinbruch im Südwesten liefert Tuff.'],
-   [!has('potter')&&S.pop>60,'Große Langhäuser brauchen 🏺 Keramik: Baue Lehmgrube und Töpferei.'],
+   [st.grain>20&&!has('bakery'),'Getreide liegt im Speicher: Ein 🍞 Backhaus (📐 Baumeister) macht Brot daraus.'],
+   [st.stone<15,'Stein fehlt: Ein ⛏️ Steinbruch (📐 Baumeister) im Südwesten liefert Tuff.'],
+   [!has('potter')&&S.pop>60,'Große Langhäuser brauchen 🏺 Keramik: Lehmgrube und Töpferei baut der 📐 Baumeister.'],
    [S.force-S.jobs>8,`${S.force-S.jobs} Arbeitslose: Neue Betriebe schaffen Arbeit.`],
    [S.jobs>S.force,'Zu wenige Arbeiter: Mehr Wohnzonen bringen Einwohner.'],
    [true,'Halte die Warenketten am Laufen: Getreide → Brot, Lehm → Keramik.']],
@@ -263,13 +266,13 @@ function suggest(){
   priester:[
    [!S.ms.altar&&st.roman<20,`Für die Ara Ubiorum fehlen 🍷 römische Waren (${st.roman}/20). Handle mit Römern.`],
    [!S.ms.altar&&st.roman>=20,'Die römischen Waren reichen: Errichte die 🔥 Ara Ubiorum!'],
-   [!has('potter'),'Keramik ist das beste Tauschgut für römische Waren: Baue eine Töpferei.'],
+   [!has('potter'),'Keramik ist das beste Tauschgut für römische Waren: Der 📐 Baumeister baut die Töpferei.'],
    [S.evs.trader,'🍷 Der Händler ist da: Tausche Keramik gegen römische Waren.'],
    [true,'Sieh unter 🏛️ Ziele nach, welche Meilensteine noch fehlen.']],
   koebes:[
    [!has('tavern'),'Köbes: „Ohne Schänke kein Bier. Bau ens en 🍺 Schänke mitten int Veedel!“'],
    [S.hunger,'Köbes: „Ohne Brot kein Bier. Ihr braucht eets ens Fisch und Brot.“'],
-   [!has('farm')&&st.grain<4,'Köbes: „Kein Getreide, kein Bier. Dat 🌾 Gehöft muss her!“'],
+   [!has('farm')&&st.grain<4,'Köbes: „Kein Getreide, kein Bier. Baumeister, dat 🌾 Gehöft muss her!“'],
    [st.beer>=FEST.cost.beer&&!S.evs.fest&&!S.evs.festCool&&S.val.happy<.85,`Köbes: „Zeit für en Rund!“ Tippe 🍺 Runde (${FEST.cost.beer} Bier, ${FEST.dur} s lang zufriedener).`],
    [S.val.happy<.5,`😊 Zufriedenheit nur ${pct(S.val.happy)}: Brunnen, Wachposten und Schänken in die Wohnviertel.`],
    [S.val.joy<.6&&huts.length>4,'Köbes: „Die Hälfte vum Veedel sitzt drüsch. Noch en Schänke, wo nix los es!“ (Ansicht: 🍺 Geselligkeit)'],
@@ -297,6 +300,7 @@ function ui(){
  const B=[];let info='';
  let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
  const o=selObj();if(sel&&!o)sel=null;
+ roleBar();
  if(mode){
   const d=BUILD[mode]||PAINT[mode];
   if(BUILD[mode])info=gh?(placeErr(gh.k,gh.x,gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
@@ -308,6 +312,15 @@ function ui(){
    add('↶ Rückgängig','letzter Zug',()=>{plan.segs.pop()});
    add('✕ Verwerfen','nichts bauen',()=>{plan=null;mode=null;paint=null});
   }else add('✓ Fertig','',()=>{mode=null;paint=null;gh=null;plan=null});
+ }else if(o&&sel.t==='p'){
+  info=RL('priester')?`🔥 Der Priester. ${RL('priester')}`:'🔥 Priester · Boden oder Haus antippen: er geht hin, auch in Häuser hinein, und segnet die Familie. Soldaten in seiner Nähe heilt er.';
+  if(!RL('priester')){
+   add('🔥 Segnen',o.cd?`wieder in ${o.cd}s`:'Häuser im Umkreis 4',()=>cmd({c:'segen'}),!!o.cd);
+   const h=[...BL.values()].filter(b=>b.k==='hut'&&!(b.ok&32)).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];
+   if(h)add('🏠 Hausbesuch','nächstes ungesegnetes Haus',()=>cmd({c:'pgo',x:h.x+.5,y:h.y+.5}));
+   const rg=R.regs.find(r=>r.side===0&&r.men<r.max);if(rg)add('❤️ Zu den Verwundeten',`${rg.men}/${rg.max} Mann`,()=>cmd({c:'pgo',x:rg.x,y:rg.y}));
+  }
+  add('✕ Abwählen','',()=>sel=null);
  }else if(o&&sel.t==='r'){
   const mine=canCmdReg(o);
   info=`${o.side?'Germanen':'Regiment'} · ${o.men}/${o.max} Mann · Moral ${o.morale} %${o.rout?' · flieht':''}${mine?' · Boden antippen oder vom Regiment wegziehen (Ziel + Blickrichtung)':''}`;
@@ -318,18 +331,26 @@ function ui(){
   const d=BUILD[o.k];
   if(o.k==='hut'){
    const n={food:o.ok&1,health:o.ok&2,safety:o.ok&4,pottery:o.ok&8,joy:o.ok&16},next=LV[o.lv+1];
-   info=`${LV[o.lv].n} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
+   info=`${LV[o.lv].n}${o.ok&32?' · ✨ gesegnet':''} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
   }else{
    info=`${d.i} ${d.n}${d.jobs?` · 👷 ${o.wk}/${d.jobs}`:''}${d.out?` · ${ICON[d.out]} ${o.prog*10} %`:''}${o.st?' · ⚠️ '+STN[o.st]:''}${d.d?' · '+d.d:''}`;
   }
-  if(o.k==='tavern')add('🍺 Runde schmeißen',S.evs.festCool?`wieder in ${S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool||!o.wk);
-  if(o.k==='watch')add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||S.pop<REG.pop+20||!o.wk);
-  if((o.k==='market'||o.k==='harbor')&&S.evs.trader)tradeButtons(add);
-  if(o.k!=='altar')add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});sel=null});
+  if(o.k==='tavern'){
+   const od=S.ord.get(o.id)||[];
+   info=`🍺 Schänke · Stimmung ${S.km} % · `+(!o.wk?'keine Arbeiter, keine Gäste':od.length?'Gäste wollen: '+od.map(([d,t])=>`${DRINK[d][0]} ${t}s`).join(' · '):'gerade kein Gast');
+   if(RL('koebes'))info+=` · ${RL('koebes')}`;
+   else if(o.wk)for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),false,want)}
+  }
+  if(o.k==='tavern'&&!RL('koebes'))add('🍺 Runde schmeißen',S.evs.festCool?`wieder in ${S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool||!o.wk);
+  if(o.k==='watch'&&!RL('feld'))add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||S.pop<REG.pop+20||!o.wk);
+  if((o.k==='market'||o.k==='harbor')&&S.evs.trader&&!RL('handel'))tradeButtons(add);
+  if(o.k!=='altar'&&!RL('bau'))add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});sel=null});
   add('✕ Abwählen','',()=>sel=null);
  }else if(menu==='build'){
   info='Gebäude auf die Karte ziehen oder antippen. Kreise zeigen, wie weit es versorgt.';
-  for(const [k,d] of Object.entries(BUILD).sort((a,b)=>BGRP.indexOf(BGR[a[0]])-BGRP.indexOf(BGR[b[0]]))){if(d.auto)continue;const once=d.ms&&[...BL.values()].some(b=>b.k===k);
+  const others=RK.filter(r=>r!==(myRole()||'bau')&&BK.some(k=>!BUILD[k].auto&&broleOf(k)===r));
+  info+=` Weitere Gebäude bauen: ${others.map(r=>ROLES[r].i+' '+ROLES[r].n).join(', ')}.`;
+  for(const [k,d] of Object.entries(BUILD).sort((a,b)=>BGRP.indexOf(BGR[a[0]])-BGRP.indexOf(BGR[b[0]]))){if(d.auto||broleOf(k)!==(myRole()||'bau'))continue;const once=d.ms&&[...BL.values()].some(b=>b.k===k);
    grp=BGR[k];add(`${d.i} ${d.n}`,once?'✅ gebaut':costStr(d.cost),()=>{mode=k;menu=null},once||!can(st,d.cost));B[B.length-1].dnd=k}
   grp='';add('↩ Zurück','',()=>menu=null);
  }else if(menu==='mil'){
@@ -340,22 +361,27 @@ function ui(){
   const w=[...BL.values()].find(b=>b.k==='watch');if(w)add('🛡️ Wachposten','',()=>{sel={t:'b',id:w.id};menu=null;focus(w.x,w.y)});
   add('↩ Zurück','',()=>menu=null);
  }else if(menu==='trade'){
-  info=`🍷 Römischer Händler am ${BUILD[S.evs.tradeAt]?BUILD[S.evs.tradeAt].n:'Markt'} · noch ${S.evs.trader}s${S.evs.tradeAt==='market'?' · am Hafen gäbe es mehr':''}`;
+  info=`🍷 Römischer Händler am ${BUILD[S.evs.tradeAt]?BUILD[S.evs.tradeAt].n:'Markt'} · noch ${S.evs.trader}s${S.evs.tradeAt==='market'?' · am Hafen gäbe es mehr':''}${RL('handel')?' · '+RL('handel'):''}`;
   if(!S.evs.trader)menu=null;
-  tradeButtons(add);add('↩ Zurück','',()=>menu=null);
+  if(!RL('handel'))tradeButtons(add);add('↩ Zurück','',()=>menu=null);
  }else{
   info=suggest();
+  const role=myRole()||'bau',bl=[...BL.values()];
   grp='🏗️ Bauen';
-  add('🏗️ Gebäude','Menü öffnen',()=>menu='build');
-  for(const k of ['road','zone','wall','dike','clear'])add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'||k==='zone'?'':costStr(PAINT[k].cost)+(k==='road'?' je Feld':' je Feld'),()=>{mode=k;sel=null});
+  for(const k of ['road','zone'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{mode=k;sel=null});
+  if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Gebäude',BK.filter(k=>!BUILD[k].auto&&broleOf(k)===role).map(k=>BUILD[k].i).join(''),()=>menu='build');
+  for(const k of ['wall','dike','clear'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{mode=k;sel=null});
+  if(role==='priester')add('🔥 Priester',S.pr&&S.pr.cd?`Segen in ${S.pr.cd}s`:'segnen und heilen',()=>{sel={t:'p',id:'pr'};if(R&&R.pr)focus(R.pr.x,R.pr.y)});
+  if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(S.ord.get(b.id)||[]).length,0);
+   add('🍺 Schänke',tv.length?`${n} Gäste warten`:'noch keine',()=>{const b=tv.find(b=>(S.ord.get(b.id)||[]).length)||tv[0];sel={t:'b',id:b.id};focus(b.x+.5,b.y+.5)},!tv.length,n>0)}
   grp='🎭 Aktionen';
-  if(S.evs.trader)add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,true);
-  if([...BL.values()].some(b=>b.k==='tavern'))add('🍺 Runde',S.evs.fest?`Fest läuft ${S.evs.fest}s`:S.evs.festCool?`wieder in ${S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool,!!S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!S.evs.festCool);
+  if(S.evs.trader)add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,role==='handel');
+  if(role==='koebes'&&bl.some(b=>b.k==='tavern'))add('🍺 Runde',S.evs.fest?`Fest läuft ${S.evs.fest}s`:S.evs.festCool?`wieder in ${S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool,!!S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!S.evs.festCool);
   add('⚔️ Militär',`${R?R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>menu='mil',false,!!S.evs.raid);
   grp='🏛️ Stadt';
   add(`🗺️ ${overlay?OVN[overlay]:'Ansicht'}`,'Versorgung, Wasser …',()=>{overlay=OVL[(OVL.indexOf(overlay)+1)%OVL.length]},false,!!overlay);
   add('🏛️ Ziele',`${MSK.filter(k=>S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
-  add(`${ROLES[myRole()||'bau'].i} Rolle`,ROLES[myRole()||'bau'].n,showRoles);
+  add('📜 Aufgaben','alle Rollen',showRoles);
   add(S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
   add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
  }
@@ -381,6 +407,8 @@ function tap(px,py){
  if(!S||!R)return;
  const [fx,fy]=toWorld(px,py),x=Math.floor(fx),y=Math.floor(fy);if(!inb(x,y))return;
  const r=regAt(px,py),cur=selObj();
+ if(R.pr){const [qx,qy]=iso(R.pr.x,R.pr.y);if(Math.hypot(px-qx,py-(qy-12))<22){sel={t:'p',id:'pr'};menu=null;return}}
+ if(sel&&sel.t==='p'){if(RL('priester')){say(RL('priester'));sel=null;return}cmd({c:'pgo',x:fx,y:fy});fxText(fx,fy,10,'🔥','#ffe066');return}
  if(r&&!(cur&&sel.t==='r'&&r.side===1&&canCmdReg(cur))){sel={t:'r',id:r.id};menu=null;return}
  if(cur&&sel.t==='r'&&canCmdReg(cur)){
   const tx=r?r.x:fx,ty=r?r.y:fy,dx=tx-cur.x,dy=ty-cur.y,l=Math.hypot(dx,dy)||1;
@@ -514,11 +542,36 @@ function showLobby(){
 function showRoles(){
  const taken=S?S.roles:[];
  ov.style.display='flex';
- ov.innerHTML=`<div><h1>👤 Deine Rolle</h1><p>Jeder darf alles bauen. Deine Rolle bestimmt, welche Aufgaben dir vorgeschlagen werden.</p>
+ ov.innerHTML=`<div class="tree"><h1>📜 Rollen & Aufgaben</h1><p>Nur wer gerade eine Rolle spielt, darf ihre Arbeit tun. Wechsel jederzeit oben in der Leiste. Jede Rolle hat zwei Aufgaben; erledigte bringen Waren und Ansehen ⭐.</p>
  ${RK.map(k=>{const who=lobby?taken.map((r,i)=>r===k&&i!==me&&lobby.seats[i]?lobby.seats[i].name:null).filter(Boolean):[];
-  return`<button class="${myRole()===k?'':'alt'}" data-r="${k}">${ROLES[k].i} ${ROLES[k].n}<small>${{bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'Ara Ubiorum, römische Waren, Meilensteine',koebes:'Bier, Schänken, Feste und die Zufriedenheit der Bürger. Mit Sprüchen'}[k]}${who.length?' · auch: '+who.join(', '):''}</small></button>`}).join('')}
+  return`<button class="${myRole()===k?'':'alt'}" data-r="${k}">${ROLES[k].i} ${ROLES[k].n}<small>${{bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'läuft durch die Stadt und in die Häuser, segnet und heilt. Brunnen, Ara Ubiorum',koebes:'bedient die Gäste in der Schänke (Minispiel), Feste, Zufriedenheit. Mit Sprüchen'}[k]}${who.length?' · auch: '+who.join(', '):''} · ⭐ ${S&&S.rep[k]||0}</small></button>`+((S&&S.qs[k])||[]).map(([t,c,n])=>`<span class="chip ${c>=n?'done':'open'}">${t}<small>${c}/${n}</small></span>`).join('')}).join('')}
+ <button id="closeTree" class="alt">Zurück zur Stadt</button>
  </div>`;
- ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{cmd({c:'role',r:b.dataset.r});hideOv()});
+ ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{cmd({c:'role',r:b.dataset.r});mode=null;menu=null;sel=null;hideOv()});$('closeTree').onclick=hideOv;
+}
+/* ---------- Rollenleiste: wechseln, eigene Aufgaben, rote Zahl = dort drängt etwas ---------- */
+function urgent(r){
+ const bl=[...BL.values()],v=S.val;
+ if(r==='bau')return S.dem===1?1:0;
+ if(r==='handel')return S.evs.trader?1:0;
+ if(r==='feld')return S.evs.raid?1:0;
+ if(r==='priester')return (R?R.regs.filter(g=>g.side===0&&g.men<g.max).length:0)+(v.happy<.4?1:0);
+ if(r==='koebes')return bl.filter(b=>b.k==='tavern').reduce((n,b)=>n+(S.ord.get(b.id)||[]).length,0);
+ return 0;
+}
+let lastRB='';
+function roleBar(){
+ const role=myRole()||'bau',qs=S.qs[role]||[],u=RK.map(urgent);
+ const key=role+u.join()+JSON.stringify(qs)+(role==='koebes'?S.km:'');if(key===lastRB)return;lastRB=key;
+ const el=$('roles');el.textContent='';
+ const row=document.createElement('div');row.className='rrow';
+ RK.forEach((r,i)=>{const b=document.createElement('button');b.className='role'+(r===role?' on':'');
+  b.innerHTML=`${ROLES[r].i}<span>${ROLES[r].n}</span>${u[i]&&r!==role?`<i>${u[i]}</i>`:''}`;
+  b.onclick=()=>{if(r!==role){cmd({c:'role',r});mode=null;menu=null;sel=null;plan=null;lastUI=''}else showRoles()};row.appendChild(b)});
+ el.appendChild(row);
+ const q=document.createElement('div');q.className='rq';
+ q.innerHTML=`<b>${ROLES[role].i} ${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(t)} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>Stimmung ${S.km} %</span>`:'');
+ q.onclick=showRoles;el.appendChild(q);
 }
 function showGoals(){
  let h=`<div class="tree"><h1>🏛️ Epoche 1: Die Ubier</h1><p>${yearStr(yearOf(S.ts))}. Erreicht alle Meilensteine, dann wird aus dem Oppidum Ubiorum die römische Colonia.</p>`;

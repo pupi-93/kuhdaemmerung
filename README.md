@@ -3,7 +3,7 @@
 Städtebau fürs Handy: Ihr baut das historische Köln, von der Ubier-Siedlung (38 v. Chr.) bis heute und darüber hinaus.
 Allein oder mit bis zu 5 Spielern online. Das Spiel endet nie. Kühe gibt es trotzdem.
 
-**Spielen:** https://kuhdaemmerung.gta-7.workers.dev
+**Spielen:** https://ewig-koelle.gta-7.workers.dev (eigener Worker, `npx wrangler deploy -c wrangler.ewig.toml`; unter kuhdaemmerung.* läuft weiter Kuhdämmerung)
 → „Neues Köln online gründen“ → Code oder Link verschicken → jeder kann jederzeit dazukommen.
 
 Spielregeln und Hintergründe: [`docs/DESIGN-EWIG-KOELLE.md`](docs/DESIGN-EWIG-KOELLE.md).
@@ -24,8 +24,9 @@ Soundeffekte (live synthetisiert, ohne Dateien): Boing beim Bauen, Kuh-Muhen, Ka
 
 ## Rollen
 
-📐 Baumeister · ⚖️ Händler · ⚔️ Feldherr · 🔥 Priester · 🍺 Köbes. Jeder darf alles, bekommt aber Vorschläge seiner Rolle.
-Der Köbes kümmert sich um Bier, Schänken, Feste und die 😊 Zufriedenheit der Bürger, mit Sprüchen auf Kölsch.
+📐 Baumeister · ⚖️ Händler · ⚔️ Feldherr · 🔥 Priester · 🍺 Köbes. Wechsel jederzeit in der Rollenleiste. Nur die aktuelle Rolle darf ihre Arbeit tun,
+jede Rolle hat zwei Aufgaben mit Belohnung. Der Priester läuft als Figur durch die Stadt und in die Häuser, segnet und heilt.
+Der Köbes bedient in der Schänke die Gäste (Minispiel) und schmeißt Runden, mit Sprüchen auf Kölsch. Details: [`docs/rollen.md`](docs/rollen.md).
 
 ## Steuerung: Vogelflug 🐦
 
