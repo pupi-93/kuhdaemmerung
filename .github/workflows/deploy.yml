@@ -1,0 +1,28 @@
+# Jeder Push auf main geht sofort live auf ewig-koelle.gta-7.workers.dev.
+# Nur noch hierüber deployen – nicht mehr von Branches aus, sonst überschreibt ein alter Stand den Live-Stand.
+name: Deploy Ewig Kölle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ewig-koelle
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: node --check public/client.js && node --check src/worker.js && node --check src/room.js
+      - name: Deploy
+        run: npx wrangler deploy -c wrangler.ewig.toml
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: 969c5da0847652626bad62a5f9a05d05
