@@ -8,6 +8,11 @@ Allein oder mit bis zu 5 Spielern online. Das Spiel endet nie. Kühe gibt es tro
 
 Spielregeln und Hintergründe: [`docs/DESIGN-EWIG-KOELLE.md`](docs/DESIGN-EWIG-KOELLE.md).
 
+## Rollen
+
+📐 Baumeister · ⚖️ Händler · ⚔️ Feldherr · 🔥 Priester · 🍺 Köbes. Jeder darf alles, bekommt aber Vorschläge seiner Rolle.
+Der Köbes kümmert sich um Bier, Schänken, Feste und die 😊 Zufriedenheit der Bürger, mit Sprüchen auf Kölsch.
+
 ## Steuerung: Vogelflug 🐦
 
 Ihr fliegt als Vogel über Köln und führt von oben Regie. Die Karte dreht sich beim Fliegen nie. Drei Steuerarten (🕊️ oben links):

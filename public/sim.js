@@ -5,15 +5,15 @@
 export const W=96,H=96,DT=0.05,VERSION=5,SEASON=45,YEAR=SEASON*4;
 export const GRASS=0,AUE=1,FOREST=2,CLAY=3,STONE=4,WATER=5,BACH=6,FORD=7,ROAD=8,BRIDGE=9,WALL=10,GATE=11,DIKE=12;
 export const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
-export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman'];
-export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟',bread:'🍞',pottery:'🏺',roman:'🍷'};
-export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren'};
-export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'}};
+export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman','beer'];
+export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟',bread:'🍞',pottery:'🏺',roman:'🍷',beer:'🍺'};
+export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren',beer:'Bier (Cervesia)'};
+export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'}};
 export const RK=Object.keys(ROLES);
 /* Hausstufen (Anno): Bedürfnisse je Stufe */
-export const LV=[{n:'Hütte',cap:6,need:['food']},{n:'Langhaus',cap:14,need:['food','health','safety']},{n:'Großes Langhaus',cap:24,need:['food','health','safety','pottery']}];
+export const LV=[{n:'Hütte',cap:6,need:['food']},{n:'Langhaus',cap:14,need:['food','health','safety']},{n:'Großes Langhaus',cap:24,need:['food','health','safety','pottery','joy']}];
 const LVA=['eine Hütte','ein Langhaus','ein großes Langhaus'];
-export const NEEDN={food:'🍞 Nahrung',health:'💧 Wasser',safety:'🛡️ Sicherheit',pottery:'🏺 Keramik'};
+export const NEEDN={food:'🍞 Nahrung',health:'💧 Wasser',safety:'🛡️ Sicherheit',pottery:'🏺 Keramik',joy:'🍺 Geselligkeit'};
 /* Gebäude. jobs = Arbeitsplätze, out/amt/t = Erzeugnis je Durchgang, inp = Zutaten, cov/r = Versorgungsradius */
 export const BUILD={
  hut:{n:'Wohnhaus',i:'🛖',s:1,hp:40,auto:1},
@@ -25,6 +25,7 @@ export const BUILD={
  clay:{n:'Lehmgrube',i:'🟤',s:1,hp:60,cost:{wood:20},jobs:3,out:'clay',amt:3,t:18,need:'clay',d:'braucht Lehmboden in der Nähe'},
  potter:{n:'Töpferei',i:'🏺',s:1,hp:60,cost:{wood:30,clay:10},jobs:3,inp:{clay:2,wood:1},out:'pottery',amt:2,t:20,d:'2 🧱 + 1 🪵 → 2 🏺'},
  quarry:{n:'Steinbruch',i:'⛏️',s:1,hp:80,cost:{wood:30},jobs:4,out:'stone',amt:2,t:22,need:'stone',d:'braucht Tuffstein in der Nähe'},
+ tavern:{n:'Schänke',i:'🍺',s:1,hp:60,cost:{wood:30,clay:5},jobs:2,inp:{grain:2},out:'beer',amt:3,t:18,cov:'joy',r:7,d:'2 🌾 → 3 🍺 Cervesia. Geselligkeit im Umkreis, solange Bier im Speicher ist. Hier arbeitet der Köbes'},
  well:{n:'Brunnen',i:'💧',s:1,hp:60,cost:{wood:5,stone:10},cov:'health',r:6,d:'Wasser für Häuser im Umkreis'},
  market:{n:'Marktplatz',i:'⚖️',s:2,hp:80,cost:{wood:40},jobs:2,cov:'supply',r:10,d:'versorgt Häuser im großen Umkreis, Händler kommen hierher'},
  watch:{n:'Wachposten',i:'🛡️',s:1,hp:100,cost:{wood:40},jobs:3,cov:'safety',r:8,d:'Sicherheit im Umkreis. Stellt Regimenter auf'},
@@ -44,6 +45,23 @@ export const FORMS={line:{n:'Linie',atk:1,def:1.25,spd:1},wedge:{n:'Keil',atk:1.
 export const REG={men:12,cost:{wood:20,fish:15},pop:12};
 export const TRADES=[{give:{pottery:5},get:{roman:5}},{give:{grain:10},get:{stone:6}},{give:{fish:10},get:{roman:2}},{give:{wood:20},get:{stone:5}}];
 export const EVN={flood:'🌊 Rheinhochwasser',raid:'⚔️ Germanen-Überfall',blight:'🥀 Missernte',trader:'🍷 Römischer Händler'};
+/* Der Köbes: Kellner im Kölner Brauhaus. Seine Sprüche (Kölsch) erscheinen, sobald es eine Schänke gibt */
+export const KOEBES=[
+ 'Wat wells do? Kölsch? Dat jitt et eets en 1.900 Johr. Hück jitt et Cervesia.',
+ 'Wasser? Dat kriss do am Brunne, nit bei mir.',
+ 'Ich bin hee dä Köbes, nit dinge Kellner!',
+ 'Ich frog nit, ich bring. Deckel drop, dann es Schluss.',
+ 'Dä Römer well Wein. Soll hä doch noh Rom jonn.',
+ 'Et kütt wie et kütt.',
+ 'Et hätt noch immer jot jejange.',
+ 'Wat fott es, es fott. Och dat Bier.',
+ 'Mer muss och jönne künne. Noch e Bier?',
+ 'Jede Jeck es anders. Ävver all han se Doosch.',
+ 'Dä Kuh jitt et nix. Die hätt ald Milch.',
+ 'Bier es och Brot, nur flüssig.',
+ 'Rheinhochwasser? Dann rück ens e Stück op dr Bank.'
+];
+export const FEST={cost:{beer:12},dur:90,cool:150};
 export const MSN={wall:'Holz-Erd-Wall (40 Felder)',altar:'Ara Ubiorum',harbor:'Rheinhafen',pop:'1.000 Einwohner'};
 export const MSK=Object.keys(MSN);
 /* Geschichte: kurze, historisch belegte Texte zu Start, Meilensteinen und Ereignissen */
@@ -57,6 +75,7 @@ export const HIST={
  flood:['Rheinhochwasser','Schmelzwasser und Regen lassen den Rhein über die Ufer treten. Die Aue steht unter Wasser. Deshalb bauten die Ubier ihre Siedlung auf die höhere Terrasse. Dämme halten das Wasser fern.'],
  raid:['Germanen-Überfall','Krieger der Sugambrer setzen über die Furten des Rheins. Stell Regimenter am Wachposten auf, wähle eine Formation und greif sie von der Seite an.'],
  blight:['Missernte','Nässe und Fäulnis verderben das Getreide auf den Feldern. Wer Vorräte im Speicher hat oder Fisch fängt, kommt durch.'],
+ koebes:['Bier bei den Ubiern','Germanen und Kelten brauten Bier aus Gerste und Weizen, die Römer nannten es Cervesia und tranken lieber Wein. Den Köbes gibt es in Köln erst viel später: Er ist der Kellner im Brauhaus, mit blauer Schürze, und sein Name kommt von Jakob. Hier hilft er mit Augenzwinkern schon den Ubiern.'],
  trader:['Römischer Händler','Ein Händler aus dem Süden bietet Wein, Öl und Tuffstein aus der Eifel. Er nimmt Keramik, Getreide, Fisch und Holz.']
 };
 export const inb=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
@@ -72,7 +91,7 @@ const N4=[[1,0],[-1,0],[0,1],[0,-1]];
 const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 /* Versorgungsabdeckung (Markt/Speicher, Brunnen, Wachposten). Nur besetzte Gebäude zählen. Client und Server rechnen gleich. */
 export function coverage(blds){
- const c={supply:new Uint8Array(W*H),health:new Uint8Array(W*H),safety:new Uint8Array(W*H)};
+ const c={supply:new Uint8Array(W*H),health:new Uint8Array(W*H),safety:new Uint8Array(W*H),joy:new Uint8Array(W*H)};
  for(const b of blds){const d=BUILD[b.k];if(!d.cov||(d.jobs&&!b.wk))continue;
   const cx=b.x+d.s/2,cy=b.y+d.s/2,r=d.r,a=c[d.cov];
   for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(H-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(W-1,Math.ceil(cx+r));x++)if((x+.5-cx)**2+(y+.5-cy)**2<=r*r)a[y*W+x]=1}
@@ -146,8 +165,8 @@ export function genMap(){
 export function newGame(){
  const m=genMap();
  G={v:VERSION,time:0,sp:1,paused:0,nid:1,mapV:1,tt:m.tt,bt:m.tt.slice(),ta:m.ta,tb:new Array(W*H).fill(0),zn:new Array(W*H).fill(0),fl:new Array(W*H).fill(0),
-  st:{wood:150,clay:0,stone:15,grain:0,fish:40,bread:0,pottery:0,roman:0},blds:[],regs:[],trips:[],roles:[],
-  val:{food:1,health:0,safety:0,work:1},dem:1,hunger:0,ms:{},era:0,evs:{},evT:240,evLast:'',wave:0,cowT:600,
+  st:{wood:150,clay:0,stone:15,grain:0,fish:40,bread:0,pottery:0,roman:0,beer:0},blds:[],regs:[],trips:[],roles:[],
+  val:{food:1,health:0,safety:0,joy:0,happy:1,work:1},dem:1,hunger:0,ms:{},era:0,evs:{},evT:240,evLast:'',wave:0,cowT:600,
   t1:0,t10:0,ev:[],tch:[],flc:0,bch:new Set(),bdel:[],newTrips:[]};
  IDX=new Map();
  /* Startsiedlung der Ubier auf der Terrasse */
@@ -259,27 +278,32 @@ export const STN=['','keine Arbeiter','Rohstoff fehlt in der Nähe','wartet auf 
 const floodedB=b=>{for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++)if(G.fl[id(b.x+i,b.y+j)])return true;return false};
 function needsOf(b,cov){
  const c=id(b.x,b.y),food=G.st.fish+G.st.bread>0&&!!cov.supply[c];
- return{food,health:!!cov.health[c],safety:!!cov.safety[c],pottery:G.st.pottery>0&&!!cov.supply[c]};
+ return{food,health:!!cov.health[c],safety:!!cov.safety[c],pottery:G.st.pottery>0&&!!cov.supply[c],joy:G.st.beer>0&&!!cov.joy[c]};
 }
 const meets=(n,lv)=>LV[lv].need.every(k=>n[k]);
 function houses(dt){
  const cov=G._cov||(G._cov=coverage(G.blds));
- let fed=0,hl=0,sf=0,cnt=0;
+ let fed=0,hl=0,sf=0,jy=0,hp=0,cnt=0;const fest=G.evs.fest>G.time?.25:0;
  for(const b of [...G.blds]){
   if(b.k!=='hut')continue;cnt++;
   const n=needsOf(b,cov),old=[b.lv,b.res];
-  if(n.food)fed++;if(n.health)hl++;if(n.safety)sf++;
-  const fl=floodedB(b),okNow=meets(n,b.lv)&&!G.hunger&&!fl,okNext=b.lv<2&&!G.hunger&&!fl&&meets(n,b.lv+1);
+  if(n.food)fed++;if(n.health)hl++;if(n.safety)sf++;if(n.joy)jy++;
+  const fl=floodedB(b);
+  /* Zufriedenheit des Hauses: Nahrung zählt am meisten, Hunger und Flut drücken sie */
+  b.hap=G.hunger?0:Math.max(0,Math.min(1,.35*n.food+.2*n.health+.2*n.safety+.25*n.joy+fest-(fl?.3:0)));hp+=b.hap;
+  const okNow=meets(n,b.lv)&&!G.hunger&&!fl,okNext=b.lv<2&&!G.hunger&&!fl&&meets(n,b.lv+1);
   if(okNow)b.badT=0;else b.badT+=dt;
   if(fl||!n.food||G.hunger){if(fl||b.badT>6)b.res=Math.max(fl?0:1,b.res-1)}
   else if(b.res<LV[b.lv].cap)b.res++;
-  if(okNext){b.okT+=dt;if(b.okT>=12){b.lv++;b.okT=0;b.max=b.hp=40+b.lv*30}}else b.okT=0;
+  if(okNext){b.okT+=dt*(.6+.8*b.hap);if(b.okT>=12){b.lv++;b.okT=0;b.max=b.hp=40+b.lv*30}}else b.okT=0;
   if(b.lv>0&&!okNow&&b.badT>20){b.lv--;b.badT=0;b.res=Math.min(b.res,LV[b.lv].cap)}
+  /* Unzufriedene ziehen weg */
+  if(b.hap<.25&&!G.hunger&&!fl){b.sadT=(b.sadT||0)+dt;if(b.sadT>15&&b.res>1){b.res--;b.sadT=0;if(!G._sadSaid){G._sadSaid=1;say('😞 Unzufriedene Ubier ziehen weg. Wasser, Sicherheit und Geselligkeit fehlen.')}}}else b.sadT=0;
   if(b.res<=0&&b.badT>30){delB(b);continue}
-  const k=n.food+2*n.health+4*n.safety+8*n.pottery;
+  const k=n.food+2*n.health+4*n.safety+8*n.pottery+16*n.joy;
   if(old[0]!==b.lv||old[1]!==b.res||b.ok!==k){b.ok=k;G.bch.add(b.id)}
  }
- G.val.food=cnt?fed/cnt:1;G.val.health=cnt?hl/cnt:0;G.val.safety=cnt?sf/cnt:0;
+ G.val.food=cnt?fed/cnt:1;G.val.health=cnt?hl/cnt:0;G.val.safety=cnt?sf/cnt:0;G.val.joy=cnt?jy/cnt:0;G.val.happy=cnt?Math.round(hp/cnt*100)/100:1;
 }
 function immigrate(){
  const P=pop(),food=G.st.fish+G.st.bread,unemp=G.force-G.jobs;
@@ -290,9 +314,10 @@ function immigrate(){
   if(road)free.push(c);
  }
  /* Bedarf: Essen vorhanden und nicht zu viele Arbeitslose */
- const small=P<24,want=small||!G.hunger&&food>P*.15+4&&unemp<10;
+ const small=P<24,want=small||!G.hunger&&food>P*.15+4&&unemp<10&&(P<40||G.val.happy>=.25);
  G.dem=want?(free.length?2:1):0; /* 2 = Zuzug läuft, 1 = Bedarf, aber keine freie Wohnzone am Weg, 0 = kein Bedarf */
- if(want&&free.length){const c=free[(Math.random()*free.length)|0];const h=addB('hut',c%W,c/W|0);h.res=2;if(small)G.st.fish+=4} /* kleine Siedlung: Neuankömmlinge bringen Vorräte mit */
+ /* sehr zufriedene Stadt: es spricht sich herum, doppelter Zuzug */
+ for(let n=want&&free.length?(G.val.happy>=.75&&!small?2:1):0;n>0&&free.length;n--){const i=(Math.random()*free.length)|0,c=free.splice(i,1)[0];const h=addB('hut',c%W,c/W|0);h.res=2;if(small)G.st.fish+=4} /* kleine Siedlung: Neuankömmlinge bringen Vorräte mit */
 }
 function eat(){
  const P=pop();let need=Math.ceil(P/25);
@@ -302,6 +327,8 @@ function eat(){
  if(G.hunger&&!was)say('🍽️ Hunger! Die Vorräte an Fisch und Brot sind leer. Häuser verlieren Bewohner.');
  const lux=G.blds.reduce((n,b)=>n+(b.k==='hut'&&b.lv===2?b.res:0),0);
  G.st.pottery=Math.max(0,G.st.pottery-Math.ceil(lux/30));
+ const cov=G._cov||(G._cov=coverage(G.blds)),thirsty=G.blds.reduce((n,b)=>n+(b.k==='hut'&&cov.joy[id(b.x,b.y)]?b.res:0),0);
+ G.st.beer=Math.max(0,G.st.beer-Math.ceil(thirsty/40));
 }
 /* ---------- Ereignisse ---------- */
 function nextEvent(){
@@ -313,7 +340,7 @@ function nextEvent(){
  if(k==='trader')startTrader();
  if(k==='flood')startFlood(rnd(3,8)|0);
  if(k==='blight'){G.evs.blight=G.time+120;say('🥀 Missernte! Die Gehöfte bringen 2 Minuten lang kaum Getreide.',-1,'blight')}
- if(k==='raid'){G.evs.raidAt=G.time+30;say('👀 Späher melden: Sugambrer sammeln sich am anderen Rheinufer! In 30 Sekunden greifen sie an.',-1)}
+ if(k==='raid'){G.evs.raidAt=G.time+30;say('👀 Späher melden: Sugambrer sammeln sich am anderen Rheinufer! In 30 Sekunden greifen sie an.',-1);if(G.blds.some(b=>b.k==='tavern'))say('🍺 Köbes: „Sugambrer? Die kriejen hee hüchstens e Wasser.“')}
 }
 function startTrader(){
  const at=G.blds.find(b=>b.k==='harbor')||G.blds.find(b=>b.k==='market');
@@ -461,6 +488,7 @@ export function tick(state){
  if(G.time>=G.evT)nextEvent();
  if(G.evs.raidAt&&G.time>=G.evs.raidAt)startRaid();
  if(G.evs.trader&&G.evs.trader<G.time){G.evs.trader=0;say('🍷 Der Händler zieht weiter.')}
+ if((G.kbT=(G.kbT??200)-dt)<=0){G.kbT=rnd(180,360);if(G.blds.some(b=>b.k==='tavern'&&b.wk))say('🍺 Köbes: „'+KOEBES[(Math.random()*KOEBES.length)|0]+'“')}
  if((G.cowT-=dt)<=0){G.cowT=rnd(500,900);say(G.wallN?'🐄 Eine Kuh ist auf den Wall geklettert und muht Richtung Deutz. Niemand weiß, warum.':'🐄 Muuuh. Eine Kuh bestaunt den Rhein. Sie wird hier noch lange bleiben.')}
 }
 
@@ -502,7 +530,16 @@ export function command(state,p,m,online=[]){
   const e=siteErr(G.tt,G.tb,G.fl,k,x,y);if(e){say(e,p);return}
   if(d.ms&&G.blds.some(b=>b.k===k)){say(`${d.n} gibt es nur einmal.`,p);return}
   if(!can(G.st,d.cost)){say('Nicht genug Rohstoffe.',p);return}
-  pay(d.cost);for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++)G.zn[id(x+i,y+j)]=0;addB(k,x,y);return;
+  const first=k==='tavern'&&!G.blds.some(b=>b.k==='tavern');
+  pay(d.cost);for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++)G.zn[id(x+i,y+j)]=0;addB(k,x,y);
+  if(first)say('🍺 Die erste Schänke! Der Köbes bindet sich die Schürze um.',-1,'koebes');return;
+ }
+ if(m.c==='runde'){
+  if(!G.blds.some(b=>b.k==='tavern'&&b.wk)){say('Ohne besetzte Schänke kein Köbes, ohne Köbes keine Runde.',p);return}
+  if((G.evs.festCool||0)>G.time){say(`🍺 Köbes: „Langsam! Die nächste Runde jitt et en ${Math.ceil(G.evs.festCool-G.time)} Sekunde.“`,p);return}
+  if(!can(G.st,FEST.cost)){say('🍺 Köbes: „Kein Bier, kein Fest. Erst brauen, dann feiern.“',p);return}
+  pay(FEST.cost);G.evs.fest=G.time+FEST.dur;G.evs.festCool=G.time+FEST.cool;
+  say(`🍺 Spieler ${p+1} schmeißt eine Runde! Köbes: „Eine för all! Prost, Ubier!“ (${FEST.dur} s zufriedener)`);return;
  }
  if(m.c==='del'){const b=E(m.b);if(b&&b.s&&b.k!=='altar')delB(b);return}
  if(m.c==='recruit'){
@@ -540,7 +577,7 @@ export function snapshot(state,full){
  const P=G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0);
  const s={t:'s',ts:r2(G.time),sp:r2(G.sp),paused:G.paused,pop:P,force:G.force||0,jobs:G.jobs||0,
   st:Object.fromEntries(GOODS.map(k=>[k,Math.floor(G.st[k])])),val:G.val,dem:G.dem,hunger:G.hunger,ms:G.ms,era:G.era,roles:G.roles,wall:G.wallN||0,
-  evs:{flood:G.evs.flood>G.time?1:0,blight:G.evs.blight>G.time?Math.ceil(G.evs.blight-G.time):0,trader:G.evs.trader>G.time?Math.ceil(G.evs.trader-G.time):0,tradeAt:G.evs.tradeAt,raid:G.evs.raid?1:0,fert:G.evs.fert>G.time?1:0,next:Math.ceil(G.evT-G.time)},
+  evs:{flood:G.evs.flood>G.time?1:0,blight:G.evs.blight>G.time?Math.ceil(G.evs.blight-G.time):0,trader:G.evs.trader>G.time?Math.ceil(G.evs.trader-G.time):0,tradeAt:G.evs.tradeAt,raid:G.evs.raid?1:0,fert:G.evs.fert>G.time?1:0,fest:G.evs.fest>G.time?Math.ceil(G.evs.fest-G.time):0,festCool:G.evs.festCool>G.time?Math.ceil(G.evs.festCool-G.time):0,next:Math.ceil(G.evT-G.time)},
   u:G.regs.map(r=>[r.id,r.side,r.owner,r2(r.x),r2(r.y),r.men,r.max,r2(r.fx),r2(r.fy),r.form==='wedge'?1:0,Math.round(r.morale),r.rout,r.eng?1:0,r.hit?1:0]),
   ev:full?[]:G.ev};
  for(const r of G.regs)r.hit=0;
@@ -568,5 +605,6 @@ export function unpack(s){
  s.tt=decT(s.tt);s.bt=decT(s.bt);s.zn=decT(s.zn);s.ta=s.ta.split(',').map(Number);
  s.fl=new Array(W*H).fill(0);s.flc=0;if(s.evs)s.evs.flood=0;
  s.tb=new Array(W*H).fill(0);for(const b of s.blds)for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++)s.tb[id(b.x+i,b.y+j)]=b.id;
+ for(const k of GOODS)s.st[k]=s.st[k]||0;s.val.happy??=1;s.val.joy??=0;
  s.bch=new Set(s.bch||[]);return s;
 }

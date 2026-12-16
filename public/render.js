@@ -6,7 +6,7 @@ import {GFX} from './gfx.js';
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff','#ff6a8a','#7dff8a','#c58aff'];
-export const GCOL={wood:'#a0703a',clay:'#b5651d',stone:'#9aa0a4',grain:'#e8c84a',fish:'#8fb7c9',bread:'#d9a05a',pottery:'#c8643a',roman:'#7a2a4a'};
+export const GCOL={beer:'#e8a33a',wood:'#a0703a',clay:'#b5651d',stone:'#9aa0a4',grain:'#e8c84a',fish:'#8fb7c9',bread:'#d9a05a',pottery:'#c8643a',roman:'#7a2a4a'};
 /* Blickfeld: a = Drehung um die Kartenmitte (Rad), k = Neigung */
 export const VIEW={a:0,k:1};
 const CX=W/2,CY=H/2;
@@ -15,7 +15,7 @@ export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,r
 export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,market:24,watch:60,harbor:40,altar:44};
+export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44};
 
 const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -290,6 +290,17 @@ export function drawBuilding(b,o){
   prism(x+.55,y+.7,x+.85,y+.92,0,5,'#c8bca2');prism(x+.6,y+.72,x+.8,y+.9,5,4,'#d6cab0');
   line(P(x+.2,y+.85,0),P(x+.2,y+.85,22),TIMBER,2);line(P(x+.2,y+.85,22),P(x+.5,y+.6,22),TIMBER,1.6);
   break}
+ case'tavern':{
+  /* Schänke: Flechtwerkhaus, Fass, Schild mit Krug; davor der Köbes mit blauer Schürze und Kranz */
+  prism(x+.12,y+.12,x+.7,y+.62,0,11,mix(WATTLE,'#9a6a3a',v));gable(x+.12,y+.12,x+.7,y+.62,11,11,THATCH,WATTLE,true);
+  faceY(x+.34,x+.48,y+.62,0,8,'#3b2414');smoke(x+.5,y+.3,26,time+v*3,2);
+  const f=P(x+.82,y+.3);ell(f[0],f[1]+1,6,3,'rgba(0,0,0,.25)');rect(f[0]-5,f[1]-11,10,11,'#8a5a2a');line([f[0]-5,f[1]-8],[f[0]+5,f[1]-8],'#4a3020',1.2);line([f[0]-5,f[1]-3],[f[0]+5,f[1]-3],'#4a3020',1.2);
+  const sg=P(x+.7,y+.66,14);line(P(x+.7,y+.62,8),sg,TIMBER,1.5);rect(sg[0]-1,sg[1]-1,9,7,'#e8d8b0');rect(sg[0]+2,sg[1]+.5,3,4,'#e8a33a');
+  if(b.wk){const k=P(x+.62,y+.88),sw=Math.sin(time*2+v*5)*1.5;g.save();g.translate(k[0]+sw,k[1]);
+   ell(0,1,5,2,'rgba(0,0,0,.25)');rect(-2.5,-11,5,9,'#f4f0e6');rect(-2.5,-6,5,6,'#2a4a9a');circ(0,-13,2.6,'#f0c9a0');
+   rect(-2.5,-2,2,3,'#2a2a2a');rect(.5,-2,2,3,'#2a2a2a');
+   ell(6,-9,4.5,1.6,'#8a6a3a');for(const gx of [4,6,8])rect(gx-.8,-13,1.6,4,'#f2c040');g.restore()}
+  break}
  case'well':{
   const c=P(x+.5,y+.5);ell(c[0],c[1],13,6.5,'#8e877a');ell(c[0],c[1]-5,13,6.5,'#a8a090');ell(c[0],c[1]-5,9,4.5,'#1a3a5a');
   for(const px of [.2,.8])line(P(x+px,y+.5,4),P(x+px,y+.5,20),TIMBER,2);
@@ -403,7 +414,7 @@ function drawFX(){
 }
 
 /* Abdeckungsfarben für die Kartenansichten */
-const OVC={supply:'#ffd23a',health:'#3ab0ff',safety:'#ff5a4a'};
+const OVC={supply:'#ffd23a',health:'#3ab0ff',safety:'#ff5a4a',joy:'#ff8ad8'};
 /* Ein Bild: Boden (gekachelt), Overlays, Objekte nach Tiefe, Effekte */
 export function render(ctx,st){
  const {vw,vh,cam,TT,ZN,FL,R,S,time,sel,season,dpr,BORN}=st;

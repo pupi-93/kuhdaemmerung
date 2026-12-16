@@ -98,6 +98,19 @@ Jeder Abschnitt braucht Ressourcen seiner Epoche. Der fertige Dom bringt viele W
 | Missernte | Nahrung knapp | Vorräte, Handel |
 | Römischer Händler | Tausch gegen römische Waren | wird für den Altar gebraucht |
 
+## Rolle Köbes und Zufriedenheit
+
+Der Köbes (Kellner im Kölner Brauhaus) sorgt mit Bier und Festen für die Zufriedenheit der Bürger. Lustig im Ton, ernst in der Wirkung.
+
+| Punkt | Umsetzung |
+|---|---|
+| 😊 Zufriedenheit | Je Haus aus Nahrung (35 %), Wasser (20 %), Sicherheit (20 %) und Geselligkeit (25 %); Hunger = 0, Flut zieht ab |
+| Wirkung | Unter 25 %: kein Zuzug (ab 40 Einwohnern), Bewohner ziehen weg. Ab 75 %: doppelter Zuzug. Häuser steigen schneller auf, je zufriedener |
+| 🍺 Schänke | 2 🌾 → 3 🍺 Cervesia, Geselligkeit im Umkreis 7, solange Bier im Speicher ist. Große Langhäuser brauchen Geselligkeit |
+| 🍺 Runde schmeißen | 12 Bier: 90 s lang +25 % Zufriedenheit, danach 150 s Pause |
+| Sprüche | Alle 3–6 Minuten ein Köbes-Spruch auf Kölsch, Vorschläge der Rolle im Köbes-Ton |
+| Geschichte | Germanen brauten Bier, die Römer nannten es Cervesia. Den Köbes gibt es erst viel später: ein Augenzwinkern |
+
 ## Steuerung: Vogelflug
 
 Man fliegt als Vogel über Köln und führt von oben Regie. Die Steuerung ist aus dem Köln-Heli übernommen (Modus 📱 LENKRAD), die Grafik bleibt die Iso-Grafik.

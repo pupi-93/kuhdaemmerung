@@ -1,7 +1,7 @@
 /* Ewig Kölle – Client: zeichnet, nimmt Eingaben an, schickt Befehle.
    Online rechnet nur der Server; der Client interpoliert Regimenter zwischen Schnappschüssen
    (200 ms Puffer) und berechnet die laufenden Träger selbst aus ihren Wegen. */
-import {W,H,DT,VERSION,SEASON,SEAS,GOODS,ICON,GNAME,ROLES,RK,LV,NEEDN,BUILD,BK,PAINT,FORMS,REG,TRADES,EVN,MSN,MSK,HIST,STN,
+import {W,H,DT,VERSION,SEASON,SEAS,GOODS,ICON,GNAME,ROLES,RK,LV,NEEDN,BUILD,FEST,BK,PAINT,FORMS,REG,TRADES,EVN,MSN,MSK,HIST,STN,
  GRASS,AUE,WATER,BACH,ROAD,BRIDGE,WALL,GATE,DIKE,inb,id,season,yearOf,yearStr,can,costStr,buildable,coverage,siteErr,genMap,decT,
  newGame,tick,command,snapshot,flush,pack,unpack} from './sim.js';
 import * as ISO from './render.js';
@@ -22,7 +22,7 @@ const BT=genMap().tt;
 let BL=new Map(),TRIPS=[],COV=null,covDirty=true,BORN=new Map();
 /* Bedienung: mode = Bauart (Gebäude) oder Malart (PAINT); menu = Untermenü; sel = {t:'b'|'r',id} */
 let mode=null,menu=null,sel=null,overlay=null,histQ=[],introShown=false,rolePrompted=false;
-const OVL=[null,'supply','health','safety','flood'],OVN={supply:'⚖️ Versorgung',health:'💧 Wasser',safety:'🛡️ Sicherheit',flood:'🌊 Flutgebiet'};
+const OVL=[null,'supply','health','safety','joy','flood'],OVN={supply:'⚖️ Versorgung',health:'💧 Wasser',safety:'🛡️ Sicherheit',joy:'🍺 Geselligkeit',flood:'🌊 Flutgebiet'};
 
 /* ---------- Netz ---------- */
 class Online{
@@ -246,7 +246,16 @@ function suggest(){
    [!S.ms.altar&&st.roman>=20,'Die römischen Waren reichen: Errichte die 🔥 Ara Ubiorum!'],
    [!has('potter'),'Keramik ist das beste Tauschgut für römische Waren: Baue eine Töpferei.'],
    [S.evs.trader,'🍷 Der Händler ist da: Tausche Keramik gegen römische Waren.'],
-   [true,'Sieh unter 🏛️ Ziele nach, welche Meilensteine noch fehlen.']]
+   [true,'Sieh unter 🏛️ Ziele nach, welche Meilensteine noch fehlen.']],
+  koebes:[
+   [!has('tavern'),'Köbes: „Ohne Schänke kein Bier. Bau ens en 🍺 Schänke mitten int Veedel!“'],
+   [S.hunger,'Köbes: „Ohne Brot kein Bier. Ihr braucht eets ens Fisch und Brot.“'],
+   [!has('farm')&&st.grain<4,'Köbes: „Kein Getreide, kein Bier. Dat 🌾 Gehöft muss her!“'],
+   [st.beer>=FEST.cost.beer&&!S.evs.fest&&!S.evs.festCool&&S.val.happy<.85,`Köbes: „Zeit für en Rund!“ Tippe 🍺 Runde (${FEST.cost.beer} Bier, ${FEST.dur} s lang zufriedener).`],
+   [S.val.happy<.5,`😊 Zufriedenheit nur ${pct(S.val.happy)}: Brunnen, Wachposten und Schänken in die Wohnviertel.`],
+   [S.val.joy<.6&&huts.length>4,'Köbes: „Die Hälfte vum Veedel sitzt drüsch. Noch en Schänke, wo nix los es!“ (Ansicht: 🍺 Geselligkeit)'],
+   [st.beer<5&&has('tavern'),'Köbes: „Dat Fass es leer! Mehr 🌾 Getreide für die Schänke.“'],
+   [true,'Köbes: „Allet jot. Zufriedene Ubier ziehen gern her und bauen größere Häuser.“']]
  };
  const t=tips[role].find(([c])=>c);return`${ROLES[role].i} ${t[1]}`;
 }
@@ -256,10 +265,10 @@ let lastUI='';
 function ui(){
  if(!S)return;
  const st=S.st,v=S.val;
- const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`].filter(Boolean).join(' · ');
+ const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`,S.evs.fest&&`🍺 Fest ${S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=lobby?lobby.seats.filter((s,i)=>i!==me&&s.on).map(s=>s.name):[];
  $('top').innerHTML=GOODS.map(k=>`<span title="${GNAME[k]}">${ICON[k]} ${st[k]}</span>`).join('')+`<span>👥 ${S.pop}</span>`+
-  `<small>${yr} · ${SEAS[ssn()]} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
+  `<small>${yr} · ${SEAS[ssn()]} · ${v.happy>=.7?'😊':v.happy>=.4?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
  const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on});
@@ -279,11 +288,12 @@ function ui(){
  }else if(o){
   const d=BUILD[o.k];
   if(o.k==='hut'){
-   const n={food:o.ok&1,health:o.ok&2,safety:o.ok&4,pottery:o.ok&8},next=LV[o.lv+1];
+   const n={food:o.ok&1,health:o.ok&2,safety:o.ok&4,pottery:o.ok&8,joy:o.ok&16},next=LV[o.lv+1];
    info=`${LV[o.lv].n} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
   }else{
    info=`${d.i} ${d.n}${d.jobs?` · 👷 ${o.wk}/${d.jobs}`:''}${d.out?` · ${ICON[d.out]} ${o.prog*10} %`:''}${o.st?' · ⚠️ '+STN[o.st]:''}${d.d?' · '+d.d:''}`;
   }
+  if(o.k==='tavern')add('🍺 Runde schmeißen',S.evs.festCool?`wieder in ${S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool||!o.wk);
   if(o.k==='watch')add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||S.pop<REG.pop+20||!o.wk);
   if((o.k==='market'||o.k==='harbor')&&S.evs.trader)tradeButtons(add);
   if(o.k!=='altar')add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});sel=null});
@@ -310,6 +320,7 @@ function ui(){
   add('🏗️ Bauen','Gebäude',()=>menu='build');
   for(const k of ['wall','dike','clear'])add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{mode=k;sel=null});
   if(S.evs.trader)add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,true);
+  if([...BL.values()].some(b=>b.k==='tavern'))add('🍺 Runde',S.evs.fest?`Fest läuft ${S.evs.fest}s`:S.evs.festCool?`wieder in ${S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool,!!S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!S.evs.festCool);
   add('⚔️ Militär',`${R?R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>menu='mil',false,!!S.evs.raid);
   add(`🗺️ ${overlay?OVN[overlay]:'Ansicht'}`,'Versorgung, Wasser …',()=>{overlay=OVL[(OVL.indexOf(overlay)+1)%OVL.length]},false,!!overlay);
   add('🏛️ Ziele',`${MSK.filter(k=>S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
@@ -467,7 +478,7 @@ function showRoles(){
  ov.style.display='flex';
  ov.innerHTML=`<div><h1>👤 Deine Rolle</h1><p>Jeder darf alles bauen. Deine Rolle bestimmt, welche Aufgaben dir vorgeschlagen werden.</p>
  ${RK.map(k=>{const who=lobby?taken.map((r,i)=>r===k&&i!==me&&lobby.seats[i]?lobby.seats[i].name:null).filter(Boolean):[];
-  return`<button class="${myRole()===k?'':'alt'}" data-r="${k}">${ROLES[k].i} ${ROLES[k].n}<small>${{bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'Ara Ubiorum, römische Waren, Meilensteine'}[k]}${who.length?' · auch: '+who.join(', '):''}</small></button>`}).join('')}
+  return`<button class="${myRole()===k?'':'alt'}" data-r="${k}">${ROLES[k].i} ${ROLES[k].n}<small>${{bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'Ara Ubiorum, römische Waren, Meilensteine',koebes:'Bier, Schänken, Feste und die Zufriedenheit der Bürger. Mit Sprüchen'}[k]}${who.length?' · auch: '+who.join(', '):''}</small></button>`}).join('')}
  </div>`;
  ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{cmd({c:'role',r:b.dataset.r});hideOv()});
 }
