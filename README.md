@@ -19,8 +19,9 @@ Die Vorschau zeigt Platz und Versorgungskreis: grün = geht, rot = geht nicht (G
 
 ## Rollen
 
-📐 Baumeister · ⚖️ Händler · ⚔️ Feldherr · 🔥 Priester · 🍺 Köbes. Jeder darf alles, bekommt aber Vorschläge seiner Rolle.
-Der Köbes kümmert sich um Bier, Schänken, Feste und die 😊 Zufriedenheit der Bürger, mit Sprüchen auf Kölsch.
+📐 Baumeister · ⚖️ Händler · ⚔️ Feldherr · 🔥 Priester · 🍺 Köbes. Wechsel jederzeit in der Rollenleiste. Nur die aktuelle Rolle darf ihre Arbeit tun,
+jede Rolle hat zwei Aufgaben mit Belohnung. Der Priester läuft als Figur durch die Stadt und in die Häuser, segnet und heilt.
+Der Köbes bedient in der Schänke die Gäste (Minispiel) und schmeißt Runden, mit Sprüchen auf Kölsch. Details: [`docs/rollen.md`](docs/rollen.md).
 
 ## Steuerung: Vogelflug 🐦
 

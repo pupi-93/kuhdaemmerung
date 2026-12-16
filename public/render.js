@@ -375,6 +375,16 @@ function drawCarrier(c,time){
  humanA('#c9a46a','#f0c9a0',null,{sw:Math.sin(t)*2,bob:Math.abs(Math.sin(t))*1.4,sack:GCOL[c.g]||'#a0703a',hair:'#6a4a2a'});
  g.restore();
 }
+/* Priester: weiße Kutte, Flamme über dem Kopf; gelber Ring, wenn ausgewählt */
+function drawPriest(p,time,on){
+ const [fx,fy]=P(p.x,p.y),t=time*9;
+ if(on){g.strokeStyle='#ffe066';g.lineWidth=2.5;g.beginPath();g.ellipse(fx,fy,13,6.5,0,0,7);g.stroke()}
+ ell(fx,fy,8,3.5,'rgba(0,0,0,.25)');
+ g.save();g.translate(fx,fy);g.scale(.85,.85);if(p.fx<0)g.scale(-1,1);
+ humanA('#f1ead8','#f0c9a0','#e0b040',{sw:p.mv?Math.sin(t)*2:0,bob:p.mv?Math.abs(Math.sin(t))*1.4:0,tool:1,ang:.15,len:20,stem:'#8a6a45',head:'#ffb02e',hs:2.6});
+ g.restore();
+ const a=.55+Math.sin(time*3)*.25;g.globalAlpha=a;circ(fx,fy-34,3,'#ffd23a');circ(fx,fy-36,1.6,'#fff3b0');g.globalAlpha=1;
+}
 /* Regimenter: Männer in Formation (Linie = 2 Reihen, Keil = Dreieck), Blickrichtung fx/fy */
 export function formation(r){
  const n=r.men,fx=r.fx,fy=r.fy,rx=-fy,ry=fx,sp=.3,o=[];
@@ -488,6 +498,7 @@ export function render(ctx,st){
    if(be<1){g.save();g.translate(sx,sy);g.scale(be,be);g.translate(-sx,-sy);drawBuilding(b,o);g.restore()}else drawBuilding(b,o)}]);
  }
  for(const c of R.trips){const [sx,sy]=P(c.x,c.y);if(vis(sx,sy))list.push([D(c.x,c.y),()=>drawCarrier(c,time)])}
+ if(R.pr){const p=R.pr,[sx,sy]=P(p.x,p.y);if(vis(sx,sy))list.push([D(p.x,p.y)+.3,()=>drawPriest(p,time,selSet.has('pr'))])}
  for(const r of R.regs){
   const [sx,sy]=P(r.x,r.y);if(!vis(sx,sy))continue;
   const pc=r.side?null:PCOL[r.owner]||PCOL[0];
