@@ -1,0 +1,55 @@
+/* Ewig Kölle – Client: Verbindung: Online (WebSocket zum Durable Object) und Solo (Simulation im Browser, Speichern). */
+import {C,token} from './common.js';
+import {VERSION,command,flush,newGame,pack,snapshot,tick,unpack} from '../sim.js';
+import {netMsg,onMsg} from './sync.js';
+/* ---------- Netz ---------- */
+export class Online{
+ constructor(code){this.code=code;this.retry=0;this.open()}
+ open(){
+  if(this.dead)return;
+  const ws=this.ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/${this.code}?t=${token}&n=${encodeURIComponent(C.name)}`);
+  ws.onopen=()=>{this.retry=0;netMsg('')};
+  ws.onmessage=e=>onMsg(JSON.parse(e.data));
+  ws.onclose=e=>{
+   if(ws!==this.ws||this.dead||this.sleep)return;
+   if(e.code===4000){this.dead=1;return}
+   netMsg('📡 Verbindung weg – verbinde neu …');
+   setTimeout(()=>this.open(),Math.min(4000,400*2**this.retry++));
+  };
+ }
+ send(o){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))}
+ suspend(){this.sleep=1;this.ws&&this.ws.close()}
+ resume(){if(!this.sleep)return;this.sleep=0;this.open()}
+}
+/* Solo: läuft im Browser und speichert alle 10 s – Köln geht nie verloren */
+export const SAVE='ek_solo';
+export class Local{
+ constructor(fresh){
+  let G=null;
+  if(!fresh)try{const s=JSON.parse(localStorage[SAVE]||'null');if(s&&s.v===VERSION)G=unpack(s)}catch{}
+  this.G=G||newGame();this.acc=0;this.n=0;this.last=performance.now();
+  if(!G)this.G.roles[0]='bau';
+  onMsg({t:'hello',seat:0});onMsg({t:'lobby',seats:[{name:C.name||'Du',on:true}],started:true});onMsg(snapshot(this.G,true));
+  this.iv=setInterval(()=>this.frame(),50);
+  if(location.hash==='#debug')window.__ek=this; /* nur zum Testen */
+ }
+ frame(){
+  const now=performance.now();this.acc+=Math.min(250,now-this.last);this.last=now;
+  while(this.acc>=50){this.acc-=50;this.n++;tick(this.G);if(this.n%2===0){onMsg(snapshot(this.G,false));flush(this.G)}if(this.n%200===0)this.save()}
+ }
+ save(){try{localStorage[SAVE]=JSON.stringify(pack(this.G))}catch{}}
+ send(m){if(m.t==='cmd'){command(this.G,0,m,[true]);onMsg(snapshot(this.G,false));flush(this.G)}}
+ suspend(){this.save()}
+ resume(){}
+}
+setInterval(()=>C.net instanceof Online&&C.net.send({t:'ping',c:performance.now()}),2000);
+document.addEventListener('visibilitychange',()=>{if(!C.net)return;document.hidden?C.net.suspend():C.net.resume()});
+addEventListener('pagehide',()=>C.net instanceof Local&&C.net.save());
+export const cmd=o=>C.net.send({t:'cmd',...o});
+/* Neue Version deployed? Dann still neu laden – Karte und Fortschritt liegen auf dem Server.
+   Sperre gegen Endlosschleifen: höchstens einmal pro Minute. */
+export function reloadNew(){const t=+sessionStorage.ek_rl||0;if(Date.now()-t<60000)return;sessionStorage.ek_rl=Date.now();sessionStorage.ek_up=1;location.reload()}
+export async function checkNew(){if(!window.__b||document.hidden)return;
+ const r=await fetch('/api/v',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+ if(r&&r.b&&r.b!==window.__b)reloadNew()}
+setInterval(checkNew,60000);document.addEventListener('visibilitychange',checkNew);

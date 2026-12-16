@@ -1,0 +1,61 @@
+/* Ewig Kölle – Häuser (Anno-Stufen), Zufriedenheit, Zuzug und Essen. */
+import {BRIDGE,FAME,GATE,H,LV,ROAD,W,buildable,coverage,id,inb} from './data.js';
+import {G,addB,delB,pop,say} from './state.js';
+
+/* ---------- Häuser (Anno-Stufen) und Zuzug (SimCity) ---------- */
+export const floodedB=b=>{for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++)if(G.fl[id(b.x+i,b.y+j)])return true;return false};
+export function needsOf(b,cov){
+ const c=id(b.x,b.y),food=G.st.fish+G.st.bread>0&&!!cov.supply[c];
+ return{food,health:!!cov.health[c],safety:!!cov.safety[c],pottery:G.st.pottery>0&&!!cov.supply[c],joy:G.st.beer>0&&!!cov.joy[c]};
+}
+export const meets=(n,lv)=>LV[lv].need.every(k=>n[k]);
+export function houses(dt){
+ const cov=G._cov||(G._cov=coverage(G.blds));
+ let fed=0,hl=0,sf=0,jy=0,hp=0,cnt=0;const fest=G.evs.fest>G.time?.25:0;
+ for(const b of [...G.blds]){
+  if(b.k!=='hut')continue;cnt++;
+  const n=needsOf(b,cov),old=[b.lv,b.res];
+  if(n.food)fed++;if(n.health)hl++;if(n.safety)sf++;if(n.joy)jy++;
+  const fl=floodedB(b);
+  /* Zufriedenheit des Hauses: Nahrung zählt am meisten, Hunger und Flut drücken sie */
+  const bl=b.bl>G.time;b.hap=G.hunger?0:Math.max(0,Math.min(1,.35*n.food+.2*n.health+.2*n.safety+.25*n.joy+fest+(bl?.2:0)+(n.joy?(G.km-50)/250:0)+(G.fame-50)/500-(fl?.3:0)));hp+=b.hap;
+  const okNow=meets(n,b.lv)&&!G.hunger&&!fl,okNext=b.lv<2&&!G.hunger&&!fl&&meets(n,b.lv+1);
+  if(okNow)b.badT=0;else b.badT+=dt;
+  if(fl||!n.food||G.hunger){if(fl||b.badT>6)b.res=Math.max(fl?0:1,b.res-1)}
+  else if(b.res<LV[b.lv].cap)b.res=Math.min(LV[b.lv].cap,b.res+(G.fame>=75?2:1));
+  if(okNext){b.okT+=dt*(.6+.8*b.hap);if(b.okT>=12){b.lv++;b.okT=0;b.max=b.hp=40+b.lv*30}}else b.okT=0;
+  if(b.lv>0&&!okNow&&b.badT>20){b.lv--;b.badT=0;b.res=Math.min(b.res,LV[b.lv].cap)}
+  /* Unzufriedene ziehen weg */
+  if(b.hap<.25&&!G.hunger&&!fl){b.sadT=(b.sadT||0)+dt;if(b.sadT>15&&b.res>1){b.res--;b.sadT=0;if(!G._sadSaid){G._sadSaid=1;say('😞 Unzufriedene Ubier ziehen weg. Wasser, Sicherheit und Geselligkeit fehlen.')}}}else b.sadT=0;
+  if(b.res<=0&&b.badT>30){delB(b);continue}
+  const k=n.food+2*n.health+4*n.safety+8*n.pottery+16*n.joy+32*bl;
+  if(old[0]!==b.lv||old[1]!==b.res||b.ok!==k){b.ok=k;G.bch.add(b.id)}
+ }
+ G.val.food=cnt?fed/cnt:1;G.val.health=cnt?hl/cnt:0;G.val.safety=cnt?sf/cnt:0;G.val.joy=cnt?jy/cnt:0;G.val.happy=cnt?Math.round(hp/cnt*100)/100:1;
+}
+export function immigrate(){
+ const P=pop(),food=G.st.fish+G.st.bread,unemp=G.force-G.jobs;
+ const free=[];
+ for(let c=0;c<W*H;c++)if(G.zn[c]&&!G.tb[c]&&buildable(G.tt[c])&&!G.fl[c]){
+  const x=c%W,y=c/W|0;let road=false;
+  for(let j=-2;j<=2&&!road;j++)for(let i=-2;i<=2;i++)if(Math.abs(i)+Math.abs(j)<=2&&inb(x+i,y+j)&&[ROAD,BRIDGE,GATE].includes(G.tt[id(x+i,y+j)])){road=true;break}
+  if(road)free.push(c);
+ }
+ /* Bedarf: Essen vorhanden und nicht zu viele Arbeitslose */
+ const small=P<24,want=small||!G.hunger&&food>P*.15+4&&unemp<(G.fame>=70?18:10)&&(P<40||G.val.happy>=.25||G.fame>=60);
+ G.dem=want?(free.length?2:1):0; /* 2 = Zuzug läuft, 1 = Bedarf, aber keine freie Wohnzone am Weg, 0 = kein Bedarf */
+ /* sehr zufriedene Stadt: es spricht sich herum, doppelter Zuzug */
+ /* beliebte Stadt: es spricht sich herum – mehr und größere Familien ziehen her */
+ for(let n=want&&free.length?(small?1:FAME.find(([f])=>G.fame>=f)[1]):0;n>0&&free.length;n--){const i=(Math.random()*free.length)|0,c=free.splice(i,1)[0];const h=addB('hut',c%W,c/W|0);h.res=G.fame>=70?4:2;if(small)G.st.fish+=4} /* kleine Siedlung: Neuankömmlinge bringen Vorräte mit */
+}
+export function eat(){
+ const P=pop();let need=Math.ceil(P/25);
+ const take=k=>{const v=Math.min(G.st[k],need);G.st[k]-=v;need-=v};
+ if(G.st.bread>=G.st.fish){take('bread');take('fish')}else{take('fish');take('bread')}
+ const was=G.hunger;G.hunger=need>0&&P>0?1:0;
+ if(G.hunger&&!was)say('🍽️ Hunger! Die Vorräte an Fisch und Brot sind leer. Häuser verlieren Bewohner.');
+ const lux=G.blds.reduce((n,b)=>n+(b.k==='hut'&&b.lv===2?b.res:0),0);
+ G.st.pottery=Math.max(0,G.st.pottery-Math.ceil(lux/30));
+ const cov=G._cov||(G._cov=coverage(G.blds)),thirsty=G.blds.reduce((n,b)=>n+(b.k==='hut'&&cov.joy[id(b.x,b.y)]?b.res:0),0);
+ G.st.beer=Math.max(0,G.st.beer-Math.ceil(thirsty/40));
+}

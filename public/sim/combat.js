@@ -1,0 +1,94 @@
+/* Ewig Kölle – Regimenter und Kampf (Formation, Moral, Flanken). */
+import {BUILD,FORMS,GATE,GOODS,H,LVA,ROAD,W,WALL,id} from './data.js';
+import {G,IDX,delB,pop,qadd,rnd,say,setT} from './state.js';
+import {FORDS,riverX} from './map.js';
+import {astar,nearestOf} from './path.js';
+
+/* ---------- Regimenter (Total War): Formation, Blickrichtung, Moral, Flanken ---------- */
+export function addReg(side,owner,x,y,men,fx,fy){
+ const r={id:G.nid++,side,owner,x,y,men,max:men,fx,fy,tx:x,ty:y,form:'line',morale:100,rout:0,eng:0,charge:0,loss:0,path:null,pt:0,pcV:0,hit:0,age:0};
+ G.regs.push(r);IDX.set(r.id,r);return r;
+}
+export function startRaid(){
+ G.wave++;const P=pop(),n=Math.min(6,1+Math.floor(P/150)+Math.floor(G.wave/2)),fy=FORDS[Math.random()<.5?0:1];
+ const men=Math.min(16,8+G.wave);
+ for(let i=0;i<n;i++)addReg(1,-1,W-1.5,fy+rnd(-3,3),men,-1,0);
+ G.evs.raid=G.time+160;G.evs.raidAt=0;
+ say(`⚔️ ${n} Kriegerhaufen der Sugambrer kommen über die ${fy<40?'nördliche':'südliche'} Furt!`,-1,'raid');
+}
+export function regTarget(r){
+ if(r.side===0)return[r.tx,r.ty];
+ /* Germanen: über die Furt, dann zum nächsten Gebäude */
+ const fy=FORDS.reduce((a,f)=>Math.abs(f-r.y)<Math.abs(a-r.y)?f:a,FORDS[0]);
+ if(r.rout||G.evs.raid<G.time)return[W-1,r.y];
+ if(r.x>riverX(r.y)+5)return[riverX(fy)-6,fy+.5];
+ const b=nearestOf(r,G.blds);return b?[b.x+b.s/2,b.y+b.s/2]:[r.x,r.y];
+}
+export function moveReg(r,dt){
+ const [tx,ty]=regTarget(r);
+ const d=Math.hypot(tx-r.x,ty-r.y);
+ if(d<.3){r.path=null;return}
+ const sp=(r.side?1.3:1.6)*FORMS[r.form].spd*(r.rout?1.4:1);
+ if(!r.path||(r.pt-=dt)<0||r.pcV!==G.mapV){
+  r.pt=2;r.pcV=G.mapV;const tc=id(Math.max(0,Math.min(W-1,tx|0)),Math.max(0,Math.min(H-1,ty|0)));
+  const p=astar(id(r.x|0,r.y|0),[tc],r.side===1,10000);r.path=p?p.path.slice(1).map(c=>[c%W+.5,(c/W|0)+.5]):[[tx,ty]];
+  if(r.path.length)r.path[r.path.length-1]=[tx,ty];
+ }
+ const nx=r.path[0];if(!nx)return;
+ const nc=id(Math.max(0,Math.min(W-1,nx[0]|0)),Math.max(0,Math.min(H-1,nx[1]|0)));
+ /* Germanen brechen durch Wall und Tor */
+ if(r.side===1&&(G.tt[nc]===WALL||G.tt[nc]===GATE)&&Math.hypot(nx[0]-r.x,nx[1]-r.y)<1.2){
+  G.ta[nc]-=r.men*.35*dt;if(G.ta[nc]<=0){setT(nc,G.tt[nc]===GATE?ROAD:G.bt[nc]);say('🪵 Die Germanen haben den Wall durchbrochen!')}return}
+ const dx=nx[0]-r.x,dy=nx[1]-r.y,dd=Math.hypot(dx,dy),m=sp*dt;
+ if(dd>.01&&!r.eng){const tf=Math.atan2(dy,dx);turn(r,tf,dt*3)}
+ if(dd<=m){r.x=nx[0];r.y=nx[1];r.path.shift()}else{r.x+=dx/dd*m;r.y+=dy/dd*m}
+}
+export function turn(r,ang,max){
+ const cur=Math.atan2(r.fy,r.fx);let d=ang-cur;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+ const a=cur+Math.max(-max,Math.min(max,d));r.fx=Math.cos(a);r.fy=Math.sin(a);
+}
+/* Flanke: von hinten ×2, von der Seite ×1,5 */
+export function flank(att,def){const dx=att.x-def.x,dy=att.y-def.y,d=Math.hypot(dx,dy)||1,dot=(dx*def.fx+dy*def.fy)/d;return dot<-.3?2:dot<.4?1.5:1}
+export function combat(dt){
+ const own=G.regs.filter(r=>r.side===0&&r.men>0),foe=G.regs.filter(r=>r.side===1&&r.men>0);
+ let fighting=0;
+ for(const r of G.regs){r.eng=0;r.age+=dt}
+ for(const a of [...own,...foe]){
+  if(a.rout)continue;
+  const others=a.side?own:foe;let t=null,bd=1.6;
+  for(const o of others){const d=Math.hypot(o.x-a.x,o.y-a.y);if(d<bd){bd=d;t=o}}
+  if(!t){
+   if(a.charge>0)a.charge-=dt;
+   /* Germanen ohne Gegner greifen Gebäude an */
+   if(a.side===1){const b=G.blds.find(b=>Math.hypot(b.x+b.s/2-a.x,b.y+b.s/2-a.y)<b.s/2+1.2);
+    if(b){b.hp-=a.men*.15*dt;G.bch.add(b.id);a.hit=1;
+     if(b.k==='lager')for(const g of GOODS)G.st[g]=Math.max(0,G.st[g]-G.st[g]*.02*dt);
+     if(b.hp<=0){say(`🔥 Die Germanen haben ${b.k==='hut'?LVA[b.lv]:BUILD[b.k].n} zerstört!`);delB(b)}}}
+   /* eigene Regimenter stürmen auf nahe Feinde zu */
+   if(a.side===0){let n=null,nd=3;for(const o of foe){const d=Math.hypot(o.x-a.x,o.y-a.y);if(d<nd&&!o.rout){nd=d;n=o}}if(n&&!a.path){a.tx=n.x;a.ty=n.y;a.charge=a.form==='wedge'?3:1.5}}
+   continue;
+  }
+  fighting=1;a.eng=t.id;turn(a,Math.atan2(t.y-a.y,t.x-a.x),dt*.7);
+  const fl=flank(a,t),chg=a.charge>0?(a.form==='wedge'?1.8:1.25):1;
+  const dmg=a.men*.08*FORMS[a.form].atk*chg*fl*(a.morale<50?.8:1)/FORMS[t.form].def*(t.rout?1.5:1)*dt;
+  t.loss+=dmg;
+  while(t.loss>=1&&t.men>0){t.loss-=1;t.men--;t.morale-=100/t.max*1.4*(fl>1?1.6:1)}
+  if(fl>1)t.morale-=dt*3;
+  a.charge=Math.max(0,a.charge-dt);
+ }
+ for(const r of G.regs){
+  if(!r.eng&&!r.rout)r.morale=Math.min(100,r.morale+dt*2);
+  if(r.morale<20&&!r.rout){r.rout=1;say(r.side?'🏃 Ein Kriegerhaufen der Germanen flieht!':'😱 Ein Regiment flieht!')}
+  if(r.rout&&r.side===0){r.morale+=dt*3;const l=nearestOf(r,G.blds.filter(b=>b.k==='watch'||b.k==='lager'));if(l){r.tx=l.x+.5;r.ty=l.y+l.s+.5}if(r.morale>=50){r.rout=0;say('🚩 Das Regiment sammelt sich wieder.')}}
+ }
+ /* besetzte Wachposten setzen nahen Germanen zu */
+ for(const b of G.blds)if(b.k==='watch'&&b.wk)for(const f of foe)if(Math.hypot(f.x-b.x-.5,f.y-b.y-.5)<3.5){f.loss+=.35*b.wk/3*dt;if(f.loss>=1){f.loss-=1;f.men--;f.morale-=100/f.max}}
+ /* Regimenter derselben Seite schieben sich auseinander */
+ for(let i=0;i<G.regs.length;i++)for(let j=i+1;j<G.regs.length;j++){const a=G.regs[i],b=G.regs[j];if(a.side!==b.side)continue;
+  let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>1.1)continue;if(d<.01){dx=.1;dy=.05;d=.11}const k=(1.1-d)*.15/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}
+ G.regs=G.regs.filter(r=>{
+  if(r.men<=0||r.side===1&&(r.rout||G.evs.raid<G.time)&&r.x>W-3){IDX.delete(r.id);if(r.men>0&&!r.rout)G.evs.plunder=1;if(r.men<=0){say(r.side?'⚔️ Ein Kriegerhaufen der Germanen ist geschlagen.':'💀 Ein Regiment ist gefallen.');if(r.side)qadd('kill')}return false}return true});
+ if(G.evs.raid&&!G.regs.some(r=>r.side===1)){G.evs.raid=0;say(G.evs.plunder?'💰 Die Sugambrer ziehen mit ihrer Beute zurück über den Rhein.':'🏆 Der Überfall ist abgewehrt! Die Ubier atmen auf.');G.evs.plunder=0}
+ /* Zeitlupe während der Schlacht */
+ G.sp+=((fighting?.5:1)-G.sp)*Math.min(1,dt*2);
+}

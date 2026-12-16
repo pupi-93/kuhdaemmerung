@@ -77,15 +77,15 @@ Handy 1–5 ──WebSocket──► Worker (/ws/CODE) ──► Durable Object 
 
 | Teil | Datei | Aufgabe |
 |---|---|---|
-| Simulation | `public/sim.js` | Karte, Wirtschaft, Bewohner, Ereignisse, Kampf; läuft im Server und im Solo-Modus im Browser |
+| Simulation | `public/sim/*.js` (gesammelt in `public/sim.js`) | Karte, Wirtschaft, Bewohner, Ereignisse, Kampf; läuft im Server und im Solo-Modus im Browser |
 | Server | `src/room.js` | Durable Object: Plätze (max. 5), Tick-Schleife, Befehle prüfen, Speichern |
 | Einstieg | `src/worker.js` | liefert Dateien aus, vergibt Codes, leitet WebSockets weiter |
-| Client | `public/client.js` | Menüs, Rollen-Vorschläge, Malen von Wegen/Zonen, Regimenter, Interpolation |
+| Client | `public/client/*.js` (Einstieg `public/client.js`) | Menüs, Rollen-Vorschläge, Malen von Wegen/Zonen, Regimenter, Interpolation |
 | Grafik | `public/render.js` | Iso-Grafik, drehbar und neigbar, Kartenansichten |
 | Vogelflug | `public/bird.js`, `public/gyro.js` | Flugprofile und Lenkrad-Steuerung; `gyro.js` ist aus dem Köln-Heli übernommen |
 | Grafik-Menü | `public/gfx.js` | ⚙️ im Spiel: Kamera-Neigung, Zoom, Schatten, Detail |
 
-`public/render_pixel.js`, `pix.js`, `terrain.js`, `bld.js`, `units.js` gehören zum alten Kuhdämmerung-Spiel und werden nicht mehr geladen.
+Welche Datei was macht, steht in [`CLAUDE.md`](CLAUDE.md). Tests: `npm test` (Simulation) und `npm run test:browser` (Rauchtest); `npm run build` prüft vor jedem Deploy.
 
 ## Cloudflare-Grenzen im Blick
 

@@ -5,8 +5,8 @@ main = "src/worker.js"
 compatibility_date = "2025-09-01"
 
 [build]
-command = "node build.mjs"
-watch_dir = ["src/room.js", "src/worker.js", "public"]
+command = "npm run build"   # Tests zuerst: rot = kein Deploy
+watch_dir = ["src/room.js", "src/worker.js", "public", "tests"]
 
 [[durable_objects.bindings]]
 name = "ROOM"

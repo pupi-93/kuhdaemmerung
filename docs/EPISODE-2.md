@@ -41,7 +41,7 @@ Eine Folge ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf dem
 |---|---|
 | Spielstand | Das Köln vom Ende der Folge 1 bleibt **unverändert** erhalten (Sicherung `saves/CCAA-2026-12-16.json`) |
 | Karte | wächst auf das **Doppelte: 192×192**. Das alte Köln liegt in der Mitte, die Karte erweitert sich drumherum |
-| Ziel | **gleiche Spielzeit wie Folge 1, aber realistische Einwohnerzahl**. Vorschlag: 10.000 (CCAA hatte bis zu 20.000); erreichbar, weil Domus und Insula viel mehr Leute fassen |
+| Ziel | **10.000 Einwohner** bei gleicher Spielzeit wie Folge 1 (CCAA hatte bis zu 20.000); erreichbar, weil Domus und Insula viel mehr Leute fassen |
 
 ## Epoche 2: Meilensteine
 
@@ -84,5 +84,4 @@ Eine Folge ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf dem
 
 ## Offen
 
-- Zielzahl Epoche 2 bestätigen (Vorschlag 10.000)
 - Grenzen auf dem Handy: 192×192 = 4× so viele Felder; Boden-Vorrendern und Wegsuche müssen mitwachsen

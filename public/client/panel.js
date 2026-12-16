@@ -1,0 +1,155 @@
+/* Ewig Kölle – Client: Menü unten: Knöpfe je Lage (Bauen, Auswahl, Rollen-Aktionen) und obere Leiste. */
+import {$,C,OVL,OVN,RL,canCmdReg,myRole,pct,selObj,ssn} from './common.js';
+import {BARTIP,GTIP,buildTip,suggest} from './explain.js';
+import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,broleOf,can,costStr,yearOf,yearStr} from '../sim.js';
+import {Online,cmd} from './net.js';
+import {dndInfo,dndStart} from './dnd.js';
+import {esc,ov,showGoals,showHist} from './screens.js';
+import {focus,paintOk,placeErr,planCells,planCost} from './view.js';
+import {music} from '../music.js';
+import {netMsg} from './sync.js';
+import {openTheke} from './theke.js';
+import {roleBar,showRoles,urgent} from './roles.js';
+import {snd} from '../sfx.js';
+/* Gebäude-Gruppen im Baumenü */
+export const BGRP=['🍞 Essen & Trinken','🪵 Rohstoffe','🏘️ Versorgung','🛡️ Schutz & Kult'];
+export const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],wood:BGRP[1],clay:BGRP[1],quarry:BGRP[1],potter:BGRP[1],lager:BGRP[2],market:BGRP[2],well:BGRP[2],watch:BGRP[3],harbor:BGRP[3],altar:BGRP[3]};
+
+/* ---------- Oberfläche ---------- */
+C.lastUI='';
+export function ui(){
+ if(!C.S)return;
+ if(C.dnd&&C.dnd.on){$('info').textContent=dndInfo();return}
+ const st=C.S.st,v=C.S.val;
+ const yr=yearStr(yearOf(C.S.ts)),evs=[C.S.evs.flood&&'🌊 Hochwasser',C.S.evs.raid&&'⚔️ Überfall',C.S.evs.blight&&`🥀 Missernte ${C.S.evs.blight}s`,C.S.evs.trader&&`🍷 Händler ${C.S.evs.trader}s`,C.S.evs.fest&&`🍺 Fest ${C.S.evs.fest}s`].filter(Boolean).join(' · ');
+ const others=C.lobby?C.lobby.seats.filter((s,i)=>i!==C.me&&s.on).map(s=>s.name):[];
+ $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.filter(k=>st[k]>0).map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${C.S.pop}</span>`+
+  `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · <b data-tip="⭐ Beliebtheit Kölns: gute Kneipen und zufriedene Leute. Je beliebter, desto mehr und größere Familien ziehen her.">⭐ ${C.S.fame} %</b> · 💼 ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][C.S.dem]}${C.S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${C.net instanceof Online?` · <span data-tip="${esc(pingTip())}">📶 ${C.ping} ms${C.fps<25?' 🐌':''}</span>`:''}${C.S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
+ netMsg(C.S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
+ const B=[];let info='';
+ let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
+ const o=selObj();if(C.sel&&!o)C.sel=null;
+ roleBar();
+ if(C.mode){
+  const d=BUILD[C.mode]||PAINT[C.mode];
+  if(BUILD[C.mode])info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
+  else if(C.paint)info=`${d.i} ${C.paint.cells.filter(c=>paintOk(C.mode,c)).length} Felder${Object.keys(d.cost).length?' · je '+costStr(d.cost):''} – loslassen zum Planen`;
+  else if(planCells().length){const n=planCells().length,c=planCost();info=`${d.i} ${n} Felder geplant${Object.keys(c).length?' · '+costStr(c):''}${can(st,c)?'':' · ❗ reicht nicht für alle'} – weiter ziehen, bauen oder verwerfen`}
+  else info=`${d.i} ${d.n}: mit dem Finger ziehen. ${d.d} Zwei Finger verschieben die Karte.`;
+  if(PAINT[C.mode]&&C.plan&&C.plan.segs.length){const c=planCost();
+   add(`✓ ${C.mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length){cmd({c:'paint',k:C.mode,cells});snd.play('paint')}C.plan=null},!planCells().length);
+   add('↶ Rückgängig','letzter Zug',()=>{C.plan.segs.pop()});
+   add('✕ Verwerfen','nichts bauen',()=>{C.plan=null;C.mode=null;C.paint=null});
+  }else add('✓ Fertig','',()=>{C.mode=null;C.paint=null;C.gh=null;C.plan=null});
+ }else if(o&&C.sel.t==='p'){
+  info=RL('priester')?`🔥 Der Priester. ${RL('priester')}`:'🔥 Priester · Boden oder Haus antippen: er geht hin, auch in Häuser hinein, und segnet die Familie. Soldaten in seiner Nähe heilt er.';
+  if(!RL('priester')){
+   add('🔥 Segnen',o.cd?`wieder in ${o.cd}s`:'Häuser im Umkreis 4',()=>cmd({c:'segen'}),!!o.cd);
+   const h=[...C.BL.values()].filter(b=>b.k==='hut'&&!(b.ok&32)).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];
+   if(h)add('🏠 Hausbesuch','nächstes ungesegnetes Haus',()=>cmd({c:'pgo',x:h.x+.5,y:h.y+.5}));
+   const rg=C.R.regs.find(r=>r.side===0&&r.men<r.max);if(rg)add('❤️ Zu den Verwundeten',`${rg.men}/${rg.max} Mann`,()=>cmd({c:'pgo',x:rg.x,y:rg.y}));
+  }
+  add('✕ Abwählen','',()=>C.sel=null);
+ }else if(o&&C.sel.t==='r'){
+  const mine=canCmdReg(o);
+  info=`${o.side?'Germanen':'Regiment'} · ${o.men}/${o.max} Mann · Moral ${o.morale} %${o.rout?' · flieht':''}${mine?' · Boden antippen oder vom Regiment wegziehen (Ziel + Blickrichtung)':''}`;
+  if(mine){for(const [k,f] of Object.entries(FORMS))add(`${k==='line'?'▬':'▲'} ${f.n}`,k==='line'?'hält stand':'stürmt stark',()=>cmd({c:'form',id:o.id,f:k}),false,o.form===k);
+   add('🏠 Auflösen','Männer kehren heim',()=>{cmd({c:'disband',id:o.id});C.sel=null})}
+  add('✕ Abwählen','',()=>C.sel=null);
+ }else if(o){
+  const d=BUILD[o.k];
+  if(o.k==='hut'){
+   const n={food:o.ok&1,health:o.ok&2,safety:o.ok&4,pottery:o.ok&8,joy:o.ok&16},next=LV[o.lv+1];
+   info=`${LV[o.lv].n}${o.ok&32?' · ✨ gesegnet':''} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
+  }else{
+   info=`${d.i} ${d.n}${d.jobs?` · 👷 ${o.wk}/${d.jobs}`:''}${d.out?` · ${ICON[d.out]} ${o.prog*10} %`:''}${o.st?' · ⚠️ '+STN[o.st]:''}${d.d?' · '+d.d:''}`;
+  }
+  if(o.k==='tavern'){
+   const od=C.S.ord.get(o.id)||[];
+   info=`🍺 Schänke · Stimmung ${C.S.km} % · `+(!o.wk?'keine Arbeiter, keine Gäste':od.length?'Gäste wollen: '+od.map(([d,t])=>`${DRINK[d][0]} ${t}s`).join(' · '):'gerade kein Gast');
+   if(RL('koebes'))info+=` · ${RL('koebes')}`;
+   else if(o.wk){add('🍺 An die Theke','Gäste bedienen',()=>openTheke(o.id),false,true);for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),false,want)}}
+  }
+  if(o.k==='tavern'&&!RL('koebes'))add('🍺 Runde schmeißen',C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool||!o.wk);
+  if(o.k==='watch'&&!RL('feld'))add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||C.S.pop<REG.pop+20||!o.wk);
+  if((o.k==='market'||o.k==='harbor')&&C.S.evs.trader&&!RL('handel'))tradeButtons(add);
+  if(o.k!=='altar'&&!RL('bau'))add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});C.sel=null});
+  add('✕ Abwählen','',()=>C.sel=null);
+ }else if(C.menu==='build'){
+  info='Gebäude auf die Karte ziehen oder antippen. Kreise zeigen, wie weit es versorgt.';
+  const others=RK.filter(r=>r!==(myRole()||'bau')&&BK.some(k=>!BUILD[k].auto&&broleOf(k)===r));
+  info+=` Weitere Gebäude bauen: ${others.map(r=>ROLES[r].i+' '+ROLES[r].n).join(', ')}.`;
+  for(const [k,d] of Object.entries(BUILD).sort((a,b)=>BGRP.indexOf(BGR[a[0]])-BGRP.indexOf(BGR[b[0]]))){if(d.auto||broleOf(k)!==(myRole()||'bau'))continue;const once=d.ms&&[...C.BL.values()].some(b=>b.k===k);
+   grp=BGR[k];add(`${d.i} ${d.n}`,once?'✅ gebaut':costStr(d.cost),()=>{C.mode=k;C.menu=null},once||!can(st,d.cost));B[B.length-1].dnd=k}
+  grp='';add('↩ Zurück','',()=>C.menu=null);
+ }else if(C.menu==='mil'){
+  const own=C.R.regs.filter(r=>r.side===0),foe=C.R.regs.filter(r=>r.side===1);
+  info=foe.length?`⚔️ ${foe.length} Kriegerhaufen der Germanen auf der Karte!`:'Regimenter stellst du am 🛡️ Wachposten auf.';
+  own.forEach((r,i)=>add(`🚩 Regiment ${i+1}`,`${r.men} Mann · ${FORMS[r.form].n}${C.lobby&&C.lobby.seats[r.owner]?' · '+C.lobby.seats[r.owner].name:''}`,()=>{C.sel={t:'r',id:r.id};C.menu=null;focus(r.x,r.y)}));
+  foe.forEach(r=>add('🪓 Germanen',`${r.men} Krieger`,()=>{focus(r.x,r.y);C.menu=null}));
+  const w=[...C.BL.values()].find(b=>b.k==='watch');if(w)add('🛡️ Wachposten','',()=>{C.sel={t:'b',id:w.id};C.menu=null;focus(w.x,w.y)});
+  add('↩ Zurück','',()=>C.menu=null);
+ }else if(C.menu==='trade'){
+  info=`🍷 Römischer Händler am ${BUILD[C.S.evs.tradeAt]?BUILD[C.S.evs.tradeAt].n:'Markt'} · noch ${C.S.evs.trader}s${C.S.evs.tradeAt==='market'?' · am Hafen gäbe es mehr':''}${RL('handel')?' · '+RL('handel'):''}`;
+  if(!C.S.evs.trader)C.menu=null;
+  if(!RL('handel'))tradeButtons(add);add('↩ Zurück','',()=>C.menu=null);
+ }else{
+  info=suggest();
+  const role=myRole()||'bau',bl=[...C.BL.values()];
+  if(!C.menuOpen){
+   /* zu: nur ein schmaler Knopf, dazu nur das, was gerade wichtig ist */
+   /* zu: nur, was die eigene Rolle gerade braucht – abgeleitet aus Tipp und offenen Aufgaben */
+   const need=info+' '+(C.S.qs[role]||[]).filter(([,c,n])=>c<n).map(([t])=>t).join(' ');
+   for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&(role==='bau'&&k!=='dike'||need.includes(PAINT[k].i))&&can(st,PAINT[k].cost))
+    add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='zone'?'':' je Feld'),()=>{C.mode=k;C.sel=null});
+   for(const [k,d] of Object.entries(BUILD)){if(d.auto||broleOf(k)!==role||!need.includes(d.i)||d.ms&&bl.some(b=>b.k===k))continue;
+    add(`${d.i} ${d.n}`,costStr(d.cost),()=>{C.mode=k;C.menu=null},!can(st,d.cost));B[B.length-1].dnd=k}
+   if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
+   if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
+    if(tv.length)add('🍺 Theke',n?`${n} Gäste warten`:`⭐ ${C.S.fame} %`,()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv[0]).id),false,n>0);
+    if(tv.length&&can(st,FEST.cost)&&!C.S.evs.fest&&!C.S.evs.festCool)add('🍺 Runde',costStr(FEST.cost),()=>cmd({c:'runde'}),false,true)}
+   if(C.S.evs.trader&&(role==='handel'||role==='priester'))add('🍷 Händler',`noch ${C.S.evs.trader}s`,()=>C.menu='trade',false,true);
+   if(C.S.evs.raid||role==='feld'&&bl.some(b=>b.k==='watch'))add('⚔️ Militär',`${C.R?C.R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>C.menu='mil',false,!!C.S.evs.raid);
+   add('☰ Menü','alles andere',()=>C.menuOpen=true);
+  }else{
+  grp='🏗️ Bauen';
+  for(const k of ['road','zone'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{C.mode=k;C.sel=null});
+  if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Gebäude',BK.filter(k=>!BUILD[k].auto&&broleOf(k)===role).map(k=>BUILD[k].i).join(''),()=>C.menu='build');
+  for(const k of ['wall','dike','clear'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{C.mode=k;C.sel=null});
+  if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
+  if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
+   add('🍺 Theke',tv.length?`${n} Gäste warten`:'noch keine',()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv[0]).id),!tv.length,n>0)}
+  grp='🎭 Aktionen';
+  if(C.S.evs.trader)add('🍷 Händler',`noch ${C.S.evs.trader}s`,()=>C.menu='trade',false,role==='handel');
+  if(role==='koebes'&&bl.some(b=>b.k==='tavern'))add('🍺 Runde',C.S.evs.fest?`Fest läuft ${C.S.evs.fest}s`:C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool,!!C.S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!C.S.evs.festCool);
+  add('⚔️ Militär',`${C.R?C.R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>C.menu='mil',false,!!C.S.evs.raid);
+  grp='🏛️ Stadt';
+  add(`🗺️ ${C.overlay?OVN[C.overlay]:'Ansicht'}`,'Versorgung, Wasser …',()=>{C.overlay=OVL[(OVL.indexOf(C.overlay)+1)%OVL.length]},false,!!C.overlay);
+  add('🏛️ Ziele',`${MSK.filter(k=>C.S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
+  add(C.S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
+  add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
+  add(music.on?'🎵 Musik':'🎵 Musik aus',music.on?'antippen = aus':'antippen = an',()=>{music.on=!music.on},false,false);
+  grp='';add('✕ Menü zu','',()=>C.menuOpen=false);
+  }
+ }
+ if(C.histQ.length&&ov.style.display!=='flex')showHist(C.histQ.shift());
+ else if(C.net instanceof Online&&!myRole()&&!C.rolePrompted&&ov.style.display!=='flex'){C.rolePrompted=true;showRoles()}
+ /* Hotkeys: feste Tasten für Standardknöpfe, sonst der Reihe nach 1–9, 0, X, C, V, B, N */
+ {const pool=[...'1234567890XCVBN'];
+  for(const b of B){b.hk=/Zurück|Abwählen|Verwerfen|Menü zu/.test(b.label)?'Esc':/^✓/.test(b.label)?'↵':/Rückgängig/.test(b.label)?'Z':/Pause|Weiter/.test(b.label)?'P':/Ton/.test(b.label)?'T':/^☰/.test(b.label)?'Q':null}
+  for(const b of B)if(!b.hk&&!b.off)b.hk=pool.shift()||null}
+ const key=info+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
+ if(key===C.lastUI)return;C.lastUI=key;
+ $('info').textContent=info;const box=$('btns');box.textContent='';
+ let lg='';for(const b of B){if(b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.hk&&!b.off){e.dataset.hk=b.hk;e.insertAdjacentHTML('beforeend',`<kbd>${b.hk}</kbd>`)}if(b.on)e.className='on';{const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t}e.onclick=()=>{if(C.dndDone){C.dndDone=false;return}snd.play(/Zurück|Abwählen|Verwerfen|Menü zu/.test(b.label)?'back':'tap');b.fn();if(C.mode||C.sel)C.menuOpen=false;C.lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
+}
+export function tradeButtons(add){
+ const f=C.S.evs.tradeAt==='harbor'?1:.6;
+ TRADES.forEach((t,i)=>{const get=Object.fromEntries(Object.entries(t.get).map(([k,v])=>[k,Math.max(1,Math.round(v*f))]));
+  add(`${costStr(t.give)} → ${costStr(get)}`,Object.keys(get).map(k=>GNAME[k]).join(', '),()=>cmd({c:'trade',i}),!can(C.S.st,t.give))});
+}
+/* Ping-Tooltip: liegt es am Netz (Server weit weg / anderer Einstieg) oder am Gerät (wenige Bilder/s)? */
+export function pingTip(){
+ const w=C.where?`Server: ${C.where.sc} · dein Einstieg: ${C.where.ec||'?'}`:'Server: …';
+ return `${w} · ${Math.round(C.fps)} Bilder/s`+(C.fps<25?' – das Gerät kommt nicht hinterher, der Ping wirkt dadurch höher':C.where&&C.where.ec&&C.where.sc!==C.where.ec?' – Server steht woanders als dein Einstieg':'');
+}

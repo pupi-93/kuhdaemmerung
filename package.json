@@ -3,7 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser.mjs",
+    "build": "node --test tests/*.test.mjs && node build.mjs",
+    "serve": "node tests/serve.mjs 8787",
+    "dev": "wrangler dev -c wrangler.ewig.toml",
     "deploy": "wrangler deploy",
     "deploy:ewig": "wrangler deploy -c wrangler.ewig.toml"
   },
