@@ -14,6 +14,14 @@ export default{
    return Response.json({code},{headers:{'cache-control':'no-store'}});
   }
   if(url.pathname==='/api/v')return Response.json({b:BUILD},{headers:{'cache-control':'no-store'}});
+  /* Umzug: Stadt aus dem alten Worker kuhdaemmerung (Bindung OLD) hierher kopieren. Der alte Stand bleibt dort unverändert. */
+  const im=url.pathname.match(/^\/api\/import\/([A-Z0-9]{4,8})$/);
+  if(im&&env.OLD){
+   const r=await env.OLD.get(env.OLD.idFromName(im[1])).fetch('https://room/export');
+   if(!r.ok)return Response.json({ok:false,m:'Der alte Worker gibt keinen Spielstand heraus.'},{status:502});
+   const d=await r.json();
+   return env.ROOM.get(env.ROOM.idFromName(im[1])).fetch('https://room/import',{method:'POST',body:JSON.stringify({G:d.G})});
+  }
   const mi=url.pathname.match(/^\/api\/info\/([A-Z0-9]{4,8})$/);
   if(mi)return env.ROOM.get(env.ROOM.idFromName(mi[1])).fetch('https://room/info');
   const m=url.pathname.match(/^\/ws\/([A-Z0-9]{4,8})$/);

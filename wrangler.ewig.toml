@@ -12,6 +12,12 @@ watch_dir = ["src/room.js", "src/worker.js", "public"]
 name = "ROOM"
 class_name = "Room"
 
+# alte Kuhdämmerung-Räume lesen (nur für den Umzug einer Stadt)
+[[durable_objects.bindings]]
+name = "OLD"
+class_name = "Room"
+script_name = "kuhdaemmerung"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]
