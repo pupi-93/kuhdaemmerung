@@ -216,13 +216,24 @@ function paintOk(k,c){
  if(k==='dike')return buildable(t);
  return false;
 }
-function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;vw=r.width;vh=r.height;cv.width=vw*d;cv.height=vh*d}
+/* Auflösung der Karte: höchstens 2× (3× Handy-Displays kosten das 2,25-fache an Pixeln, der Boden ist ohnehin nur 1× vorgerendert).
+   Ruckelt es, sinkt sie stufenweise bis 1×; läuft es lange flüssig, steigt sie wieder – aber nie über eine Stufe, die schon zu langsam war. */
+const RMAX=()=>Math.min(2,devicePixelRatio||1);
+let RES=RMAX(),resCap=RMAX(),fAcc=0,fN=0,fGood=0;
+function resize(){const r=cv.getBoundingClientRect(),d=RES;vw=r.width;vh=r.height;cv.width=Math.round(vw*d);cv.height=Math.round(vh*d)}
+function adaptRes(dt){
+ if(document.hidden||dt<=0||dt>.5)return;fAcc+=dt;fN++;if(fAcc<1.5)return;
+ const avg=fAcc/fN;fAcc=0;fN=0;
+ if(avg>.024&&RES>1){resCap=RES-.25;RES=Math.max(1,RES-.25);fGood=0;resize()}
+ else if(avg<.0185&&RES<Math.min(resCap,RMAX())){if((fGood+=1.5)>=9){RES=Math.min(resCap,RMAX(),RES+.25);fGood=0;resize()}}
+ else fGood=0;
+}
 addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('wrap'));
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
- const dpr=devicePixelRatio||1;
+ const dpr=RES;
  if(covDirty&&S){COV=coverage([...BL.values()]);covDirty=false}
  const ghost=gh&&mode&&BUILD[mode]?{...gh,ok:!placeErr(gh.k,gh.x,gh.y)}:null;
  const sb=sel&&sel.t==='b'&&BL.get(sel.id),sov=sb&&BUILD[sb.k]&&BUILD[sb.k].cov;
@@ -853,9 +864,10 @@ function edgePan(dt){
 }
 
 /* ---------- Hauptschleife ---------- */
-let last=0,uiT=0;
+let last=0,last0=0,uiT=0;
 function loop(t){
  const dt=Math.min(.1,(t-last)/1000||0);last=t;
+ adaptRes((t-last0)/1000);last0=t;
  R=view(dt);fxStep(dt);flyStep(dt);edgePan(dt);draw();
  if((uiT+=dt)>.25||!lastUI){uiT=0;ui()}
  requestAnimationFrame(loop);
