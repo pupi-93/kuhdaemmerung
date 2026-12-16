@@ -9,6 +9,7 @@ import {GFX,GFX_DEF,saveGfx} from './gfx.js';
 import {Bird,BIRDS,BIRD_KEYS,STEERS,ZMIN,drawBird,tiltDir,wheelTurn} from './bird.js';
 import {Gyro} from './gyro.js';
 import {snd} from './sfx.js';
+import {music} from './music.js';
 const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL}=ISO;
 VIEW.k=GFX.tilt;
 
@@ -121,7 +122,7 @@ function onSnap(m){
  const last=snaps[snaps.length-1];
  if(last&&last.ts>=s.ts)snaps[snaps.length-1]=s;else snaps.push(s);
  if(snaps.length>30)snaps.shift();
- S=s;if(kOpen)theke();
+ S=s;if(kOpen)theke();music.set({evs:s.evs,era:s.era,paused:s.paused,season:season(s.ts)});
  if(!camSet){const c=[...BL.values()].find(b=>b.k==='lager');if(c){focus(c.x+1,c.y+1);camSet=true}}
  if(m.full)lastUI='';
 }
@@ -402,6 +403,7 @@ function ui(){
   add('🏛️ Ziele',`${MSK.filter(k=>S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
   add(S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
   add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
+  add(music.on?'🎵 Musik':'🎵 Musik aus',music.on?'antippen = aus':'antippen = an',()=>{music.on=!music.on},false,false);
   grp='';add('✕ Menü zu','',()=>menuOpen=false);
   }
  }
@@ -492,6 +494,7 @@ function buildGfxPanel(){
  <label class="gc"><input type="checkbox" id="gSh" ${GFX.shadows?'checked':''}> Schatten</label>
  <label class="gr"><span>Detail</span><select id="gDet"><option value="0.5">niedrig</option><option value="1">normal</option><option value="1.5">hoch</option></select></label>
  ${gfxRow('gVol','🔊 Lautstärke',0,1,.05,snd.vol,pctf)}
+ ${gfxRow('gMus','🎵 Musik',0,1,.05,music.vol,pctf)}
  <button id="gRes" class="mini alt">Standard wiederherstellen</button>`;
  $('gDet').value=String(GFX.detail);
  const sl=(id,f,fn)=>{$(id).oninput=e=>{const v=+e.target.value;fn(v);$(id+'v').textContent=f(v);saveGfx()}};
@@ -499,6 +502,7 @@ function buildGfxPanel(){
  sl('gZoom',v=>v.toFixed(2)+'×',v=>{cam.z=v});
  sl('gZmax',v=>v.toFixed(1)+'×',v=>{GFX.zoomMax=v;if(cam.z>v)cam.z=v});
  sl('gVol',pctf,v=>{snd.vol=v;snd.play('tap')});
+ sl('gMus',pctf,v=>{music.vol=v});
  sl('gPan',v=>v.toFixed(1)+'×',v=>{GFX.pan=v});
  $('gGrid').onchange=e=>{GFX.grid=e.target.checked;groundDirty();saveGfx()};
  $('gSh').onchange=e=>{GFX.shadows=e.target.checked;saveGfx()};
@@ -679,7 +683,7 @@ function hotkey(e){
  if(kOpen&&k){if(k==='Esc'){closeTheke();return true}const gs=[...document.querySelectorAll('#theke .tk-g:not(:disabled)')],a={K:'k',V:'v',L:'l'}[k];
   const pd=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(/\d/.test(k)&&gs[+k-1]){pd(gs[+k-1]);return true}if(a){const b=document.querySelector(`#theke button[data-a=${a}]:not(:disabled)`);if(b)pd(b);return true}}
  if(k==='M'){$('flyBtn').click();return true}
- if(!document.querySelector('#btns button[data-hk="'+k+'"]:not(:disabled)')){if(k==='P'&&S){cmd({c:'pause'});return true}if(k==='T'){snd.on=!snd.on;lastUI='';return true}if(k==='Q'||k==='Esc'){menuOpen=k==='Q'&&!menuOpen;lastUI='';return true}}
+ if(!document.querySelector('#btns button[data-hk="'+k+'"]:not(:disabled)')){if(k==='P'&&S){cmd({c:'pause'});return true}if(k==='T'){snd.on=!snd.on;lastUI='';return true}if(k==='U'){music.on=!music.on;lastUI='';return true}if(k==='Q'||k==='Esc'){menuOpen=k==='Q'&&!menuOpen;lastUI='';return true}}
  if(!k)return false;
  const b=[...document.querySelectorAll('#btns button')].find(x=>x.dataset.hk===k&&!x.disabled);
  if(!b)return false;b.click();return true;
@@ -863,4 +867,5 @@ const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&(name||sessionStorage.ek_up)){delete sessionStorage.ek_up;connect(r0)}else showStart();
 requestAnimationFrame(loop);
 
-addEventListener('pointerdown',()=>snd.unlock(),{once:true,capture:true});
+addEventListener('pointerdown',()=>{snd.unlock();music.start()},{once:true,capture:true});
+addEventListener('keydown',()=>{snd.unlock();music.start()},{once:true,capture:true});
