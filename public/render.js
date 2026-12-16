@@ -182,7 +182,9 @@ function rock(fx,fy,sz,col){
  const a=[fx-11*sz,fy],b=[fx-8*sz,fy-7*sz],c=[fx-1*sz,fy-14*sz],d=[fx+7*sz,fy-8*sz],e=[fx+11*sz,fy],m=[fx+1*sz,fy+2*sz];
  poly([a,b,c,m],shade(col,.05));poly([m,c,d,e],shade(col,-.28));poly([b,c,[fx-3*sz,fy-7*sz]],shade(col,.3));
 }
-function natureAt(x,y,t,s,list){
+function natureAt(x,y,t,s,list,far){
+ /* Überblick aus großer Höhe: ein einfacher Baumtupfer je Feld */
+ if(far){if(t===FOREST){const [fx,fy]=P(x+.5,y+.5);list.push([D(x+.5,y+.5),()=>{ell(fx,fy-6,15,11,TREE[s][1]);ell(fx-3,fy-9,9,7,TREE[s][0])}])}return}
  if(t===FOREST){
   for(let i=0;i<2;i++){
    if(GFX.detail<1&&hs(x,y,i+90)<.5)continue;
@@ -451,20 +453,21 @@ export function render(ctx,st){
   }
  }
  g=ctx;
- if(GCACHE.size>60)for(const [k,e] of GCACHE)if(frameNo-e.used>40)GCACHE.delete(k);
+ if(GCACHE.size>140)for(const [k,e] of GCACHE)if(frameNo-e.used>40)GCACHE.delete(k);
  ctx.lineCap='round';
- const list=[],ov=st.overlay,COV=st.COV,paint=st.paint;
+ const list=[],ov=st.overlay,COV=st.COV,paint=st.paint,far=cam.z<.3;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
   const c=id(x,y),t=TT[c],[sx,sy]=P(x+.5,y+.5);if(!vis(sx,sy))continue;
-  if(t===WATER||t===BACH||t===FORD){const ph=(time*.5+hs(x,y,3))%1,p=P(x+.25+.5*hs(x,y,4),y+.3+.4*ph);g.globalAlpha=Math.sin(ph*Math.PI)*.6;line([p[0]-5,p[1]],[p[0]+5,p[1]],'#e6f6ff',1.5);g.globalAlpha=1}
+  if(!far&&(t===WATER||t===BACH||t===FORD)){const ph=(time*.5+hs(x,y,3))%1,p=P(x+.25+.5*hs(x,y,4),y+.3+.4*ph);g.globalAlpha=Math.sin(ph*Math.PI)*.6;line([p[0]-5,p[1]],[p[0]+5,p[1]],'#e6f6ff',1.5);g.globalAlpha=1}
   if(ZN[c]&&!st.TB[c]){diamond(x,y,'#ffe680',.22,.08);g.strokeStyle='rgba(255,230,128,.55)';g.lineWidth=1;g.beginPath();for(const [a,b] of [[.1,.1],[.9,.1],[.9,.9],[.1,.9]]){const q=P(x+a,y+b);g.lineTo(q[0],q[1])}g.closePath();g.stroke()}
   if(ov&&ov!=='flood'&&COV&&COV[ov][c]&&t!==WATER)diamond(x,y,OVC[ov],.28);
   if(ov==='flood'&&st.BT[c]===AUE)diamond(x,y,'#3a7cff',.3);
   if(FL[c]){const w=Math.sin(time*2+x*.7+y*.3)*.05;diamond(x,y,'#2f86c8',.72+w)}
   if(t===WALL||t===GATE)list.push([D(x+.5,y+.5),()=>drawWall(x,y,TT,t===GATE)]);
-  natureAt(x,y,t,season,list);
+  natureAt(x,y,t,season,list,far);
  }
- if(paint)for(const [c,ok] of paint){const x=c%W,y=c/W|0;diamond(x,y,ok?'#7dff8a':'#ff5a4a',.45,.04)}
+ /* geplant = gelb, gerade gezogen = grün/rot */
+ if(paint)for(const [c,ok,pl] of paint){const x=c%W,y=c/W|0;diamond(x,y,pl?'#ff9a1e':ok?'#7dff8a':'#ff5a4a',pl?.62:.45,.04)}
  const selSet=new Set(sel);
  /* Bau-Vorschau */
  const gh=st.ghost;

@@ -11,20 +11,21 @@ import {tiltShare} from './gyro.js';
 
 const D2R=Math.PI/180,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export const FULL=24,DEAD=2.5;
+export const ATOP=800,ZMIN=.07;   /* Überblick: so hoch kann jeder Vogel steigen (m) */
 
 /* v in Feldern/s, turn in rad/s, tacc in rad/s², Höhe in m.
    idle: was der Vogel tut, wenn niemand steuert */
 export const BIRDS={
  adler:{n:'Adler',i:'🦅',d:'Segelt hoch und ruhig in weiten Kurven. Lässt man los, kreist er in der Thermik und steigt dabei.',
-  vMin:5,vMax:14,acc:2.5,turn:1.1,tacc:2.5,aMin:20,aMax:150,climb:10,sink:18,idle:'circle',glide:.9,flap:1.4,span:34,col:'#5a3c22',head:'#f4efe4'},
+  vMin:5,vMax:14,acc:2.5,turn:1.1,tacc:2.5,aMin:20,aMax:ATOP,climb:10,sink:18,idle:'circle',glide:.9,flap:1.4,span:34,col:'#5a3c22',head:'#f4efe4'},
  eule:{n:'Eule',i:'🦉',d:'Lautlos und weich: ein paar Flügelschläge, dann langes Gleiten. Bremst blitzschnell.',
-  vMin:0,vMax:11,acc:6,turn:2.4,tacc:7,aMin:5,aMax:70,climb:9,sink:12,idle:'slow',glide:.6,flap:3,span:26,col:'#7a5a38',head:'#a8865a'},
+  vMin:0,vMax:11,acc:6,turn:2.4,tacc:7,aMin:5,aMax:ATOP,climb:9,sink:12,idle:'slow',glide:.6,flap:3,span:26,col:'#7a5a38',head:'#a8865a'},
  schleiereule:{n:'Schleiereule',i:'🤍',d:'Fliegt tief und langsam. Lässt man los, rüttelt sie auf der Stelle.',
-  vMin:0,vMax:8,acc:5,turn:2.6,tacc:8,aMin:4,aMax:40,climb:7,sink:9,idle:'hover',glide:.4,flap:4,span:24,col:'#d8b98a',head:'#fbf4e6'},
+  vMin:0,vMax:8,acc:5,turn:2.6,tacc:8,aMin:4,aMax:ATOP,climb:7,sink:9,idle:'hover',glide:.4,flap:4,span:24,col:'#d8b98a',head:'#fbf4e6'},
  schwalbe:{n:'Schwalbe',i:'🐦',d:'Pfeilschnell und wendig, steht nie still. Im Sturzflug noch schneller.',
-  vMin:8,vMax:22,acc:14,turn:4.2,tacc:18,aMin:3,aMax:55,climb:15,sink:25,idle:'weave',glide:.3,flap:8,span:18,col:'#1c2a4a',head:'#c8452e'},
+  vMin:8,vMax:22,acc:14,turn:4.2,tacc:18,aMin:3,aMax:ATOP,climb:15,sink:25,idle:'weave',glide:.3,flap:8,span:18,col:'#1c2a4a',head:'#c8452e'},
  taubos:{n:'Taubos',i:'🕊️',d:'Kölns Stadttaube: flattert eifrig, nickt bei jedem Schlag. Lässt man los, setzt sie sich hin.',
-  vMin:0,vMax:10,acc:8,turn:2.8,tacc:10,aMin:2,aMax:45,climb:8,sink:10,idle:'sit',glide:.15,flap:5,span:20,col:'#8a92a0',head:'#5a7a8a',jerk:true}
+  vMin:0,vMax:10,acc:8,turn:2.8,tacc:10,aMin:2,aMax:ATOP,climb:8,sink:10,idle:'sit',glide:.15,flap:5,span:20,col:'#8a92a0',head:'#5a7a8a',jerk:true}
 };
 export const BIRD_KEYS=Object.keys(BIRDS);
 export const STEERS={daumen:'👍 Daumen',neigen:'📱 Neigen',lenkrad:'🚗 Lenkrad (Heli)'};
@@ -36,8 +37,9 @@ export class Bird{
  set(kind){this.kind=BIRDS[kind]?kind:'taubos';this.p=BIRDS[this.kind];
   if(this.alt!==undefined){this.alt=clamp(this.alt,this.p.aMin,this.p.aMax);this.altT=clamp(this.altT,this.p.aMin,this.p.aMax);this.altC=clamp(this.altC,this.p.aMin,this.p.aMax)}}
  /* Höhe als Anteil 0..1 (Schieber) */
- get altShare(){return (this.altC-this.p.aMin)/(this.p.aMax-this.p.aMin)}
- set altShare(f){this.altC=this.p.aMin+clamp(f,0,1)*(this.p.aMax-this.p.aMin)}
+ /* logarithmisch: unten fein, oben bis zum Überblick */
+ get altShare(){return Math.log(this.altC/this.p.aMin)/Math.log(this.p.aMax/this.p.aMin)}
+ set altShare(f){this.altC=this.p.aMin*Math.pow(this.p.aMax/this.p.aMin,clamp(f,0,1))}
  /* c: {dir:[x,y] Welt-Richtung (Länge 0..1) | turn:-1..1, climb:-1..1, brake:0..1, mode} */
  step(dt,c,W,H){
   const p=this.p;this.t+=dt;
@@ -65,14 +67,15 @@ export class Bird{
   this.h=wrap(this.h+this.w*dt);
   /* Höhe: weich zum Ziel; im Lenkrad-Modus steuert climb direkt */
   if(c.mode==='lenkrad'&&c.climb)this.altC=clamp(this.alt+c.climb*(c.climb>0?p.climb:p.sink)*.6,p.aMin,p.aMax);
-  if(p.idle==='circle'&&!this.active&&c.mode!=='lenkrad')this.altC=Math.min(p.aMax,this.altC+2*dt);   /* Thermik */
+  if(p.idle==='circle'&&!this.active&&c.mode!=='lenkrad')this.altC=Math.min(p.aMax,this.altC*(1+.02*dt));   /* Thermik */
   this.altT=p.idle==='sit'&&!this.active&&c.mode!=='lenkrad'?p.aMin:this.altC;   /* Taube setzt sich, fliegt danach auf die alte Höhe */
-  const vzt=clamp((this.altT-this.alt)*1.6,-p.sink,p.climb);
-  this.vz+=clamp(vzt-this.vz,-30*dt,30*dt);
+  const hk=1+this.alt/25;   /* je höher, desto schneller ändert sich die Höhe */
+  const vzt=clamp((this.altT-this.alt)*1.6,-p.sink*hk,p.climb*hk);
+  this.vz+=clamp(vzt-this.vz,-30*hk*dt,30*hk*dt);
   this.alt=clamp(this.alt+this.vz*dt,p.aMin,p.aMax);
   /* Tempo: zum Wunsch, dazu Energie: Sinken beschleunigt, Steigen bremst */
   const a=c.brake>.02?p.acc*2.5:p.acc;
-  this.v+=clamp(vt-this.v,-a*dt,a*dt)-this.vz*.35*dt;
+  this.v+=clamp(vt-this.v,-a*dt,a*dt)-this.vz/hk*.35*dt;
   this.v=clamp(this.v,0,p.vMax*1.45);
   if(p.vMin>0&&this.v<p.vMin*.8)this.v+=p.acc*dt;
   /* Schräglage für die Grafik: aus Drehrate und Tempo */
@@ -87,14 +90,15 @@ export class Bird{
   if(fr)this.ph+=fr*dt*Math.PI*2;else this.ph+=(Math.round(this.ph/Math.PI/2)*Math.PI*2-this.ph)*Math.min(1,dt*6);
   this.sit=p.idle==='sit'&&!this.active&&this.v<.4&&this.alt<=p.aMin+.6;
   /* bewegen; Taube nickt mit jedem Schlag */
-  let v=this.v;if(p.jerk&&fr)v*=1+.18*Math.sin(this.ph);
+  let v=this.v*(1+Math.max(0,this.alt-40)/40);   /* hoch oben kommt man auf der Karte schneller voran */
+  if(p.jerk&&fr)v*=1+.18*Math.sin(this.ph);
   this.x+=Math.cos(this.h)*v*dt;this.y+=Math.sin(this.h)*v*dt;
   /* Kartenrand: zurück zur Mitte drehen */
   if(this.x<2||this.y<2||this.x>W-2||this.y>H-2){const d=wrap(Math.atan2(H/2-this.y,W/2-this.x)-this.h);this.h+=clamp(d,-2*dt,2*dt)}
   this.x=clamp(this.x,0,W);this.y=clamp(this.y,0,H);
  }
  /* Zoom aus der Höhe (tief = nah), bei hohem Tempo etwas weiter weg */
- zoom(max){return clamp(2.2*Math.pow(8/(this.alt+8),.55)*(1-.12*clamp(this.v/this.p.vMax,0,1.4)),.33,max)}
+ zoom(max){const a=this.alt,z=a<=100?2.2*Math.pow(8/(a+8),.55):.5256*Math.pow(108/(a+8),.98);return clamp(z*(1-.12*clamp(this.v/this.p.vMax,0,1.4)),ZMIN,max)}
  /* Flügel offen 0..1 */
  wing(){return this.sit?0:.62+.38*Math.cos(this.ph)}
  /* für Mitspieler: [x,y,h,alt,art,flügel] */

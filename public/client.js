@@ -6,7 +6,7 @@ import {W,H,DT,VERSION,SEASON,SEAS,GOODS,ICON,GNAME,ROLES,RK,LV,NEEDN,BUILD,FEST
  newGame,tick,command,snapshot,flush,pack,unpack} from './sim.js';
 import * as ISO from './render.js';
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
-import {Bird,BIRDS,BIRD_KEYS,STEERS,drawBird,tiltDir,wheelTurn} from './bird.js';
+import {Bird,BIRDS,BIRD_KEYS,STEERS,ZMIN,drawBird,tiltDir,wheelTurn} from './bird.js';
 import {Gyro} from './gyro.js';
 const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL}=ISO;
 VIEW.k=GFX.tilt;
@@ -160,7 +160,7 @@ const canCmdReg=r=>r&&r.side===0&&(r.owner===me||!lobby||!lobby.seats[r.owner]||
 /* ---------- Darstellung ---------- */
 const cv=$('c'),ctx=cv.getContext('2d');
 const cam={x:0,y:0,z:GFX.zoom};let vw=0,vh=0;
-let gh=null,holdT=0,paint=null,drag=null;
+let gh=null,holdT=0,paint=null,drag=null,plan=null; /* plan: geplante Felder {k,segs:[[c…]]} */
 /* Bildschirm ↔ Iso */
 const scr2iso=(px,py)=>[(px-vw/2)/cam.z+cam.x,(py-vh/2)/cam.z+cam.y];
 const iso2scr=(ix,iy)=>[(ix-cam.x)*cam.z+vw/2,(iy-cam.y)*cam.z+vh/2];
@@ -185,6 +185,11 @@ function cellsOf(k,x0,y0,x1,y1){
  else{while(y!==y1){y+=sy;o.push(id(x,y))}while(x!==x1){x+=sx;o.push(id(x,y))}}
  return o.filter(c=>c>=0&&c<W*H).slice(0,600);
 }
+/* Planung: gezogene Felder sammeln, erst „Bauen“ schickt sie los */
+function planCells(){if(!plan||plan.k!==mode)return[];const o=new Set();for(const sg of plan.segs)for(const c of sg)if(paintOk(plan.k,c))o.add(c);return[...o]}
+function planCost(){const n=planCells().length,c={};for(const [g,v] of Object.entries(PAINT[mode].cost))c[g]=v*n;
+ if(mode==='road')for(const x of planCells())if(TT[x]===BACH)c.wood=(c.wood||0)+4;return c}
+function paintShow(){const o=[];if(plan&&plan.k===mode)for(const c of planCells())o.push([c,true,1]);if(paint)for(const c of paint.cells)o.push([c,paintOk(paint.k,c)]);return o.length?o:null}
 function paintOk(k,c){
  const t=TT[c];
  if(k==='zone')return buildable(t)&&!TB[c];
@@ -205,7 +210,7 @@ function draw(){
  if(covDirty&&S){COV=coverage([...BL.values()]);covDirty=false}
  const ghost=gh&&mode&&BUILD[mode]?{...gh,ok:!placeErr(gh.k,gh.x,gh.y)}:null;
  const ov=overlay||(mode&&BUILD[mode]&&BUILD[mode].cov)||(mode==='dike'?'flood':null);
- render(ctx,{vw,vh,cam,TT,ZN,FL,TB,BT,R,S,time:rt,sel:sel?[sel.id]:[],season:ssn(),dpr,BORN,ghost,overlay:ov,COV,paint:paint&&paint.cells.map(c=>[c,paintOk(paint.k,c)])});
+ render(ctx,{vw,vh,cam,TT,ZN,FL,TB,BT,R,S,time:rt,sel:sel?[sel.id]:[],season:ssn(),dpr,BORN,ghost,overlay:ov,COV,paint:paintShow()});
  drawBirds(dpr);
  if(gh&&finger){const s=BUILD[gh.k].s,[cx,cy]=iso2scr(...iso(gh.x+s/2,gh.y+s/2));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(finger[0],finger[1]);ctx.lineTo(cx,cy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(finger[0],finger[1],5,0,7);ctx.fill()}
  if(drag&&drag.to){ /* Regiment: Ziel und Blickrichtung ziehen */
@@ -280,9 +285,14 @@ function ui(){
  if(mode){
   const d=BUILD[mode]||PAINT[mode];
   if(BUILD[mode])info=gh?(placeErr(gh.k,gh.x,gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
-  else if(paint)info=`${d.i} ${paint.cells.filter(c=>paintOk(mode,c)).length} Felder${Object.keys(d.cost).length?' · je '+costStr(d.cost):''} – loslassen zum Bauen`;
+  else if(paint)info=`${d.i} ${paint.cells.filter(c=>paintOk(mode,c)).length} Felder${Object.keys(d.cost).length?' · je '+costStr(d.cost):''} – loslassen zum Planen`;
+  else if(planCells().length){const n=planCells().length,c=planCost();info=`${d.i} ${n} Felder geplant${Object.keys(c).length?' · '+costStr(c):''}${can(st,c)?'':' · ❗ reicht nicht für alle'} – weiter ziehen, bauen oder verwerfen`}
   else info=`${d.i} ${d.n}: mit dem Finger ziehen. ${d.d} Zwei Finger verschieben die Karte.`;
-  add('✓ Fertig','',()=>{mode=null;paint=null;gh=null});
+  if(PAINT[mode]&&plan&&plan.segs.length){const c=planCost();
+   add(`✓ ${mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length)cmd({c:'paint',k:mode,cells});plan=null},!planCells().length);
+   add('↶ Rückgängig','letzter Zug',()=>{plan.segs.pop()});
+   add('✕ Verwerfen','nichts bauen',()=>{plan=null;mode=null;paint=null});
+  }else add('✓ Fertig','',()=>{mode=null;paint=null;gh=null;plan=null});
  }else if(o&&sel.t==='r'){
   const mine=canCmdReg(o);
   info=`${o.side?'Germanen':'Regiment'} · ${o.men}/${o.max} Mann · Moral ${o.morale} %${o.rout?' · flieht':''}${mine?' · Boden antippen oder vom Regiment wegziehen (Ziel + Blickrichtung)':''}`;
@@ -359,7 +369,7 @@ function tap(px,py){
 }
 const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null,down=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-function zoomAt(px,py,f){const nz=clamp(cam.z*f,.35,GFX.zoomMax),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
+function zoomAt(px,py,f){const nz=clamp(cam.z*f,ZMIN,GFX.zoomMax),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
 function placeGhost(){const q=gh;gh=null;finger=null;const e=placeErr(q.k,q.x,q.y);if(e)say(e);else{cmd({c:'build',k:q.k,x:q.x,y:q.y});const s=BUILD[q.k].s;fxAt(q.x+s/2,q.y+s/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});mode=null}lastUI='';ui()}
 const cellAt=(px,py)=>{const [wx,wy]=scrToWorld(px,py);return[Math.floor(wx),Math.floor(wy)]};
 cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);clearTimeout(holdT);gh=null;
@@ -387,7 +397,7 @@ cv.addEventListener('pointermove',e=>{if(flyMove(e))return;
 });
 cv.addEventListener('pointerup',e=>{if(flyUp(e))return;
  clearTimeout(holdT);
- if(ptr.size===1&&paint){const cells=paint.cells.filter(c=>paintOk(paint.k,c));if(cells.length)cmd({c:'paint',k:paint.k,cells});else say('Hier geht das nicht.');paint=null;lastUI='';ui()}
+ if(ptr.size===1&&paint){const cells=paint.cells.filter(c=>paintOk(paint.k,c));if(cells.length){if(!plan||plan.k!==paint.k)plan={k:paint.k,segs:[]};plan.segs.push(cells)}else say('Hier geht das nicht.');paint=null;lastUI='';ui()}
  else if(ptr.size===1&&drag&&drag.to){const o=selObj();if(o){const [tx,ty]=scrToWorld(drag.to[0],drag.to[1]),dx=tx-o.x,dy=ty-o.y,l=Math.hypot(dx,dy)||1;cmd({c:'reg',id:o.id,x:tx,y:ty,fx:dx/l,fy:dy/l});TGT.set(o.id,[tx,ty])}}
  else if(ptr.size===1&&gh){placeGhost()}
  else if(ptr.size===1&&moved<=8){tap(...scr2iso(e.offsetX,e.offsetY));lastUI='';ui()}
