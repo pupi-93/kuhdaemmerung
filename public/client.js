@@ -3,12 +3,14 @@
    (200 ms Puffer) und berechnet die laufenden Träger selbst aus ihren Wegen. */
 import {W,H,DT,VERSION,SEASON,SEAS,GOODS,ICON,GNAME,ROLES,RK,LV,NEEDN,BUILD,FEST,BK,PAINT,FORMS,REG,TRADES,EVN,MSN,MSK,HIST,STN,
  GRASS,AUE,WATER,BACH,ROAD,BRIDGE,WALL,GATE,DIKE,inb,id,season,yearOf,yearStr,can,costStr,buildable,coverage,siteErr,genMap,decT,
- newGame,tick,command,snapshot,flush,pack,unpack,DRINK,DK,broleOf,roleLock} from './sim.js';
+ newGame,tick,command,snapshot,flush,pack,unpack,DRINK,DK,broleOf,roleLock,KACT,FAME,KRANZ} from './sim.js';
 import * as ISO from './render.js';
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
 import {Bird,BIRDS,BIRD_KEYS,STEERS,ZMIN,drawBird,tiltDir,wheelTurn} from './bird.js';
 import {Gyro} from './gyro.js';
 import {snd} from './sfx.js';
+import {mountZapf} from './zapf.js';
+import {music} from './music.js';
 const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL}=ISO;
 VIEW.k=GFX.tilt;
 
@@ -116,11 +118,12 @@ function onSnap(m){
  if(S)for(const [i,r] of regs){const o=S.regs.get(i);if(o&&r.men<o.men)fxAt(r.x,r.y,10,4*(o.men-r.men),{c:'#ffb0a0',s:.8,up:.6,l:.4,r:2})}
  for(const [to,t,h] of m.ev){if(to>=0&&to!==me)continue;if(t){say(names(t));evSound(t)}if(h){histQ.push(h);snd.play('goal')}}
  const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs,km:m.km??50,rep:m.rep||{},qs:m.qs||{},
-  pr:m.pr?{x:m.pr[0],y:m.pr[1],cd:m.pr[2],mv:m.pr[3],fx:m.pr[4]}:null,ord:new Map((m.ord||[]).map(([i,o])=>[i,o.map(([d,t])=>[DK[d],t])]))};
+  pr:m.pr?{x:m.pr[0],y:m.pr[1],cd:m.pr[2],mv:m.pr[3],fx:m.pr[4]}:null,ord:new Map((m.ord||[]).map(([i,o])=>[i,o.map(([d,t])=>[DK[d],t])])),fame:m.fame??30,
+  tv:new Map((m.tv||[]).map(([i,mo,c,v,l,kz])=>[i,{mood:mo,combo:c,verz:v,lied:l,kz:[...(kz||'')].map(d=>+d/9)}]))};
  const last=snaps[snaps.length-1];
  if(last&&last.ts>=s.ts)snaps[snaps.length-1]=s;else snaps.push(s);
  if(snaps.length>30)snaps.shift();
- S=s;
+ S=s;if(kOpen)theke();music.set({evs:s.evs,era:s.era,paused:s.paused,season:season(s.ts)});
  if(!camSet){const c=[...BL.values()].find(b=>b.k==='lager');if(c){focus(c.x+1,c.y+1);camSet=true}}
  if(m.full)lastUI='';
 }
@@ -214,16 +217,29 @@ function paintOk(k,c){
  if(k==='dike')return buildable(t);
  return false;
 }
-function resize(){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;vw=r.width;vh=r.height;cv.width=vw*d;cv.height=vh*d}
+/* Auflösung der Karte: höchstens 2× (3× Handy-Displays kosten das 2,25-fache an Pixeln, der Boden ist ohnehin nur 1× vorgerendert).
+   Ruckelt es, sinkt sie stufenweise bis 1×; läuft es lange flüssig, steigt sie wieder – aber nie über eine Stufe, die schon zu langsam war. */
+const RMAX=()=>Math.min(2,devicePixelRatio||1);
+let RES=RMAX(),resCap=RMAX(),fAcc=0,fN=0,fGood=0;
+function resize(){const r=cv.getBoundingClientRect(),d=RES;vw=r.width;vh=r.height;cv.width=Math.round(vw*d);cv.height=Math.round(vh*d)}
+function adaptRes(dt){
+ if(document.hidden||dt<=0||dt>.5)return;fAcc+=dt;fN++;if(fAcc<1.5)return;
+ const avg=fAcc/fN;fAcc=0;fN=0;
+ if(avg>.024&&RES>1){resCap=RES-.25;RES=Math.max(1,RES-.25);fGood=0;resize()}
+ else if(avg<.0185&&RES<Math.min(resCap,RMAX())){if((fGood+=1.5)>=9){RES=Math.min(resCap,RMAX(),RES+.25);fGood=0;resize()}}
+ else fGood=0;
+}
 addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('wrap'));
 function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 function draw(){
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
- const dpr=devicePixelRatio||1;
+ const dpr=RES;
  if(covDirty&&S){COV=coverage([...BL.values()]);covDirty=false}
  const ghost=gh&&mode&&BUILD[mode]?{...gh,ok:!placeErr(gh.k,gh.x,gh.y)}:null;
- const ov=overlay||(mode&&BUILD[mode]&&BUILD[mode].cov)||(mode==='dike'?'flood':null);
+ const sb=sel&&sel.t==='b'&&BL.get(sel.id),sov=sb&&BUILD[sb.k]&&BUILD[sb.k].cov;
+ /* gewähltes Gebäude mit Umkreis (Brunnen, Schänke, Wachposten …) zeigt seine Ansicht von selbst */
+ const ov=(mode&&BUILD[mode]&&BUILD[mode].cov)||(mode==='dike'?'flood':null)||sov||overlay;
  render(ctx,{vw,vh,cam,TT,ZN,FL,TB,BT,R,S,time:rt,sel:sel?[sel.id]:[],season:ssn(),dpr,BORN,ghost,overlay:ov,COV,paint:paintShow()});
  drawBirds(dpr);
  if(gh&&finger){const s=BUILD[gh.k].s,[cx,cy]=iso2scr(...iso(gh.x+s/2,gh.y+s/2));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(finger[0],finger[1]);ctx.lineTo(cx,cy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(finger[0],finger[1],5,0,7);ctx.fill()}
@@ -295,7 +311,7 @@ function ui(){
  const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`,S.evs.fest&&`🍺 Fest ${S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=lobby?lobby.seats.filter((s,i)=>i!==me&&s.on).map(s=>s.name):[];
  $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.filter(k=>st[k]>0).map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${S.pop}</span>`+
-  `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
+  `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · <b data-tip="⭐ Beliebtheit Kölns: gute Kneipen und zufriedene Leute. Je beliebter, desto mehr und größere Familien ziehen her.">⭐ ${S.fame} %</b> · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
  let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
@@ -339,7 +355,7 @@ function ui(){
    const od=S.ord.get(o.id)||[];
    info=`🍺 Schänke · Stimmung ${S.km} % · `+(!o.wk?'keine Arbeiter, keine Gäste':od.length?'Gäste wollen: '+od.map(([d,t])=>`${DRINK[d][0]} ${t}s`).join(' · '):'gerade kein Gast');
    if(RL('koebes'))info+=` · ${RL('koebes')}`;
-   else if(o.wk)for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),false,want)}
+   else if(o.wk){add('🍺 An die Theke','Gäste bedienen',()=>openTheke(o.id),false,true);for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),false,want)}}
   }
   if(o.k==='tavern'&&!RL('koebes'))add('🍺 Runde schmeißen',S.evs.festCool?`wieder in ${S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool||!o.wk);
   if(o.k==='watch'&&!RL('feld'))add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||S.pop<REG.pop+20||!o.wk);
@@ -377,7 +393,7 @@ function ui(){
     add(`${d.i} ${d.n}`,costStr(d.cost),()=>{mode=k;menu=null},!can(st,d.cost));B[B.length-1].dnd=k}
    if(role==='priester')add('🔥 Priester',S.pr&&S.pr.cd?`Segen in ${S.pr.cd}s`:'segnen und heilen',()=>{sel={t:'p',id:'pr'};if(R&&R.pr)focus(R.pr.x,R.pr.y)});
    if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(S.ord.get(b.id)||[]).length,0);
-    if(n)add('🍺 Schänke',`${n} Gäste warten`,()=>{const b=tv.find(b=>(S.ord.get(b.id)||[]).length);sel={t:'b',id:b.id};focus(b.x+.5,b.y+.5)},false,true);
+    if(tv.length)add('🍺 Theke',n?`${n} Gäste warten`:`⭐ ${S.fame} %`,()=>openTheke((tv.find(b=>(S.ord.get(b.id)||[]).length)||tv[0]).id),false,n>0);
     if(tv.length&&can(st,FEST.cost)&&!S.evs.fest&&!S.evs.festCool)add('🍺 Runde',costStr(FEST.cost),()=>cmd({c:'runde'}),false,true)}
    if(S.evs.trader&&(role==='handel'||role==='priester'))add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,true);
    if(S.evs.raid||role==='feld'&&bl.some(b=>b.k==='watch'))add('⚔️ Militär',`${R?R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>menu='mil',false,!!S.evs.raid);
@@ -389,7 +405,7 @@ function ui(){
   for(const k of ['wall','dike','clear'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{mode=k;sel=null});
   if(role==='priester')add('🔥 Priester',S.pr&&S.pr.cd?`Segen in ${S.pr.cd}s`:'segnen und heilen',()=>{sel={t:'p',id:'pr'};if(R&&R.pr)focus(R.pr.x,R.pr.y)});
   if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(S.ord.get(b.id)||[]).length,0);
-   add('🍺 Schänke',tv.length?`${n} Gäste warten`:'noch keine',()=>{const b=tv.find(b=>(S.ord.get(b.id)||[]).length)||tv[0];sel={t:'b',id:b.id};focus(b.x+.5,b.y+.5)},!tv.length,n>0)}
+   add('🍺 Theke',tv.length?`${n} Gäste warten`:'noch keine',()=>openTheke((tv.find(b=>(S.ord.get(b.id)||[]).length)||tv[0]).id),!tv.length,n>0)}
   grp='🎭 Aktionen';
   if(S.evs.trader)add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,role==='handel');
   if(role==='koebes'&&bl.some(b=>b.k==='tavern'))add('🍺 Runde',S.evs.fest?`Fest läuft ${S.evs.fest}s`:S.evs.festCool?`wieder in ${S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool,!!S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!S.evs.festCool);
@@ -399,6 +415,7 @@ function ui(){
   add('🏛️ Ziele',`${MSK.filter(k=>S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
   add(S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
   add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
+  add(music.on?'🎵 Musik':'🎵 Musik aus',music.on?'antippen = aus':'antippen = an',()=>{music.on=!music.on},false,false);
   grp='';add('✕ Menü zu','',()=>menuOpen=false);
   }
  }
@@ -489,6 +506,7 @@ function buildGfxPanel(){
  <label class="gc"><input type="checkbox" id="gSh" ${GFX.shadows?'checked':''}> Schatten</label>
  <label class="gr"><span>Detail</span><select id="gDet"><option value="0.5">niedrig</option><option value="1">normal</option><option value="1.5">hoch</option></select></label>
  ${gfxRow('gVol','🔊 Lautstärke',0,1,.05,snd.vol,pctf)}
+ ${gfxRow('gMus','🎵 Musik',0,1,.05,music.vol,pctf)}
  <button id="gRes" class="mini alt">Standard wiederherstellen</button>`;
  $('gDet').value=String(GFX.detail);
  const sl=(id,f,fn)=>{$(id).oninput=e=>{const v=+e.target.value;fn(v);$(id+'v').textContent=f(v);saveGfx()}};
@@ -496,6 +514,7 @@ function buildGfxPanel(){
  sl('gZoom',v=>v.toFixed(2)+'×',v=>{cam.z=v});
  sl('gZmax',v=>v.toFixed(1)+'×',v=>{GFX.zoomMax=v;if(cam.z>v)cam.z=v});
  sl('gVol',pctf,v=>{snd.vol=v;snd.play('tap')});
+ sl('gMus',pctf,v=>{music.vol=v});
  sl('gPan',v=>v.toFixed(1)+'×',v=>{GFX.pan=v});
  $('gGrid').onchange=e=>{GFX.grid=e.target.checked;groundDirty();saveGfx()};
  $('gSh').onchange=e=>{GFX.shadows=e.target.checked;saveGfx()};
@@ -507,6 +526,51 @@ function buildGfxPanel(){
 $('gfxBtn').onclick=()=>{const p=$('gfxp');if(p.style.display==='block'){p.style.display='none';return}buildGfxPanel();p.style.display='block'};
 
 /* ---------- Menüs ---------- */
+/* ---------- Theke: Metaspiel des Köbes ---------- */
+let kOpen=null,lastTK='';
+const GUEST=['🧔','👩','👴','👵','🧑','👨‍🦰'];
+let zapf=null;
+const tvOf=id=>S&&S.tv.get(id)||{mood:S?S.km:50,combo:0,verz:0,lied:0,kz:[]};
+function openTheke(id){kOpen=id;sel=null;menuOpen=false;lastTK='';theke()}
+function closeTheke(){kOpen=null;$('theke').style.display='none';lastUI='';if(zapf){zapf.stop();zapf=null}}
+/* Zapfen: Pixel-Theke bleibt stehen, nur die Knöpfe darunter werden neu gebaut */
+function zapfOn(el){
+ if(zapf)return;const z=document.createElement('div');z.className='tk-zapf';el.append(z);
+ zapf=mountZapf(z,{
+  state:()=>tvOf(kOpen),
+  blocked:()=>{const b=BL.get(kOpen);if(!b||!b.wk)return'Keine Arbeiter in der Schänke.';if(roleLock(S.roles,me,'koebes'))return'Nur der 🍺 Köbes darf zapfen.';
+   if(S.st.beer<1)return'Dat Fass es leer! Erst Bier brauen.';if(tvOf(kOpen).kz.length>=KRANZ)return'Dä Kranz es voll! Mit 🍻 Kranz rumgehen.';return''},
+  done:q=>{cmd({c:'zapf',b:kOpen,q});snd.play(q>=.85?'up':q>=.35?'tap':'fail')},
+  sound:n=>snd.play(n)});
+}
+function theke(){
+ const b=BL.get(kOpen),el=$('theke');if(!b||b.k!=='tavern'||!S){closeTheke();return}
+ const od=S.ord.get(b.id)||[],t=tvOf(b.id),st=S.st,beers=od.filter(([d])=>d==='beer').length,kz=t.kz.length;
+ const key=JSON.stringify([od,t,st.beer,st.roman,st.bread,st.fish,S.fame,b.wk]);if(key===lastTK&&el.style.display==='flex')return;lastTK=key;
+ const fam=FAME.find(([f])=>S.fame>=f)[1],face=t.mood>=75?'🥳':t.mood>=50?'🙂':t.mood>=30?'😐':'😠';
+ el.style.display='flex';
+ let ui=el.querySelector('.tk-ui');if(!ui){ui=document.createElement('div');ui.className='tk-ui';el.append(ui)}
+ zapfOn(el);
+ ui.innerHTML=`<div class="tk-head"><b>🍺 Schänke</b><button class="tk-x" data-a="x">✕</button></div>
+ <div class="tk-bar"><span>${face} Stimmung</span><i><em style="width:${t.mood}%;background:${t.mood>=60?'#4caf50':t.mood>=30?'#e0a030':'#d04030'}"></em></i><b>${t.mood} %</b></div>
+ <div class="tk-bar"><span>⭐ Beliebtheit</span><i><em style="width:${S.fame}%;background:#e8c040"></em></i><b>${S.fame} %</b></div>
+ <p class="tk-sub">${fam>1?`Köln ist beliebt: ${fam} Familien je Zuzug`:'Bessere Stimmung → Köln wird beliebter → mehr Zuzug'}${t.combo>=3?` · 🔥 ${t.combo} in Folge`:''}</p>
+ <div class="tk-guests">${!b.wk?'<p>Keine Arbeiter in der Schänke – keine Gäste.</p>':od.length?od.map(([d,s],i)=>`<button class="tk-g${s<=5?' hurry':''}" data-a="s" data-d="${d}" ${st[d]<1&&!(d==='beer'&&kz)?'disabled':''}><span>${GUEST[(b.id+i)%GUEST.length]}</span><big>${DRINK[d][0]}</big><i><em style="width:${Math.min(100,s/24*100)}%"></em></i>${st[d]<1&&!(d==='beer'&&kz)?'<small>alle!</small>':''}</button>`).join(''):'<p>Gerade kein Gast. Gleich kommt wer.</p>'}</div>
+ <div class="tk-act">
+  <button data-a="k" ${beers&&st.beer+kz>=beers?'':'disabled'}>🍻 Kranz<small>${beers} Kölsch auf einmal${kz?` · ${Math.min(kz,beers)} gezapft`:''}</small></button>
+  <button data-a="v" ${t.verz?'disabled':''}>🗣️ Verzällche<small>${t.verz?`in ${t.verz} s`:'+Stimmung, Gäste warten länger'}</small></button>
+  <button data-a="l" ${t.lied||t.mood<KACT.lied.need?'disabled':''}>🎶 Lied<small>${t.lied?`in ${t.lied} s`:t.mood<KACT.lied.need?`ab ${KACT.lied.need} % Stimmung`:'ganze Stadt singt mit'}</small></button>
+ </div>
+ <p class="tk-sub">Vorrat: ${DK.map(k=>`${DRINK[k][0]} ${st[k]}`).join(' · ')} · Gast antippen = bedienen (Kölsch erst aus dem Kranz)</p>`;
+ /* Tippen wirkt schon beim Berühren: die Theke baut sich jede Sekunde neu, ein Klick ginge sonst verloren */
+ el.onpointerdown=ev=>{const e=ev.target.closest('button');if(!e||e.disabled)return;ev.preventDefault();const a=e.dataset.a;
+  if(a==='x'){snd.play('back');closeTheke();return}
+  if(a==='s'){cmd({c:'serve',b:b.id,d:e.dataset.d});snd.play('tap')}
+  else if(a==='k'){cmd({c:'kranz',b:b.id});snd.play('prost')}
+  else if(a==='v'){cmd({c:'verz',b:b.id});snd.play('tap')}
+  else if(a==='l'){cmd({c:'lied',b:b.id});snd.play('goal')}
+  e.disabled=true;e.classList.add('done')};
+}
 const ov=$('ov'),hideOv=()=>{ov.style.display='none';lastUI=''};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function showStart(err){
@@ -579,10 +643,10 @@ function urgent(r){
 let lastRB='';
 function roleBar(){
  const role=myRole()||'bau',qs=S.qs[role]||[],u=RK.map(urgent);
- const key=role+u.join()+JSON.stringify(qs)+(role==='koebes'?S.km:'');if(key===lastRB)return;lastRB=key;
+ const key=role+u.join()+JSON.stringify(qs)+(role==='koebes'?S.fame:'');if(key===lastRB)return;lastRB=key;
  const el=$('roles');el.textContent='';
  const q=document.createElement('div');q.className='rq';
- q.innerHTML=`<b>${ROLES[role].i} ${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(t)} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>Stimmung ${S.km} %</span>`:'');
+ q.innerHTML=`<b>${ROLES[role].i} ${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(t)} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>⭐ Beliebtheit ${S.fame} %</span>`:'');
  q.onclick=showRoles;el.appendChild(q);
 }
 function showGoals(){
@@ -638,12 +702,17 @@ function showBirds(){
  ov.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{localStorage.ek_bird=b.dataset.b;if(bird)bird.set(b.dataset.b);$('birdBtn').textContent=BIRDS[b.dataset.b].i;if(needGyro()){gyro.enable();gyro.calibrate(true)}hideOv()});
 }
 $('top').addEventListener('click',e=>{if(e.target.closest('[data-act=roles]'))showRoles()});
+/* Leertaste an der Theke = Zapfhahn gedrückt halten */
+addEventListener('keydown',e=>{if(kOpen&&zapf&&e.code==='Space'){e.preventDefault();if(!e.repeat)zapf.press(true)}});
+addEventListener('keyup',e=>{if(zapf&&e.code==='Space'){e.preventDefault();zapf.press(false)}});
 /* Hotkeys für die Knöpfe unten (Tastennamen stehen auf den Knöpfen) */
 function hotkey(e){
  if(e.ctrlKey||e.metaKey||e.altKey||ov.style.display==='flex')return false;
  const c=e.code,k=c==='Escape'?'Esc':c==='Enter'||c==='NumpadEnter'?'↵':/^(Digit|Numpad)\d$/.test(c)?c.slice(-1):/^Key[A-Z]$/.test(c)?c[3]:'';
+ if(kOpen&&k){if(k==='Esc'){closeTheke();return true}const gs=[...document.querySelectorAll('#theke .tk-g:not(:disabled)')],a={K:'k',V:'v',L:'l'}[k];
+  const pd=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(/\d/.test(k)&&gs[+k-1]){pd(gs[+k-1]);return true}if(a){const b=document.querySelector(`#theke button[data-a=${a}]:not(:disabled)`);if(b)pd(b);return true}}
  if(k==='M'){$('flyBtn').click();return true}
- if(!document.querySelector('#btns button[data-hk="'+k+'"]:not(:disabled)')){if(k==='P'&&S){cmd({c:'pause'});return true}if(k==='T'){snd.on=!snd.on;lastUI='';return true}if(k==='Q'||k==='Esc'){menuOpen=k==='Q'&&!menuOpen;lastUI='';return true}}
+ if(!document.querySelector('#btns button[data-hk="'+k+'"]:not(:disabled)')){if(k==='P'&&S){cmd({c:'pause'});return true}if(k==='T'){snd.on=!snd.on;lastUI='';return true}if(k==='U'){music.on=!music.on;lastUI='';return true}if(k==='Q'||k==='Esc'){menuOpen=k==='Q'&&!menuOpen;lastUI='';return true}}
  if(!k)return false;
  const b=[...document.querySelectorAll('#btns button')].find(x=>x.dataset.hk===k&&!x.disabled);
  if(!b)return false;b.click();return true;
@@ -813,9 +882,10 @@ function edgePan(dt){
 }
 
 /* ---------- Hauptschleife ---------- */
-let last=0,uiT=0;
+let last=0,last0=0,uiT=0;
 function loop(t){
  const dt=Math.min(.1,(t-last)/1000||0);last=t;
+ adaptRes((t-last0)/1000);last0=t;
  R=view(dt);fxStep(dt);flyStep(dt);edgePan(dt);draw();
  if((uiT+=dt)>.25||!lastUI){uiT=0;ui()}
  requestAnimationFrame(loop);
@@ -827,4 +897,5 @@ const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&(name||sessionStorage.ek_up)){delete sessionStorage.ek_up;connect(r0)}else showStart();
 requestAnimationFrame(loop);
 
-addEventListener('pointerdown',()=>snd.unlock(),{once:true,capture:true});
+addEventListener('pointerdown',()=>{snd.unlock();music.start()},{once:true,capture:true});
+addEventListener('keydown',()=>{snd.unlock();music.start()},{once:true,capture:true});
