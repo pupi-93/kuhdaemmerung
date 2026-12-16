@@ -8,6 +8,12 @@ Allein oder mit bis zu 5 Spielern online. Das Spiel endet nie. Kühe gibt es tro
 
 Spielregeln und Hintergründe: [`docs/DESIGN-EWIG-KOELLE.md`](docs/DESIGN-EWIG-KOELLE.md).
 
+## Bauen
+
+Gebäude im Menü 🏗️ Bauen **auf die Karte ziehen** (Drag & Drop) oder antippen und dann auf der Karte tippen bzw. schieben.
+Die Vorschau zeigt Platz und Versorgungskreis: grün = geht, rot = geht nicht (Grund steht unten). Mit dem Finger schwebt sie
+über dem Finger, eine Linie zeigt die Verbindung. Am Kartenrand kurz verweilen schiebt die Ansicht mit. Über dem Menü loslassen bricht ab.
+
 ## Rollen
 
 📐 Baumeister · ⚖️ Händler · ⚔️ Feldherr · 🔥 Priester · 🍺 Köbes. Jeder darf alles, bekommt aber Vorschläge seiner Rolle.
