@@ -26,6 +26,9 @@ export class Room extends DurableObject{
    g.roles=[];this.G=unpack(g);this.G.v=VERSION;this.meta={seats:[],started:true};this.save();
    return Response.json({ok:true,pop:this.G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0),buildings:this.G.blds.length,time:Math.round(this.G.time)});
   }
+  /* Sicherung: gespeicherten Stand als JSON herausgeben (nur lesen) */
+  if(new URL(req.url).pathname==='/export'){if(this.G)await this.ctx.storage.put('G',pack(this.G));const g=await this.ctx.storage.get('G');
+   return g?Response.json({G:g,meta:this.meta},{headers:{'cache-control':'no-store'}}):Response.json({ok:false,m:'Kein Spielstand.'},{status:404})}
   /* nur lesen: ist die Stadt gespeichert? (tritt nicht als Spieler bei) */
   if(new URL(req.url).pathname==='/info'){const G=this.G;
    return Response.json({started:this.meta.started,players:this.meta.seats.map(s=>s.name),online:this.conns.size,

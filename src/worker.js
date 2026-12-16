@@ -22,6 +22,8 @@ export default{
    const d=await r.json();
    return env.ROOM.get(env.ROOM.idFromName(im[1])).fetch('https://room/import',{method:'POST',body:JSON.stringify({G:d.G})});
   }
+  const ex=url.pathname.match(/^\/api\/export\/([A-Z0-9]{4,8})$/);
+  if(ex)return env.ROOM.get(env.ROOM.idFromName(ex[1])).fetch('https://room/export');
   const mi=url.pathname.match(/^\/api\/info\/([A-Z0-9]{4,8})$/);
   if(mi)return env.ROOM.get(env.ROOM.idFromName(mi[1])).fetch('https://room/info');
   const m=url.pathname.match(/^\/ws\/([A-Z0-9]{4,8})$/);
