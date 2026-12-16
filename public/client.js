@@ -8,6 +8,7 @@ import * as ISO from './render.js';
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
 import {Bird,BIRDS,BIRD_KEYS,STEERS,ZMIN,drawBird,tiltDir,wheelTurn} from './bird.js';
 import {Gyro} from './gyro.js';
+import {snd} from './sfx.js';
 const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL}=ISO;
 VIEW.k=GFX.tilt;
 
@@ -92,11 +93,11 @@ function setBld(b){
  const o=BL.get(b.id);
  if(o)for(let j=0;j<o.s;j++)for(let i=0;i<o.s;i++)TB[id(o.x+i,o.y+j)]=0;
  for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++)TB[id(b.x+i,b.y+j)]=b.id;
- if(!o&&S)BORN.set(b.id,rt);
- if(o&&o.k==='hut'&&b.lv>o.lv)fxText(b.x+.5,b.y+.5,40,`⬆ ${LV[b.lv].n}`,'#ffe680');
+ if(!o&&S){BORN.set(b.id,rt);if(b.k!=='hut')snd.play('build')}
+ if(o&&o.k==='hut'&&b.lv>o.lv){snd.play('up');fxText(b.x+.5,b.y+.5,40,`⬆ ${LV[b.lv].n}`,'#ffe680')}
  BL.set(b.id,b);covDirty=true;
 }
-function delBld(i){const o=BL.get(i);if(!o)return;for(let j=0;j<o.s;j++)for(let k=0;k<o.s;k++)if(TB[id(o.x+k,o.y+j)]===i)TB[id(o.x+k,o.y+j)]=0;fxAt(o.x+o.s/2,o.y+o.s/2,6,14,{c:'#8a6a45',s:1.4,up:1.2,g:4,l:.8,r:2.5});BL.delete(i);covDirty=true;if(sel&&sel.id===i)sel=null}
+function delBld(i){const o=BL.get(i);if(!o)return;for(let j=0;j<o.s;j++)for(let k=0;k<o.s;k++)if(TB[id(o.x+k,o.y+j)]===i)TB[id(o.x+k,o.y+j)]=0;if(S)snd.play('clear');fxAt(o.x+o.s/2,o.y+o.s/2,6,14,{c:'#8a6a45',s:1.4,up:1.2,g:4,l:.8,r:2.5});BL.delete(i);covDirty=true;if(sel&&sel.id===i)sel=null}
 function onSnap(m){
  if(m.full){
   groundDirty();TT=decT(m.tt);ZN=Uint8Array.from(decT(m.zn));FL=new Uint8Array(W*H);for(const c of m.fl)FL[c]=1;
@@ -113,7 +114,7 @@ function onSnap(m){
  const regs=new Map();
  for(const a of m.u)regs.set(a[0],{id:a[0],side:a[1],owner:a[2],x:a[3],y:a[4],men:a[5],max:a[6],fx:a[7],fy:a[8],form:a[9]?'wedge':'line',morale:a[10],rout:a[11],eng:a[12],hit:a[13]});
  if(S)for(const [i,r] of regs){const o=S.regs.get(i);if(o&&r.men<o.men)fxAt(r.x,r.y,10,4*(o.men-r.men),{c:'#ffb0a0',s:.8,up:.6,l:.4,r:2})}
- for(const [to,t,h] of m.ev){if(to>=0&&to!==me)continue;if(t)say(names(t));if(h)histQ.push(h)}
+ for(const [to,t,h] of m.ev){if(to>=0&&to!==me)continue;if(t){say(names(t));evSound(t)}if(h){histQ.push(h);snd.play('goal')}}
  const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs};
  const last=snaps[snaps.length-1];
  if(last&&last.ts>=s.ts)snaps[snaps.length-1]=s;else snaps.push(s);
@@ -122,6 +123,7 @@ function onSnap(m){
  if(!camSet){const c=[...BL.values()].find(b=>b.k==='lager');if(c){focus(c.x+1,c.y+1);camSet=true}}
  if(m.full)lastUI='';
 }
+function evSound(t){const k=t.includes('🐄')?'moo':t.includes('🌊')?'flood':t.includes('⚔️')?'raid':t.includes('🥀')?'blight':t.includes('🍷')?'trade':t.includes('🍺')?'prost':'';if(k)snd.play(k)}
 const names=t=>t.replace(/Spieler (\d)/g,(a,d)=>lobby&&lobby.seats[d-1]?lobby.seats[d-1].name:a);
 function netMsg(s){$('net').textContent=s}
 
@@ -277,6 +279,10 @@ function suggest(){
  const t=tips[role].find(([c])=>c);return`${ROLES[role].i} ${t[1]}`;
 }
 
+/* Gebäude-Gruppen im Baumenü */
+const BGRP=['🍞 Essen & Trinken','🪵 Rohstoffe','🏘️ Versorgung','🛡️ Schutz & Kult'];
+const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],wood:BGRP[1],clay:BGRP[1],quarry:BGRP[1],potter:BGRP[1],lager:BGRP[2],market:BGRP[2],well:BGRP[2],watch:BGRP[3],harbor:BGRP[3],altar:BGRP[3]};
+
 /* ---------- Oberfläche ---------- */
 let lastUI='';
 function ui(){
@@ -289,7 +295,7 @@ function ui(){
   `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
- const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on});
+ let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
  const o=selObj();if(sel&&!o)sel=null;
  if(mode){
   const d=BUILD[mode]||PAINT[mode];
@@ -298,7 +304,7 @@ function ui(){
   else if(planCells().length){const n=planCells().length,c=planCost();info=`${d.i} ${n} Felder geplant${Object.keys(c).length?' · '+costStr(c):''}${can(st,c)?'':' · ❗ reicht nicht für alle'} – weiter ziehen, bauen oder verwerfen`}
   else info=`${d.i} ${d.n}: mit dem Finger ziehen. ${d.d} Zwei Finger verschieben die Karte.`;
   if(PAINT[mode]&&plan&&plan.segs.length){const c=planCost();
-   add(`✓ ${mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length)cmd({c:'paint',k:mode,cells});plan=null},!planCells().length);
+   add(`✓ ${mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length){cmd({c:'paint',k:mode,cells});snd.play('paint')}plan=null},!planCells().length);
    add('↶ Rückgängig','letzter Zug',()=>{plan.segs.pop()});
    add('✕ Verwerfen','nichts bauen',()=>{plan=null;mode=null;paint=null});
   }else add('✓ Fertig','',()=>{mode=null;paint=null;gh=null;plan=null});
@@ -323,9 +329,9 @@ function ui(){
   add('✕ Abwählen','',()=>sel=null);
  }else if(menu==='build'){
   info='Gebäude auf die Karte ziehen oder antippen. Kreise zeigen, wie weit es versorgt.';
-  for(const [k,d] of Object.entries(BUILD)){if(d.auto)continue;const once=d.ms&&[...BL.values()].some(b=>b.k===k);
-   add(`${d.i} ${d.n}`,once?'✅ gebaut':costStr(d.cost),()=>{mode=k;menu=null},once||!can(st,d.cost));B[B.length-1].dnd=k}
-  add('↩ Zurück','',()=>menu=null);
+  for(const [k,d] of Object.entries(BUILD).sort((a,b)=>BGRP.indexOf(BGR[a[0]])-BGRP.indexOf(BGR[b[0]]))){if(d.auto)continue;const once=d.ms&&[...BL.values()].some(b=>b.k===k);
+   grp=BGR[k];add(`${d.i} ${d.n}`,once?'✅ gebaut':costStr(d.cost),()=>{mode=k;menu=null},once||!can(st,d.cost));B[B.length-1].dnd=k}
+  grp='';add('↩ Zurück','',()=>menu=null);
  }else if(menu==='mil'){
   const own=R.regs.filter(r=>r.side===0),foe=R.regs.filter(r=>r.side===1);
   info=foe.length?`⚔️ ${foe.length} Kriegerhaufen der Germanen auf der Karte!`:'Regimenter stellst du am 🛡️ Wachposten auf.';
@@ -339,23 +345,26 @@ function ui(){
   tradeButtons(add);add('↩ Zurück','',()=>menu=null);
  }else{
   info=suggest();
-  for(const k of ['road','zone'])add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{mode=k;sel=null});
-  add('🏗️ Bauen','Gebäude',()=>menu='build');
-  for(const k of ['wall','dike','clear'])add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{mode=k;sel=null});
+  grp='🏗️ Bauen';
+  add('🏗️ Gebäude','Menü öffnen',()=>menu='build');
+  for(const k of ['road','zone','wall','dike','clear'])add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'||k==='zone'?'':costStr(PAINT[k].cost)+(k==='road'?' je Feld':' je Feld'),()=>{mode=k;sel=null});
+  grp='🎭 Aktionen';
   if(S.evs.trader)add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,true);
   if([...BL.values()].some(b=>b.k==='tavern'))add('🍺 Runde',S.evs.fest?`Fest läuft ${S.evs.fest}s`:S.evs.festCool?`wieder in ${S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!S.evs.festCool,!!S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!S.evs.festCool);
   add('⚔️ Militär',`${R?R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>menu='mil',false,!!S.evs.raid);
+  grp='🏛️ Stadt';
   add(`🗺️ ${overlay?OVN[overlay]:'Ansicht'}`,'Versorgung, Wasser …',()=>{overlay=OVL[(OVL.indexOf(overlay)+1)%OVL.length]},false,!!overlay);
   add('🏛️ Ziele',`${MSK.filter(k=>S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
   add(`${ROLES[myRole()||'bau'].i} Rolle`,ROLES[myRole()||'bau'].n,showRoles);
   add(S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
+  add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
  }
  if(histQ.length&&ov.style.display!=='flex')showHist(histQ.shift());
  else if(net instanceof Online&&!myRole()&&!rolePrompted&&ov.style.display!=='flex'){rolePrompted=true;showRoles()}
- const key=info+B.map(b=>b.label+b.sub+!!b.off+!!b.on).join('|');
+ const key=info+B.map(b=>b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===lastUI)return;lastUI=key;
  $('info').textContent=info;const box=$('btns');box.textContent='';
- for(const b of B){const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.on)e.className='on';{const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t}e.onclick=()=>{if(dndDone){dndDone=false;return}b.fn();lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
+ let lg='';for(const b of B){if(b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.on)e.className='on';{const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t}e.onclick=()=>{if(dndDone){dndDone=false;return}snd.play(/Zurück|Abwählen|Verwerfen/.test(b.label)?'back':'tap');b.fn();lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
 }
 function tradeButtons(add){
  const f=S.evs.tradeAt==='harbor'?1:.6;
@@ -379,7 +388,7 @@ function tap(px,py){
 const ptr=new Map();let moved=0,pinch=0,ang=null,mid=null,down=null;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function zoomAt(px,py,f){const nz=clamp(cam.z*f,ZMIN,GFX.zoomMax),cx=px-vw/2,cy=py-vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
-function placeGhost(){const q=gh;gh=null;finger=null;const e=placeErr(q.k,q.x,q.y);if(e)say(e);else{cmd({c:'build',k:q.k,x:q.x,y:q.y});const s=BUILD[q.k].s;fxAt(q.x+s/2,q.y+s/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});mode=null}lastUI='';ui()}
+function placeGhost(){const q=gh;gh=null;finger=null;const e=placeErr(q.k,q.x,q.y);if(e){say(e);snd.play('fail')}else{cmd({c:'build',k:q.k,x:q.x,y:q.y});const s=BUILD[q.k].s;fxAt(q.x+s/2,q.y+s/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});mode=null}lastUI='';ui()}
 const cellAt=(px,py)=>{const [wx,wy]=scrToWorld(px,py);return[Math.floor(wx),Math.floor(wy)]};
 cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);clearTimeout(holdT);gh=null;
  if(ptr.size===1){moved=0;down=[e.offsetX,e.offsetY];
@@ -407,7 +416,7 @@ cv.addEventListener('pointermove',e=>{if(flyMove(e))return;
 });
 cv.addEventListener('pointerup',e=>{if(flyUp(e))return;
  clearTimeout(holdT);
- if(ptr.size===1&&paint){const cells=paint.cells.filter(c=>paintOk(paint.k,c));if(cells.length){if(!plan||plan.k!==paint.k)plan={k:paint.k,segs:[]};plan.segs.push(cells)}else say('Hier geht das nicht.');paint=null;lastUI='';ui()}
+ if(ptr.size===1&&paint){const cells=paint.cells.filter(c=>paintOk(paint.k,c));if(cells.length){if(!plan||plan.k!==paint.k)plan={k:paint.k,segs:[]};plan.segs.push(cells)}else{say('Hier geht das nicht.');snd.play('fail')}paint=null;lastUI='';ui()}
  else if(ptr.size===1&&drag&&drag.to){const o=selObj();if(o){const [tx,ty]=scrToWorld(drag.to[0],drag.to[1]),dx=tx-o.x,dy=ty-o.y,l=Math.hypot(dx,dy)||1;cmd({c:'reg',id:o.id,x:tx,y:ty,fx:dx/l,fy:dy/l});TGT.set(o.id,[tx,ty])}}
  else if(ptr.size===1&&gh){placeGhost()}
  else if(ptr.size===1&&moved<=8&&!tipShown){tap(...scr2iso(e.offsetX,e.offsetY));lastUI='';ui()}
@@ -430,12 +439,14 @@ function buildGfxPanel(){
  <label class="gc"><input type="checkbox" id="gGrid" ${GFX.grid?'checked':''}> Feldgitter</label>
  <label class="gc"><input type="checkbox" id="gSh" ${GFX.shadows?'checked':''}> Schatten</label>
  <label class="gr"><span>Detail</span><select id="gDet"><option value="0.5">niedrig</option><option value="1">normal</option><option value="1.5">hoch</option></select></label>
+ ${gfxRow('gVol','🔊 Lautstärke',0,1,.05,snd.vol,pctf)}
  <button id="gRes" class="mini alt">Standard wiederherstellen</button>`;
  $('gDet').value=String(GFX.detail);
  const sl=(id,f,fn)=>{$(id).oninput=e=>{const v=+e.target.value;fn(v);$(id+'v').textContent=f(v);saveGfx()}};
  sl('gTilt',pctf,v=>{GFX.tilt=v;VIEW.k=v;groundDirty()});
  sl('gZoom',v=>v.toFixed(2)+'×',v=>{cam.z=v});
  sl('gZmax',v=>v.toFixed(1)+'×',v=>{GFX.zoomMax=v;if(cam.z>v)cam.z=v});
+ sl('gVol',pctf,v=>{snd.vol=v;snd.play('tap')});
  sl('gPan',v=>v.toFixed(1)+'×',v=>{GFX.pan=v});
  $('gGrid').onchange=e=>{GFX.grid=e.target.checked;groundDirty();saveGfx()};
  $('gSh').onchange=e=>{GFX.shadows=e.target.checked;saveGfx()};
@@ -735,3 +746,5 @@ $('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt};
 const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&(name||sessionStorage.ek_up)){delete sessionStorage.ek_up;connect(r0)}else showStart();
 requestAnimationFrame(loop);
+
+addEventListener('pointerdown',()=>snd.unlock(),{once:true,capture:true});

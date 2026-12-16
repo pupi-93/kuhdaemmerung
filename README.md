@@ -17,6 +17,11 @@ Gebäude im Menü 🏗️ Bauen **auf die Karte ziehen** (Drag & Drop) oder anti
 Die Vorschau zeigt Platz und Versorgungskreis: grün = geht, rot = geht nicht (Grund steht unten). Mit dem Finger schwebt sie
 über dem Finger, eine Linie zeigt die Verbindung. Am Kartenrand kurz verweilen schiebt die Ansicht mit. Über dem Menü loslassen bricht ab.
 
+## Menü & Ton
+
+Hauptmenü in Gruppen: 🏗️ Bauen · 🎭 Aktionen · 🏛️ Stadt. Das Baumenü ist nach Essen, Rohstoffen, Versorgung und Schutz sortiert.
+Soundeffekte (live synthetisiert, ohne Dateien): Boing beim Bauen, Kuh-Muhen, Ka-Ching beim Händler, Schunkel-Walzer beim Fest, Kazoo-Alarm bei Überfällen, Posaune bei Fehlern. Ton an/aus im Stadt-Menü, Lautstärke unter ⚙️.
+
 ## Rollen
 
 📐 Baumeister · ⚖️ Händler · ⚔️ Feldherr · 🔥 Priester · 🍺 Köbes. Jeder darf alles, bekommt aber Vorschläge seiner Rolle.
