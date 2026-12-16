@@ -56,6 +56,8 @@ export const SFX={
  /* Vogel-Flügelschlag/Quietschen */
  bird(){tone(1800,2600,.08,{type:'sine',g:.15});tone(2600,1900,.1,{type:'sine',g:.12,t0:.09})},
 };
+/* gemeinsamer AudioContext für die Musik (music.js) */
+export const audio=()=>ensure();
 export const snd={
  get on(){return on},get vol(){return vol},
  set on(v){on=!!v;localStorage.ek_snd=on?'1':'0';if(on)SFX.tap()},

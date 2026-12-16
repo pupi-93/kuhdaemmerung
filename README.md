@@ -20,7 +20,20 @@ Die Vorschau zeigt Platz und Versorgungskreis: grün = geht, rot = geht nicht (G
 ## Menü & Ton
 
 Hauptmenü in Gruppen: 🏗️ Bauen · 🎭 Aktionen · 🏛️ Stadt. Das Baumenü ist nach Essen, Rohstoffen, Versorgung und Schutz sortiert.
-Soundeffekte (live synthetisiert, ohne Dateien): Boing beim Bauen, Kuh-Muhen, Ka-Ching beim Händler, Schunkel-Walzer beim Fest, Kazoo-Alarm bei Überfällen, Posaune bei Fehlern. Hotkeys (Tastenname steht auf dem Knopf): 1–9, 0, X, C, V, B, N der Reihe nach, Esc = Zurück, ↵ = Bauen/Fertig, Z = Rückgängig, P = Pause, T = Ton, M = Karte/Vogel. Ton an/aus im Stadt-Menü, Lautstärke unter ⚙️.
+Soundeffekte (live synthetisiert, ohne Dateien): Boing beim Bauen, Kuh-Muhen, Ka-Ching beim Händler, Schunkel-Walzer beim Fest, Kazoo-Alarm bei Überfällen, Posaune bei Fehlern. Hotkeys (Tastenname steht auf dem Knopf): 1–9, 0, X, C, V, B, N der Reihe nach, Esc = Zurück, ↵ = Bauen/Fertig, Z = Rückgängig, P = Pause, T = Ton, U = Musik, M = Karte/Vogel. Ton an/aus im Stadt-Menü, Lautstärke unter ⚙️.
+
+**Soundtrack** (`public/music.js`, generativ und live synthetisiert, ohne Dateien): Jede Stimmung hat ein festes Leitmotiv, das bei jedem Durchlauf leicht variiert.
+
+| Stimmung | Wann | Klang |
+|---|---|---|
+| Ubier | Epoche 1 | Hirtenflöte über Dudelsack-Bordun, Rahmentrommel, D-dorisch |
+| Colonia | nach den Meilensteinen | Leier-Arpeggien, Tuba, Buccina-Horn, Marschtrommel, C-Dur |
+| Fest | 🍺 Runde läuft | Schunkel-Walzer (3/4) mit Akkordeon und Umpa-pa, Gläserklirren |
+| Überfall | ⚔️ | Kriegstrommeln, Hörner, harmonisch Moll, schnell |
+| Hochwasser | 🌊 | Wassertropfen-Arpeggien über tiefem Brummen |
+| Winter | ❄️ | langsamer, Glocken statt Flöte, keine Trommeln |
+
+Gewechselt wird am nächsten Taktanfang. Pause = leise. 🎵 Musik an/aus im Stadt-Menü (Taste U), eigener Regler unter ⚙️.
 
 ## Rollen
 
