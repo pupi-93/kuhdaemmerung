@@ -57,6 +57,28 @@ Session ─► Branch ─► Workers Builds: Tests + Vorschau-Welt (eigener Work
 | Kosten | Workers Builds (gratis) statt GitHub Actions; Tests laufen im Build-Schritt, rot = kein Deploy |
 | Spielstände | Vorschau-Welten haben eigene Durable Objects, das echte Köln bleibt unberührt |
 
+## Abschluss jeder Session: Link direkt zum Feature
+
+Jede Session endet mit derselben kurzen Antwort, damit man bei mehreren Sessions schnell sieht, was wo zu testen ist.
+Die Regel steht in `CLAUDE.md`, damit jede Session sie befolgt.
+
+```
+🔗 Testen: https://ewig-koelle-<branch>.<konto>.workers.dev/?szene=rollen-uebersicht
+✨ Neu: Rolle antippen öffnet die Übersicht mit Avatar, Aufgaben und Gebäuden.
+🧪 Bitte prüfen:
+   1. Oben auf den Köbes tippen → Übersicht öffnet sich
+   2. „Rolle übernehmen“ → Menü zeigt Köbes-Knöpfe
+⚠️ Bekannt: Avatare für Epoche 2 fehlen noch.
+```
+
+| Baustein | Umsetzung |
+|---|---|
+| Link | Vorschau-Worker des Branches, wird beim Push automatisch gebaut; die Session wartet auf den fertigen Deploy und prüft den Link selbst |
+| Szene | `?szene=<name>` startet ein Solo-Köln aus einem vorbereiteten Spielstand und springt direkt zum Feature (öffnet das Menü, fliegt zum Gebäude, löst das Ereignis aus). Jede Feature-Session legt ihre Szene in `szenen/` an |
+| Spielstände | Szenen nutzen echte Stände, z. B. `saves/CCAA-2026-12-16.json` (Ende Folge 1) |
+| Bild | dazu ein Screenshot der Szene, damit man schon in der Session sieht, ob es passt |
+| Beschreibung | 1 Satz „Neu“, 2–4 Prüfschritte, bekannte Lücken |
+
 ## Leistung (ruckelfrei)
 
 | Maßnahme | Wirkung |
