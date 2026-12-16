@@ -2,6 +2,7 @@
    Schnappschüsse mit 10 Hz an alle Handys. Bis zu 5 Spieler, Einstieg jederzeit per Code.
    Die Stadt läuft, sobald einer online ist, und pausiert, wenn niemand da ist. Sie wird nie gelöscht. */
 import {DurableObject} from 'cloudflare:workers';
+import {BUILD} from './static.js';
 import {newGame,tick,command,snapshot,flush,pack,unpack,VERSION} from '../public/sim.js';
 
 const TICK_MS=50,SEND_EVERY=2,SAVE_EVERY=300,MAX_SEATS=5;
@@ -12,12 +13,21 @@ export class Room extends DurableObject{
   this.conns=new Set();this.meta={seats:[],started:false};this.G=null;this.iv=null;this.n=0;
   ctx.blockConcurrencyWhile(async()=>{
    const m=await ctx.storage.get('meta');if(m)this.meta=m;
-   const g=await ctx.storage.get('G');if(g&&g.v===VERSION)this.G=unpack(g); /* alter Spielstand (Frostnest) passt nicht mehr */
+   const g=await ctx.storage.get('G');if(g&&g.v>=5&&g.v<=VERSION){this.G=unpack(g);this.G.v=VERSION} /* Kölle-Stände werden übernommen; nur alte Frostnest-Stände (v<5) passen nicht mehr */
    if(this.meta.started&&!this.G)this.meta.started=false;
   });
  }
  async fetch(req){
   if(req.headers.get('Upgrade')!=='websocket')return new Response('WebSocket erwartet',{status:426});
+  /* Nach einem Deploy läuft dieser Raum noch mit altem Code: sichern, alle trennen, neu starten.
+     Die Spieler verbinden sich sofort wieder und landen im Raum mit dem neuen Code. */
+  const wb=req.headers.get('x-build');
+  if(wb&&wb!==BUILD){
+   clearInterval(this.iv);this.iv=null;
+   if(this.G)await this.ctx.storage.put('G',pack(this.G));await this.ctx.storage.put('meta',this.meta);
+   for(const c of this.conns){try{c.ws.close(1012,'update')}catch{}}this.conns.clear();
+   this.ctx.abort('neue Version');
+  }
   const u=new URL(req.url),token=(u.searchParams.get('t')||'').slice(0,40),name=(u.searchParams.get('n')||'').trim().slice(0,16);
   const pair=new WebSocketPair(),client=pair[0],ws=pair[1];ws.accept();
   let seat=token?this.meta.seats.findIndex(s=>s.token===token):-1;
@@ -34,7 +44,7 @@ export class Room extends DurableObject{
   ws.addEventListener('error',()=>this.drop(c));
   await this.ctx.storage.deleteAlarm();
   await this.ctx.storage.put('meta',this.meta);
-  ws.send(JSON.stringify({t:'hello',seat}));
+  ws.send(JSON.stringify({t:'hello',seat,b:BUILD}));
   this.bcast(this.lobby());
   if(this.meta.started&&this.G)ws.send(JSON.stringify(snapshot(this.G,true)));
   this.loop();
@@ -51,7 +61,7 @@ export class Room extends DurableObject{
    this.acc-=TICK_MS;this.n++;
    const run=this.running();if(run)tick(this.G);
    if(this.G&&this.meta.started&&this.n%(run?SEND_EVERY:10)===0)this.send();
-   if(this.n%SAVE_EVERY===0)this.save();
+   if(this.n%SAVE_EVERY===0||(this.dirty&&this.n%20===0)){this.dirty=false;this.save()}
   }
  }
  send(){this.bcast(snapshot(this.G,false));flush(this.G)}
@@ -69,7 +79,7 @@ export class Room extends DurableObject{
    const s=JSON.stringify({t:'bird',s:c.seat,b:m.b});for(const o of this.conns)if(o!==c){try{o.ws.send(s)}catch{}}return}
   if(m.t==='start'&&!this.meta.started)this.start();
   if(m.t==='cmd'&&this.G&&this.meta.started){
-   command(this.G,c.seat,m,this.meta.seats.map((_,i)=>this.online(i)));
+   command(this.G,c.seat,m,this.meta.seats.map((_,i)=>this.online(i)));this.dirty=true; /* Bauten binnen 1 s sichern */
    if(!this.running())this.send();
   }
  }

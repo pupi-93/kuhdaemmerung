@@ -68,10 +68,19 @@ setInterval(()=>net instanceof Online&&net.send({t:'ping',c:performance.now()}),
 document.addEventListener('visibilitychange',()=>{if(!net)return;document.hidden?net.suspend():net.resume()});
 addEventListener('pagehide',()=>net instanceof Local&&net.save());
 const cmd=o=>net.send({t:'cmd',...o});
+/* Neue Version deployed? Dann still neu laden – Karte und Fortschritt liegen auf dem Server.
+   Sperre gegen Endlosschleifen: höchstens einmal pro Minute. */
+function reloadNew(){const t=+sessionStorage.ek_rl||0;if(Date.now()-t<60000)return;sessionStorage.ek_rl=Date.now();sessionStorage.ek_up=1;location.reload()}
+async function checkNew(){if(!window.__b||document.hidden)return;
+ const r=await fetch('/api/v',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
+ if(r&&r.b&&r.b!==window.__b)reloadNew()}
+setInterval(checkNew,60000);document.addEventListener('visibilitychange',checkNew);
 
 function onMsg(m){
  if(m.t==='pong'){ping=Math.round(performance.now()-m.c);return}
- if(m.t==='hello'){me=m.seat;return}
+ if(m.t==='hello'){me=m.seat;
+  /* nach einem Deploy: neue Version still nachladen – Karte und Fortschritt liegen auf dem Server */
+  if(m.b){if(window.__b&&window.__b!==m.b){reloadNew();return}window.__b=m.b}return}
  if(m.t==='err'){showStart(m.m);net=null;return}
  if(m.t==='lobby'){lobby=m;if(!m.started)showLobby();return}
  if(m.t==='bird'){OB.set(m.s,{b:m.b,t:performance.now()});return}
@@ -681,5 +690,5 @@ resize();
 setTimeout(()=>{document.body.classList.toggle('fly',fly);$('flyBtn').textContent=fly?'🗺️':'🐦';$('birdBtn').textContent=(BIRDS[localStorage.ek_bird]||BIRDS.taubos).i});
 $('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt};
 const r0=new URLSearchParams(location.search).get('r');
-if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&name){connect(r0)}else showStart();
+if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&(name||sessionStorage.ek_up)){delete sessionStorage.ek_up;connect(r0)}else showStart();
 requestAnimationFrame(loop);
