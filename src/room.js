@@ -18,6 +18,10 @@ export class Room extends DurableObject{
   });
  }
  async fetch(req){
+  /* nur lesen: ist die Stadt gespeichert? (tritt nicht als Spieler bei) */
+  if(new URL(req.url).pathname==='/info'){const G=this.G;
+   return Response.json({started:this.meta.started,players:this.meta.seats.map(s=>s.name),online:this.conns.size,
+    saved:!!G,time:G?Math.round(G.time):0,pop:G?G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0):0,buildings:G?G.blds.length:0},{headers:{'cache-control':'no-store'}})}
   if(req.headers.get('Upgrade')!=='websocket')return new Response('WebSocket erwartet',{status:426});
   /* Nach einem Deploy läuft dieser Raum noch mit altem Code: sichern, alle trennen, neu starten.
      Die Spieler verbinden sich sofort wieder und landen im Raum mit dem neuen Code. */

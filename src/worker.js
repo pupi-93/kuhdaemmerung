@@ -14,6 +14,8 @@ export default{
    return Response.json({code},{headers:{'cache-control':'no-store'}});
   }
   if(url.pathname==='/api/v')return Response.json({b:BUILD},{headers:{'cache-control':'no-store'}});
+  const mi=url.pathname.match(/^\/api\/info\/([A-Z0-9]{4,8})$/);
+  if(mi)return env.ROOM.get(env.ROOM.idFromName(mi[1])).fetch('https://room/info');
   const m=url.pathname.match(/^\/ws\/([A-Z0-9]{4,8})$/);
   if(m){
    const stub=env.ROOM.get(env.ROOM.idFromName(m[1]));

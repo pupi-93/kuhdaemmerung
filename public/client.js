@@ -175,7 +175,7 @@ const scr2iso=(px,py)=>[(px-vw/2)/cam.z+cam.x,(py-vh/2)/cam.z+cam.y];
 const iso2scr=(ix,iy)=>[(ix-cam.x)*cam.z+vw/2,(iy-cam.y)*cam.z+vh/2];
 const scrToWorld=(px,py)=>toWorld(...scr2iso(px,py));
 /* Bau-Vorschau: mit dem Finger liegt sie ein Stück über dem Finger, damit man sie sieht */
-const LIFT=64;let finger=null;
+const LIFT=110; /* Vorschau schwebt so weit über dem Finger, dass man sie sieht */let finger=null;
 const ghostAt=(px,py,k,lift=0)=>{const [wx,wy]=scrToWorld(px,py-lift),s=BUILD[k].s;finger=lift?[px,py]:null;return{k,x:Math.round(wx-s/2),y:Math.round(wy-s/2)}};
 function placeErr(k,x,y){
  const d=BUILD[k];
@@ -285,8 +285,8 @@ function ui(){
  const st=S.st,v=S.val;
  const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`,S.evs.fest&&`🍺 Fest ${S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=lobby?lobby.seats.filter((s,i)=>i!==me&&s.on).map(s=>s.name):[];
- $('top').innerHTML=GOODS.map(k=>`<span title="${GNAME[k]}">${ICON[k]} ${st[k]}</span>`).join('')+`<span>👥 ${S.pop}</span>`+
-  `<small>${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
+ $('top').innerHTML=GOODS.map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${S.pop}</span>`+
+  `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
  const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on});
@@ -355,7 +355,7 @@ function ui(){
  const key=info+B.map(b=>b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===lastUI)return;lastUI=key;
  $('info').textContent=info;const box=$('btns');box.textContent='';
- for(const b of B){const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.on)e.className='on';e.onclick=()=>{if(dndDone){dndDone=false;return}b.fn();lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
+ for(const b of B){const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.on)e.className='on';{const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t}e.onclick=()=>{if(dndDone){dndDone=false;return}b.fn();lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
 }
 function tradeButtons(add){
  const f=S.evs.tradeAt==='harbor'?1:.6;
@@ -385,14 +385,15 @@ cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(
  if(ptr.size===1){moved=0;down=[e.offsetX,e.offsetY];
   if(mode&&PAINT[mode]){const [x,y]=cellAt(e.offsetX,e.offsetY);paint={k:mode,x0:x,y0:y,cells:cellsOf(mode,x,y,x,y)}}
   else if(mode&&S)gh=ghostAt(e.offsetX,e.offsetY,mode,0);
-  else{const o=selObj();if(o&&sel.t==='r'&&canCmdReg(o)){const [sx,sy]=iso2scr(...iso(o.x,o.y));if(Math.hypot(sx-e.offsetX,sy-e.offsetY)<50)drag={sx,sy,to:null}}}
+  else{const cx=e.clientX,cy=e.clientY,ox=e.offsetX,oy=e.offsetY;holdT=setTimeout(()=>{if(moved>8||ptr.size!==1)return;const h=explainAt(ox,oy);if(h)showTip(h,cx,cy)},450);
+   const o=selObj();if(o&&sel.t==='r'&&canCmdReg(o)){const [sx,sy]=iso2scr(...iso(o.x,o.y));if(Math.hypot(sx-e.offsetX,sy-e.offsetY)<50)drag={sx,sy,to:null}}}
  }else{moved=99;paint=null;drag=null}pinch=0;ang=null;mid=null});
 cv.addEventListener('pointermove',e=>{if(flyMove(e))return;
  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
  if(ptr.size===1){moved+=Math.abs(dx)+Math.abs(dy);
   if(paint){const [x,y]=cellAt(e.offsetX,e.offsetY);paint.cells=cellsOf(paint.k,paint.x0,paint.y0,x,y);return}
   if(drag){if(moved>10)drag.to=[e.offsetX,e.offsetY];return}
-  if(gh){gh=ghostAt(e.offsetX,e.offsetY,gh.k,e.pointerType==='touch'?Math.min(LIFT,moved*1.5):0);edge=[e.offsetX,e.offsetY];return}
+  if(gh){gh=ghostAt(e.offsetX,e.offsetY,gh.k,e.pointerType!=='mouse'?Math.min(LIFT,moved*5):0);edge=[e.offsetX,e.offsetY];return}
   if(moved>8&&!gh){clearTimeout(holdT);cam.x-=dx/cam.z*GFX.pan;cam.y-=dy/cam.z*GFX.pan}return}
  gh=null;
  const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
@@ -409,7 +410,7 @@ cv.addEventListener('pointerup',e=>{if(flyUp(e))return;
  if(ptr.size===1&&paint){const cells=paint.cells.filter(c=>paintOk(paint.k,c));if(cells.length){if(!plan||plan.k!==paint.k)plan={k:paint.k,segs:[]};plan.segs.push(cells)}else say('Hier geht das nicht.');paint=null;lastUI='';ui()}
  else if(ptr.size===1&&drag&&drag.to){const o=selObj();if(o){const [tx,ty]=scrToWorld(drag.to[0],drag.to[1]),dx=tx-o.x,dy=ty-o.y,l=Math.hypot(dx,dy)||1;cmd({c:'reg',id:o.id,x:tx,y:ty,fx:dx/l,fy:dy/l});TGT.set(o.id,[tx,ty])}}
  else if(ptr.size===1&&gh){placeGhost()}
- else if(ptr.size===1&&moved<=8){tap(...scr2iso(e.offsetX,e.offsetY));lastUI='';ui()}
+ else if(ptr.size===1&&moved<=8&&!tipShown){tap(...scr2iso(e.offsetX,e.offsetY));lastUI='';ui()}
  drag=null;gh=null;finger=null;edge=null;ptr.delete(e.pointerId)});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(flying()){const dy=e.deltaY*(e.deltaMode===1?33:1);bird.altShare=bird.altShare+dy*.0012;return}const dy=e.deltaY*(e.deltaMode===1?33:1);zoomAt(e.offsetX,e.offsetY,Math.exp(-dy*.0015))},{passive:false});
 cv.addEventListener('pointercancel',e=>{FP.delete(e.pointerId);stkShow();clearTimeout(holdT);paint=null;drag=null;gh=null;ptr.delete(e.pointerId)});
@@ -574,6 +575,7 @@ function flyDown(e){
  cv.setPointerCapture(e.pointerId);
  const side=e.offsetX<vw*.62?'L':'R';for(const [k,f] of FP)if(f.side===side)FP.delete(k);
  FP.set(e.pointerId,{side,ox:e.offsetX,oy:e.offsetY,x:e.offsetX,y:e.offsetY,t0:performance.now(),moved:0,val:sliderVal()});
+ {const pid=e.pointerId,ox=e.offsetX,oy=e.offsetY,cx=e.clientX,cy=e.clientY;clearTimeout(holdT);holdT=setTimeout(()=>{const f=FP.get(pid);if(f&&f.moved<=10){const h=explainAt(ox,oy);if(h)showTip(h,cx,cy)}},450)}
  stkShow();return true;
 }
 function flyMove(e){
@@ -635,11 +637,52 @@ function drawBirds(dpr){
  if(flying())one(bird.pack(),null,bird.bank,bird.v/bird.p.vMax);
 }
 
+/* ---------- Gedrückt halten = Erklärung ---------- */
+const GTIP={wood:'🪵 Holz – vom Holzfäller am Wald. Für fast alle Gebäude, Wege und Wälle.',clay:'🧱 Lehm – aus der Lehmgrube. Für Töpferei und Schänke.',
+ stone:'🪨 Tuffstein – aus dem Steinbruch. Für Brunnen, Backhaus, Hafen und den Altar.',grain:'🌾 Getreide – vom Gehöft. Wird zu Brot und Bier. Im Winter wächst nichts.',
+ fish:'🐟 Fisch – vom Fischer am Rhein. Nahrung, auch für Regimenter.',bread:'🍞 Brot – aus dem Backhaus. Die beste Nahrung.',
+ pottery:'🏺 Keramik – aus der Töpferei. Große Langhäuser brauchen sie; tauscht man beim Händler gegen römische Waren.',
+ roman:'🍷 Römische Waren – nur vom römischen Händler. Für die Ara Ubiorum.',beer:'🍺 Bier (Cervesia) – aus der Schänke. Sorgt für Geselligkeit, für eine Runde braucht man 12.'};
+const BARTIP='Obere Zeile: Jahr und Jahreszeit · 😊 Zufriedenheit · 🍞 💧 🛡️ 🍺 = wie viele Häuser mit Nahrung, Wasser, Sicherheit und Geselligkeit versorgt sind · 💼 Arbeiter/Arbeitsplätze · 🏠 ob Leute zuziehen.';
+const TERN={[GRASS]:'🌿 Wiese – hier kann man alles bauen.',[AUE]:'🌱 Rheinaue – fruchtbar: Gehöfte bringen hier +50 %. Bei Hochwasser überflutet.',
+ [WATER]:'🌊 Rhein – Fischer und Hafen müssen direkt ans Ufer.',[BACH]:'💧 Bach (Duffesbach) – ein Weg darüber wird zur Brücke.',
+ [ROAD]:'🛣️ Weg – Häuser wachsen nur an Wegen, Träger laufen hier schneller.',[BRIDGE]:'🌉 Brücke',[WALL]:'🪵 Holz-Erd-Wall – hält Germanen auf.',
+ [GATE]:'🚪 Tor im Wall – eure Leute kommen durch, Feinde nicht.',[DIKE]:'⛰️ Damm – hält das Hochwasser ab.',2:'🌲 Wald – Holzfäller brauchen ihn in der Nähe.',
+ 3:'🟤 Lehmboden – für die Lehmgrube.',4:'🪨 Tuffstein – für den Steinbruch.',7:'🪨 Furt – flache Stelle im Bach.'};
+function buildTip(k){const d=BUILD[k]||PAINT[k];if(!d)return'';
+ const l=[`<b>${d.i} ${d.n}</b>`,d.d||''];
+ if(d.out)l.push(`Erzeugt ${d.inp?Object.entries(d.inp).map(([g,n])=>n+' '+ICON[g]).join(' + ')+' → ':''}${d.amt} ${ICON[d.out]} ${GNAME[d.out]} alle ${d.t} s`);
+ if(d.jobs)l.push(`👷 ${d.jobs} Arbeiter`);if(d.r)l.push(`Wirkt im Umkreis von ${d.r} Feldern`);
+ if(d.cost&&Object.keys(d.cost).length)l.push('Kostet '+costStr(d.cost));
+ return l.filter(Boolean).join('<br>')}
+function explainAt(px,py){
+ if(!S||!R)return'';const [ix,iy]=scr2iso(px,py),[fx,fy]=toWorld(ix,iy),x=Math.floor(fx),y=Math.floor(fy);if(!inb(x,y))return'';
+ const r=regAt(ix,iy);if(r)return r.side===1?'⚔️ <b>Germanen</b> – greifen die Siedlung an. Schickt Regimenter hin oder schützt euch mit Wall und Wachposten.':`🛡️ <b>Regiment</b> – ${r.men} Mann, Moral ${Math.round(r.morale)} %. Antippen, dann Ziel antippen oder vom Regiment wegziehen.`;
+ const b=TB[id(x,y)]?BL.get(TB[id(x,y)]):buildingAt([...BL.values()],ix,iy);
+ if(b&&b.k==='hut'){const L=LV[b.lv]||LV[0],nx=LV[b.lv+1];
+  return`<b>🛖 ${L.n}</b> – ${b.res}/${L.cap} Bewohner<br>Braucht: ${L.need.map(n=>NEEDN[n]).join(', ')}`+(nx?`<br>Aufstieg zum ${nx.n} mit: ${nx.need.map(n=>NEEDN[n]).join(', ')}`:'')}
+ if(b)return buildTip(b.k)+(BUILD[b.k].jobs?`<br>Jetzt: ${b.wk||0}/${BUILD[b.k].jobs} Arbeiter`:'');
+ if(ZN[id(x,y)]&&TT[id(x,y)]!==ROAD)return'🏠 <b>Wohnzone</b> – hier entstehen Häuser, sobald ein Weg angrenzt und Nahrung da ist.';
+ return TERN[TT[id(x,y)]]||''}
+const tipEl=document.createElement('div');tipEl.id='tip';document.body.appendChild(tipEl);
+let tipT=0,tipP=null,tipShown=false;
+function showTip(html,x,y){tipEl.innerHTML=html;tipEl.style.display='block';tipShown=true;
+ const r=tipEl.getBoundingClientRect();tipEl.style.left=clamp(x-r.width/2,6,innerWidth-r.width-6)+'px';
+ tipEl.style.top=(y-r.height-60>6?y-r.height-60:Math.min(innerHeight-r.height-6,y+50))+'px';try{navigator.vibrate&&navigator.vibrate(15)}catch{}}
+addEventListener('pointerdown',e=>{tipEl.style.display='none';tipShown=false;clearTimeout(tipT);
+ const el=e.target.closest&&e.target.closest('[data-tip]');if(!el)return;tipP=[e.clientX,e.clientY];
+ tipT=setTimeout(()=>{if(dnd&&dnd.on)return;dnd=null;showTip(el.dataset.tip,tipP[0],tipP[1])},450)},true);
+addEventListener('pointermove',e=>{if(tipP&&Math.hypot(e.clientX-tipP[0],e.clientY-tipP[1])>10){clearTimeout(tipT);tipP=null}},true);
+addEventListener('pointerup',()=>{clearTimeout(tipT);tipP=null},true);
+/* nach einer Erklärung löst das Loslassen nichts aus */
+addEventListener('click',e=>{if(tipShown){e.stopPropagation();e.preventDefault()}},true);
+addEventListener('contextmenu',e=>e.preventDefault());
+
 /* ---------- Gebäude per Drag & Drop aus dem Baumenü ---------- */
 let dnd=null,dndDone=false,edge=null,edgeT=0;
 function dndStart(e,k,fn){
  if(!S)return;
- dnd={k,fn,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,touch:e.pointerType==='touch'};
+ dnd={k,fn,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,touch:e.pointerType!=='mouse'};
  try{e.target.releasePointerCapture(e.pointerId)}catch{}
 }
 function dndInfo(){
