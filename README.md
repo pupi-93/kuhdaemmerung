@@ -55,6 +55,18 @@ Handy 1–5 ──WebSocket──► Worker (/ws/CODE) ──► Durable Object 
 
 `public/render_pixel.js`, `pix.js`, `terrain.js`, `bld.js`, `units.js` gehören zum alten Kuhdämmerung-Spiel und werden nicht mehr geladen.
 
+## Cloudflare-Grenzen im Blick
+
+Läuft im kostenlosen Workers-Plan. `node tools/limits.mjs` zeigt den Verbrauch von heute (UTC) gegen die Tagesgrenzen
+(braucht `CLOUDFLARE_API_TOKEN` mit „Account Analytics: Read“). Eine tägliche Prüfung meldet sich, sobald ein Wert über 50 % liegt.
+
+| Grenze pro Tag (gratis) | Wofür bei uns | Grob verbraucht |
+|---|---|---|
+| 100.000 Worker-Anfragen | Seite laden, WebSocket öffnen | ~15 pro Besuch |
+| 100.000 Durable-Object-Anfragen | eingehende Nachrichten (20 = 1 Anfrage): Vogel 4/s, Ping, Befehle | ~750 pro Spieler und Stunde |
+| 13.000 GB-s Durable-Object-Dauer | Köln läuft, solange einer online ist | ~460 pro Spielstunde → ~28 Spielstunden pro Tag |
+| 100.000 geschriebene Zeilen | Speichern alle 15 s | ~480 pro Spielstunde |
+
 ## Entwicklung
 
 ```
