@@ -13,7 +13,8 @@ Die Spieler sind Köln und führen die Stadt von der Ubier-Siedlung bis heute �
 | Epochen | Ubier → CCAA → Fränkisch → Mittelalter → Neuzeit → Industrie → Heute → Zukunftsepochen |
 | Epochenwechsel | Historische Meilensteine (3–4 echte Bauwerke bzw. Ziele je Epoche) |
 | Dauer | Endlos. Ein dauerhaftes Köln pro Raum, kein Partie-Ende |
-| Offline | Die Zeit pausiert, solange niemand spielt |
+| Spieler | 1–5 pro Köln. Einstieg jederzeit per Raumcode, auch lange nach dem Start. Jeder behält seinen Platz dauerhaft |
+| Offline | Köln läuft, sobald mindestens ein Spieler online ist. Ist niemand da, pausiert die Zeit |
 | Scheitern | Köln geht nie unter, es gibt nur Rückschläge (Brand, Pest, Plünderung) |
 | Koop | Frei wählbare Rollen (Baumeister, Händler, Feldherr, Priester …). Jeder darf alles, bekommt aber Aufgaben seiner Rolle vorgeschlagen |
 | Bewohner | Volles SimCity, Werte werden aber je Epoche freigeschaltet (siehe unten) |
@@ -45,6 +46,7 @@ Ein Haus steigt auf eine höhere Stufe (Anno), sobald die Siedler-Warenketten es
 | Formationen | Linie, Keil, später Schildkröte (ab CCAA), je Epoche neue |
 | Moral | Flankenangriffe und Verluste senken die Moral, bei zu wenig Moral flieht das Regiment |
 | Tempo | Zeitlupe während der Schlacht, damit man am Handy steuern kann |
+| Kommando | Wer ein Regiment rekrutiert, führt es. Ist der Besitzer offline, übernimmt ein Spieler mit der Feldherr-Rolle. Gibt es keinen, hält das Regiment seine Stellung |
 | Herkunft | Regimenter werden aus Einwohnern rekrutiert und fehlen solange der Wirtschaft |
 
 ## Late-Game-Ziele
@@ -96,9 +98,18 @@ Jeder Abschnitt braucht Ressourcen seiner Epoche. Der fertige Dom bringt viele W
 | Missernte | Nahrung knapp | Vorräte, Handel |
 | Römischer Händler | Tausch gegen römische Waren | wird für den Altar gebraucht |
 
+## Technik-Änderungen am Server (`src/room.js`)
+
+| Heute | Neu |
+|---|---|
+| Läuft nur, wenn alle Spieler online sind | Läuft, sobald einer online ist |
+| Kein Beitritt nach dem Start | Beitritt jederzeit, maximal 5 Plätze |
+| Räume ohne Verbindung werden gelöscht | Köln wird dauerhaft gespeichert, nie automatisch gelöscht |
+| Spielstand mit ~1 KB, 10-mal pro Sekunde | Nur Warenströme und Regimenter senden, Träger-Figuren rechnet das Handy selbst |
+
 ## Offene Punkte
 
 - Endlosspiel braucht Abwechslung: Ereignisse zufällig in Reihenfolge und Stärke?
-- Solo-Modus: übernimmt ein Spieler alle Rollen?
+- Solo: Ein Spieler bekommt die Vorschläge aller Rollen?
 - Kartengröße und -maßstab für das echte Köln (heute 80×120 Felder)
 - Inhalte der Zukunftsepochen
