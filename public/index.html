@@ -53,6 +53,9 @@ body:not(.fly) #stk{display:none}
 #panel button{background:linear-gradient(#41604a,#2d4534);border:1px solid #ffffff1a;border-radius:10px;padding:5px 4px;min-height:48px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center;box-shadow:0 3px 0 #0006;font:700 12px system-ui;line-height:1.2;overflow-wrap:anywhere;hyphens:auto;transition:transform .08s,box-shadow .08s}
 #btns .gl{grid-column:1/-1;font-size:11px;font-weight:700;letter-spacing:.04em;color:#ffe680;opacity:.85;margin:4px 2px 0;border-bottom:1px solid #ffffff1a;padding-bottom:2px}
 #btns .gl:first-child{margin-top:0}
+#panel button{position:relative}
+#panel kbd{display:none;position:absolute;top:-6px;right:-3px;z-index:1;min-width:16px;padding:0 4px;border-radius:4px;background:#000a;border:1px solid #ffffff30;font:700 10px/15px ui-monospace,monospace;color:#ffe680;text-align:center}
+@media (hover:hover) and (pointer:fine){#panel kbd{display:block}}
 #panel button:active{transform:translateY(2px);box-shadow:0 1px 0 #0006}
 #panel button small{font-size:10.5px;font-weight:500;color:#d6e0c8;margin-top:3px;line-height:1.2}
 #panel button:disabled{opacity:.42;filter:saturate(.4);box-shadow:none}

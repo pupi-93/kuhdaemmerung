@@ -20,7 +20,7 @@ Die Vorschau zeigt Platz und Versorgungskreis: grün = geht, rot = geht nicht (G
 ## Menü & Ton
 
 Hauptmenü in Gruppen: 🏗️ Bauen · 🎭 Aktionen · 🏛️ Stadt. Das Baumenü ist nach Essen, Rohstoffen, Versorgung und Schutz sortiert.
-Soundeffekte (live synthetisiert, ohne Dateien): Boing beim Bauen, Kuh-Muhen, Ka-Ching beim Händler, Schunkel-Walzer beim Fest, Kazoo-Alarm bei Überfällen, Posaune bei Fehlern. Ton an/aus im Stadt-Menü, Lautstärke unter ⚙️.
+Soundeffekte (live synthetisiert, ohne Dateien): Boing beim Bauen, Kuh-Muhen, Ka-Ching beim Händler, Schunkel-Walzer beim Fest, Kazoo-Alarm bei Überfällen, Posaune bei Fehlern. Hotkeys (Tastenname steht auf dem Knopf): 1–9, 0, X, C, V, B, N der Reihe nach, Esc = Zurück, ↵ = Bauen/Fertig, Z = Rückgängig, P = Pause, T = Ton, M = Karte/Vogel. Ton an/aus im Stadt-Menü, Lautstärke unter ⚙️.
 
 ## Rollen
 
