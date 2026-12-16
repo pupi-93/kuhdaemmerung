@@ -104,10 +104,10 @@ Man fliegt als Vogel über Köln und führt von oben Regie. Die Steuerung ist au
 
 | Punkt | Umsetzung |
 |---|---|
-| Lenken | Handy wie ein Lenkrad drehen; ohne Lagesensor lenkt der linke Daumen |
-| Höhe | Handy kippen oder linker Daumen; Höhe = Zoom |
-| Tempo | Schieber auf der rechten Hälfte |
-| Kamera | Blick in Flugrichtung, Vogel im unteren Drittel; die Karte dreht in 22,5°-Stufen, den Rest dreht das Bild |
+| Lenken | Standard: Daumen zeigt die Richtung. Wahlweise Neigen (Murmel) oder Lenkrad wie im Heli |
+| Höhe | Rechter Schieber (Lenkrad: Daumen/Kippen); Höhe = Zoom |
+| Tempo | Wie weit der Daumen draußen ist (Lenkrad: rechter Schieber); Sturzflug macht schnell |
+| Kamera | Folgt weich und schaut voraus; die Karte dreht sich beim Fliegen nie |
 | Regie | Kurz tippen wählt aus; beim Bauen hält der Vogel an |
 | Mitspieler | sehen sich gegenseitig als Vögel (4× pro Sekunde, nicht gespeichert) |
 | Vögel | Adler, Eule, Schleiereule, Schwalbe, Taubos, je mit eigenem Flugverhalten |

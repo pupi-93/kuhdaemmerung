@@ -10,27 +10,24 @@ Spielregeln und Hintergründe: [`docs/DESIGN-EWIG-KOELLE.md`](docs/DESIGN-EWIG-K
 
 ## Steuerung: Vogelflug 🐦
 
-Ihr fliegt als Vogel über Köln und führt von oben Regie. Die Steuerung stammt aus dem Köln-Heli (Modus 📱 LENKRAD).
+Ihr fliegt als Vogel über Köln und führt von oben Regie. Die Karte dreht sich beim Fliegen nie. Drei Steuerarten (🕊️ oben links):
 
-| Eingabe | Wirkung |
-|---|---|
-| 📱 Handy wie ein Lenkrad drehen | Kurve |
-| 📱 Oberkante zu sich / weg kippen | steigen / sinken |
-| 👉 rechte Bildschirmhälfte | Tempo-Schieber, bleibt stehen, wo man ihn lässt |
-| 👈 linker Daumen (Stick erscheint, wo er aufsetzt) | hoch/runter = Höhe, seitlich = seitwärts (ohne Lagesensor: lenken) |
-| 👆 kurz tippen | Gebäude oder Regiment auswählen |
-| ⌨️ ←/→ bzw. A/D, W/S, ↑/↓, Leertaste | Kurve, Höhe, Tempo, bremsen |
-| 🗺️ (oben links) | Vogelflug aus: klassische Karte zum Wischen und Zoomen |
+| Steuerart | Richtung | Rechter Schieber | Höhe |
+|---|---|---|---|
+| 👍 Daumen (Standard) | linker Daumen zeigt die Richtung auf dem Bildschirm, weit raus = schnell | Flughöhe | Schieber |
+| 📱 Neigen | Handy kippen wie eine Murmel (Daumen geht auch) | Flughöhe | Schieber |
+| 🚗 Lenkrad | wie im Köln-Heli: Handy drehen = Kurve | Tempo | linker Daumen hoch/runter, Handy kippen |
 
-Die Flughöhe bestimmt den Zoom: tief = nah dran, hoch = Überblick. Wer gerade baut, hält den Vogel an. Mitspieler sieht man als Vogel mit farbigem Ring.
+Kurz tippen wählt Gebäude oder Regimenter aus. Lässt man los, macht der Vogel sein Ding. Sturzflug macht schnell, Steigen kostet Tempo.
+Tastatur: Pfeile/WASD = Richtung, R/F = Höhe, Leertaste = bremsen (Lenkrad: A/D Kurve, W/S Höhe, ↑/↓ Tempo). 🗺️ schaltet zurück zur Karte.
 
 | Vogel | Flugverhalten |
 |---|---|
-| 🦅 Adler | hoch und ruhig, weite Kurven, die Thermik trägt ihn in der Kurve nach oben |
-| 🦉 Eule | lautlos und weich, gleitet lange, bremst blitzschnell |
-| 🤍 Schleiereule | tief und langsam, rüttelt bei Tempo 0 auf der Stelle |
-| 🐦 Schwalbe | pfeilschnell und wendig, steht nie still, im Sturzflug noch schneller |
-| 🕊️ Taubos | Kölns Stadttaube: flattert ruckartig, setzt sich bei Tempo 0 hin |
+| 🦅 Adler | hoch und ruhig, weite Kurven; losgelassen kreist er in der Thermik und steigt |
+| 🦉 Eule | ein paar Flügelschläge, dann langes Gleiten; bremst blitzschnell |
+| 🤍 Schleiereule | tief und langsam; losgelassen rüttelt sie auf der Stelle |
+| 🐦 Schwalbe | pfeilschnell und wendig, steht nie still, zieht Haken |
+| 🕊️ Taubos | Kölns Stadttaube: flattert eifrig und nickt; losgelassen setzt sie sich hin |
 
 ## Architektur
 

@@ -6,7 +6,7 @@ import {W,H,DT,VERSION,SEASON,SEAS,GOODS,ICON,GNAME,ROLES,RK,LV,NEEDN,BUILD,BK,P
  newGame,tick,command,snapshot,flush,pack,unpack} from './sim.js';
 import * as ISO from './render.js';
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
-import {Bird,BIRDS,BIRD_KEYS,drawBird} from './bird.js';
+import {Bird,BIRDS,BIRD_KEYS,STEERS,drawBird,tiltDir,wheelTurn} from './bird.js';
 import {Gyro} from './gyro.js';
 const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL}=ISO;
 VIEW.k=GFX.tilt;
@@ -161,10 +161,9 @@ const canCmdReg=r=>r&&r.side===0&&(r.owner===me||!lobby||!lobby.seats[r.owner]||
 const cv=$('c'),ctx=cv.getContext('2d');
 const cam={x:0,y:0,z:GFX.zoom};let vw=0,vh=0;
 let gh=null,holdT=0,paint=null,drag=null;
-let roll=0;
-/* Bildschirm ↔ Iso, mit der Bilddrehung des Vogelflugs */
-const scr2iso=(px,py)=>{const dx=px-vw/2,dy=py-vh/2,c=Math.cos(-roll),s=Math.sin(-roll);return[(dx*c-dy*s)/cam.z+cam.x,(dx*s+dy*c)/cam.z+cam.y]};
-const iso2scr=(ix,iy)=>{const dx=(ix-cam.x)*cam.z,dy=(iy-cam.y)*cam.z,c=Math.cos(roll),s=Math.sin(roll);return[dx*c-dy*s+vw/2,dx*s+dy*c+vh/2]};
+/* Bildschirm ↔ Iso */
+const scr2iso=(px,py)=>[(px-vw/2)/cam.z+cam.x,(py-vh/2)/cam.z+cam.y];
+const iso2scr=(ix,iy)=>[(ix-cam.x)*cam.z+vw/2,(iy-cam.y)*cam.z+vh/2];
 const scrToWorld=(px,py)=>toWorld(...scr2iso(px,py));
 const ghostAt=(px,py,k)=>{const [wx,wy]=scrToWorld(px,py),s=BUILD[k].s;return{k,x:Math.round(wx-s/2),y:Math.round(wy-s/2)}};
 function placeErr(k,x,y){
@@ -204,7 +203,7 @@ function draw(){
  if(covDirty&&S){COV=coverage([...BL.values()]);covDirty=false}
  const ghost=gh&&mode&&BUILD[mode]?{...gh,ok:!placeErr(gh.k,gh.x,gh.y)}:null;
  const ov=overlay||(mode&&BUILD[mode]&&BUILD[mode].cov)||(mode==='dike'?'flood':null);
- render(ctx,{roll:flying()?roll:undefined,vw,vh,cam,TT,ZN,FL,TB,BT,R,S,time:rt,sel:sel?[sel.id]:[],season:ssn(),dpr,BORN,ghost,overlay:ov,COV,paint:paint&&paint.cells.map(c=>[c,paintOk(paint.k,c)])});
+ render(ctx,{vw,vh,cam,TT,ZN,FL,TB,BT,R,S,time:rt,sel:sel?[sel.id]:[],season:ssn(),dpr,BORN,ghost,overlay:ov,COV,paint:paint&&paint.cells.map(c=>[c,paintOk(paint.k,c)])});
  drawBirds(dpr);
  if(drag&&drag.to){ /* Regiment: Ziel und Blickrichtung ziehen */
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.strokeStyle='#ffe066';ctx.lineWidth=3;ctx.setLineDash([8,6]);ctx.beginPath();ctx.moveTo(drag.sx,drag.sy);ctx.lineTo(drag.to[0],drag.to[1]);ctx.stroke();ctx.setLineDash([]);
@@ -364,9 +363,11 @@ cv.addEventListener('pointermove',e=>{if(flyMove(e))return;
  gh=null;
  const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),an=Math.atan2(b[1]-a[1],b[0]-a[0]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
  if(pinch&&d>0)zoomAt(m[0],m[1],d/pinch);
- if(ang!==null&&!flying()){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;VIEW.a+=da}
+ if(ang!==null&&!flying()){let da=an-ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+  /* um die Fingermitte drehen: der Punkt darunter bleibt liegen */
+  const [wx,wy]=scrToWorld(m[0],m[1]);VIEW.a+=da;const [ix,iy]=iso(wx,wy);cam.x=ix-(m[0]-vw/2)/cam.z;cam.y=iy-(m[1]-vh/2)/cam.z}
  /* zwei Finger gemeinsam: im Malmodus verschieben, sonst neigen */
- if(mid){if(mode){cam.x-=(m[0]-mid[0])/cam.z;cam.y-=(m[1]-mid[1])/cam.z}else VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3)}
+ if(mid){if(mode){cam.x-=(m[0]-mid[0])/cam.z;cam.y-=(m[1]-mid[1])/cam.z}else{const [wx,wy]=scrToWorld(m[0],m[1]);VIEW.k=clamp(VIEW.k+(m[1]-mid[1])*.005,.4,1.3);const [ix,iy]=iso(wx,wy);cam.x=ix-(m[0]-vw/2)/cam.z;cam.y=iy-(m[1]-vh/2)/cam.z}}
  pinch=d;ang=an;mid=m;
 });
 cv.addEventListener('pointerup',e=>{if(flyUp(e))return;
@@ -377,7 +378,7 @@ cv.addEventListener('pointerup',e=>{if(flyUp(e))return;
  else if(ptr.size===1&&mode&&BUILD[mode]&&moved<=8&&S){gh=ghostAt(e.offsetX,e.offsetY,mode);placeGhost()}
  else if(ptr.size===1&&moved<=8){tap(...scr2iso(e.offsetX,e.offsetY));lastUI='';ui()}
  drag=null;gh=null;ptr.delete(e.pointerId)});
-cv.addEventListener('wheel',e=>{e.preventDefault();if(flying()){const dy=e.deltaY*(e.deltaMode===1?33:1);bird.alt=Math.max(bird.p.aMin,Math.min(bird.p.aMax,bird.alt*Math.exp(dy*.002)));return}const dy=e.deltaY*(e.deltaMode===1?33:1);zoomAt(e.offsetX,e.offsetY,Math.exp(-dy*.0015))},{passive:false});
+cv.addEventListener('wheel',e=>{e.preventDefault();if(flying()){const dy=e.deltaY*(e.deltaMode===1?33:1);bird.altShare=bird.altShare+dy*.0012;return}const dy=e.deltaY*(e.deltaMode===1?33:1);zoomAt(e.offsetX,e.offsetY,Math.exp(-dy*.0015))},{passive:false});
 cv.addEventListener('pointercancel',e=>{FP.delete(e.pointerId);stkShow();clearTimeout(holdT);paint=null;drag=null;gh=null;ptr.delete(e.pointerId)});
 
 /* ---------- Grafik-Einstellungen ---------- */
@@ -485,112 +486,117 @@ function showHist(k){
  $('histOk').onclick=hideOv;
 }
 
-/* ---------- Vogelflug (Steuerung aus dem Köln-Heli, Modus LENKRAD) ---------- */
+/* ---------- Vogelflug ---------- */
 const gyro=new Gyro();if(location.hash==='#debug')window.__gy=gyro; /* nur zum Testen */
-let fly=localStorage.ek_fly!=='0',bird=null,camH=null,birdSent=0;
+let fly=localStorage.ek_fly!=='0',bird=null,birdSent=0;
+let steer=STEERS[localStorage.ek_steer]?localStorage.ek_steer:'daumen';
 const OB=new Map();   /* Vögel der Mitspieler: Platz → {b,t} */
 const FP=new Map();   /* Finger im Flug: id → {side,ox,oy,x,y,t0,moved} */
 const keys=new Set();
 const KMH=5.4;        /* 1 Feld/s ≈ 5,4 km/h (1 Feld ≈ 1,5 m) */
 const flying=()=>fly&&!!S&&!!bird;
 const frozen=()=>!!mode||ov.style.display==='flex'||ov.style.display==='block';
+const needGyro=()=>steer!=='daumen';
 function ensureBird(){
  if(bird||!S)return;
  const k=BIRDS[localStorage.ek_bird]?localStorage.ek_bird:'taubos',[x,y]=toWorld(cam.x,cam.y);
- bird=new Bird(k,x,y);camH=bird.h;if(location.hash==='#debug')window.__bird=bird;
+ bird=new Bird(k,x,y);if(location.hash==='#debug')window.__bird=bird;
 }
 function setFly(on){
  fly=on;localStorage.ek_fly=on?'1':'0';document.body.classList.toggle('fly',on);$('flyBtn').textContent=on?'🗺️':'🐦';
- if(on){bird=null;ensureBird();gyro.enable()}else{roll=0;FP.clear();stkShow()}
+ if(on){bird=null;ensureBird();if(needGyro())gyro.enable()}else{FP.clear();stkShow()}
 }
 $('flyBtn').onclick=()=>setFly(!fly);
-$('birdBtn').onclick=()=>{gyro.enable();showBirds()};
+$('birdBtn').onclick=()=>showBirds();
 function showBirds(){
+ const help={daumen:'👈 Linker Daumen zeigt, wohin es geht. Weit raus = schnell.<br>👉 Rechts: Flughöhe (oben = Überblick).',
+  neigen:'📱 Handy kippen wie eine Murmel: dahin fliegt der Vogel.<br>👉 Rechts: Flughöhe. Der Daumen geht auch.',
+  lenkrad:'📱 Handy wie ein Lenkrad drehen = Kurve (wie im Köln-Heli).<br>👉 Rechts: Tempo. 👈 Daumen hoch/runter = Höhe.'};
  ov.innerHTML=`<div><h1>Welcher Vogel bist du?</h1>
- <p>Ihr fliegt über Köln und führt von oben Regie. Steuerung wie im Köln-Heli:</p>
- <ul><li>📱 Handy wie ein <b>Lenkrad</b> drehen = Kurve</li><li>👉 Rechte Hälfte: <b>Tempo</b>-Schieber</li><li>👈 Linker Daumen hoch/runter = <b>Höhe</b>${gyro.state==='on'?'':' (ohne Lagesensor lenkt er auch)'}</li><li>👆 Kurz tippen = Gebäude oder Regiment auswählen</li><li>⌨️ ←/→ Kurve, W/S Höhe, ↑/↓ Tempo, Leertaste bremsen</li></ul>
+ <div class="row">${Object.entries(STEERS).map(([k,n])=>`<button class="${steer===k?'':'alt'}" data-s="${k}" style="font-size:13px;padding:6px 4px">${n}</button>`).join('')}</div>
+ <p style="margin-top:8px">${help[steer]}<br>👆 Kurz tippen = auswählen. Loslassen = der Vogel macht sein Ding.</p>
  ${BIRD_KEYS.map(k=>`<button class="${bird&&bird.kind===k?'':'alt'}" data-b="${k}">${BIRDS[k].i} ${BIRDS[k].n}<small>${BIRDS[k].d}</small></button>`).join('')}</div>`;
  ov.style.display='flex';
- ov.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{localStorage.ek_bird=b.dataset.b;if(bird)bird.set(b.dataset.b);$('birdBtn').textContent=BIRDS[b.dataset.b].i;gyro.calibrate(true);hideOv()});
+ ov.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{steer=b.dataset.s;localStorage.ek_steer=steer;if(needGyro()){gyro.enable();gyro.calibrate(true)}showBirds()});
+ ov.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{localStorage.ek_bird=b.dataset.b;if(bird)bird.set(b.dataset.b);$('birdBtn').textContent=BIRDS[b.dataset.b].i;if(needGyro()){gyro.enable();gyro.calibrate(true)}hideOv()});
 }
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys.add(e.code);if(flying()&&/^(Arrow|Space)/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
-const STK=$('stk'),SPD=$('spd');
+const STK=$('stk'),SPD=$('spd'),SR=55;
 function stkShow(){let st=null;for(const f of FP.values())if(f.side==='L')st=f;
  if(!st){STK.style.display='none';return}
- const r=cv.getBoundingClientRect(),R0=55;let dx=st.x-st.ox,dy=st.y-st.oy;const m=Math.hypot(dx,dy);if(m>R0-20){dx*=(R0-20)/m;dy*=(R0-20)/m}
+ let dx=st.x-st.ox,dy=st.y-st.oy;const m=Math.hypot(dx,dy);if(m>SR-20){dx*=(SR-20)/m;dy*=(SR-20)/m}
  STK.style.display='block';STK.style.left=st.ox+'px';STK.style.top=st.oy+'px';STK.firstElementChild.style.transform=`translate(${dx}px,${dy}px)`}
-/* Tempo-Schieber: die Höhe des Daumens auf der Leiste = Tempo, über/unter der Leiste = alles/nichts */
-function spdFromY(y){const r=SPD.getBoundingClientRect(),c=cv.getBoundingClientRect();bird.lever=Math.max(0,Math.min(1,1-(y+c.top-r.top)/Math.max(1,r.height)))}
+/* rechter Schieber: Daumenhöhe auf der Leiste = Wert (Höhe, im Lenkrad-Modus Tempo) */
+function sliderY(y){const r=SPD.getBoundingClientRect(),c=cv.getBoundingClientRect(),f=Math.max(0,Math.min(1,1-(y+c.top-r.top)/Math.max(1,r.height)));
+ if(steer==='lenkrad')bird.lever=f;else bird.altShare=f}
+const sliderVal=()=>steer==='lenkrad'?bird.lever:bird.altShare;
 function flyDown(e){
  if(!flying()||frozen())return false;
- /* ein ausgewähltes eigenes Regiment wird weiter per Ziehen befehligt */
  const o=selObj();if(o&&sel.t==='r'&&canCmdReg(o)){const [sx,sy]=iso2scr(...iso(o.x,o.y));if(Math.hypot(sx-e.offsetX,sy-e.offsetY)<50)return false}
  cv.setPointerCapture(e.pointerId);
- const side=e.offsetX<vw/2?'L':'R';for(const [k,f] of FP)if(f.side===side)FP.delete(k);
- FP.set(e.pointerId,{side,ox:e.offsetX,oy:e.offsetY,x:e.offsetX,y:e.offsetY,t0:performance.now(),moved:0,lever:bird.lever});
- if(side==='R')spdFromY(e.offsetY);
+ const side=e.offsetX<vw*.62?'L':'R';for(const [k,f] of FP)if(f.side===side)FP.delete(k);
+ FP.set(e.pointerId,{side,ox:e.offsetX,oy:e.offsetY,x:e.offsetX,y:e.offsetY,t0:performance.now(),moved:0,val:sliderVal()});
  stkShow();return true;
 }
 function flyMove(e){
  const f=FP.get(e.pointerId);if(!f)return false;
  f.moved+=Math.abs(e.offsetX-f.x)+Math.abs(e.offsetY-f.y);f.x=e.offsetX;f.y=e.offsetY;
- if(f.side==='R')spdFromY(e.offsetY);
+ if(f.side==='R'&&f.moved>10)sliderY(e.offsetY);
  stkShow();return true;
 }
 function flyUp(e){
  const f=FP.get(e.pointerId);if(!f)return false;FP.delete(e.pointerId);stkShow();
- /* kurz getippt: auswählen statt fliegen (und den Schieber zurück) */
- if(f.moved<=10&&performance.now()-f.t0<350){if(f.side==='R')bird.lever=f.lever;tap(...scr2iso(e.offsetX,e.offsetY));lastUI='';ui()}
+ if(f.moved<=10&&performance.now()-f.t0<350){tap(...scr2iso(e.offsetX,e.offsetY));lastUI='';ui()}   /* kurz getippt: auswählen */
  return true;
 }
+/* Bildschirmrichtung → Weltrichtung (gleiche Länge) */
+function scrDir(sx,sy){const m=Math.hypot(sx,sy);if(m<1e-3)return null;const a=toWorld(cam.x,cam.y),b=toWorld(cam.x+sx/m*40,cam.y+sy/m*40),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return[dx/l*Math.min(1,m),dy/l*Math.min(1,m)]}
+let camV=null;
 function flyStep(dt){
  document.body.classList.toggle('fly',fly&&!!S);
  if(!fly||!S)return;
  ensureBird();
- const k=c=>keys.has(c)?1:0;
- const th={turn:k('ArrowRight')+k('KeyD')-k('ArrowLeft')-k('KeyA'),climb:k('KeyW')-k('KeyS'),brake:k('Space')};
- const dl=k('ArrowUp')-k('ArrowDown');if(dl)bird.lever=Math.max(0,Math.min(1,bird.lever+dl*.6*dt));
+ const k=c=>keys.has(c)?1:0,c={mode:steer,brake:k('Space')};
+ let sx=0,sy=0,turn=0,climb=0;
+ if(steer==='lenkrad'){turn=k('ArrowRight')+k('KeyD')-k('ArrowLeft')-k('KeyA');climb=k('KeyW')-k('KeyS');
+  const dl=k('ArrowUp')-k('ArrowDown');if(dl)bird.lever=Math.max(0,Math.min(1,bird.lever+dl*.6*dt))}
+ else{sx=k('ArrowRight')+k('KeyD')-k('ArrowLeft')-k('KeyA');sy=k('ArrowDown')+k('KeyS')-k('ArrowUp')-k('KeyW');
+  const n=Math.hypot(sx,sy);if(n){sx/=n;sy/=n}
+  if(k('KeyR')||k('KeyF'))bird.altShare=bird.altShare+(k('KeyR')-k('KeyF'))*.5*dt}
  for(const f of FP.values())if(f.side==='L'){
-  const dx=Math.max(-1,Math.min(1,(f.x-f.ox)/45)),dy=Math.max(-1,Math.min(1,(f.y-f.oy)/45)),dz=(v,d)=>Math.abs(v)<d?0:(v-Math.sign(v)*d)/(1-d);
-  th.climb=-dz(dy,.12);
-  if(gyro.live)th.side=dz(dx,.08);else th.turn=Math.max(-1,Math.min(1,th.turn+dz(dx,.08)));
+  const dx=(f.x-f.ox)/(SR-15),dy=(f.y-f.oy)/(SR-15);
+  if(steer==='lenkrad'){climb=-Math.max(-1,Math.min(1,dy));if(Math.abs(climb)<.15)climb=0;if(!gyro.live)turn=Math.max(-1,Math.min(1,dx))}
+  else{sx=dx;sy=dy}
  }
- const g=frozen()?null:gyro.read(dt);
- if(!frozen()){
-  /* Bildschirm-Richtung: Tastatur-/Stick-Kurve wirkt im Sinn der Ansicht (Kopf oben) */
-  bird.input(g,th);bird.step(dt,W,H);
- }
- /* Kamera: blickt etwas voraus, folgt der Richtung weich, Höhe = Zoom */
- let d=bird.h-camH;d=Math.atan2(Math.sin(d),Math.cos(d));camH+=d*Math.min(1,dt*3);
- const zt=bird.zoom(GFX.zoomMax);cam.z+=(zt-cam.z)*Math.min(1,dt*3);
- /* Karte in Stufen drehen (der Boden wird dann neu gezeichnet), den Rest dreht das Bild.
-    Mit Nachlauf, damit eine Kurve an der Stufengrenze nicht ständig hin und her schaltet */
- const STEP=Math.PI/8,want=5*Math.PI/4-camH;let dv=want-VIEW.a;dv=Math.atan2(Math.sin(dv),Math.cos(dv));
- if(Math.abs(dv)>STEP*.7)VIEW.a=Math.round(want/STEP)*STEP;
- const a=iso(bird.x,bird.y),b=iso(bird.x+Math.cos(camH),bird.y+Math.sin(camH));roll=-Math.PI/2-Math.atan2(b[1]-a[1],b[0]-a[0]);
- roll=Math.atan2(Math.sin(roll),Math.cos(roll));
- /* der Vogel sitzt im unteren Drittel, vor ihm liegt die Stadt */
- const Y=vh*.16/cam.z;cam.x=a[0]-Y*Math.sin(roll);cam.y=a[1]-Y*Math.cos(roll);
+ const g=frozen()?null:needGyro()?gyro.read(dt):null;
+ if(steer==='neigen'&&!FP.size&&!sx&&!sy&&g){const d=tiltDir(g);sx=d[0];sy=d[1]}
+ if(steer==='lenkrad'&&g)turn=Math.max(-1,Math.min(1,turn+wheelTurn(g)));
+ c.dir=scrDir(sx,sy);c.turn=turn;c.climb=climb;
+ if(!frozen())bird.step(dt,c,W,H);
+ /* Kamera: weich hinterher, schaut etwas voraus; die Karte dreht sich nie */
+ const la=bird.v*.45,[tx,ty]=iso(bird.x+Math.cos(bird.h)*la,bird.y+Math.sin(bird.h)*la);
+ if(!camV){cam.x=tx;cam.y=ty;camV=1}
+ const f=Math.min(1,dt*3.5);cam.x+=(tx-cam.x)*f;cam.y+=(ty-cam.y)*f;
+ const zt=bird.zoom(GFX.zoomMax);cam.z+=(zt-cam.z)*Math.min(1,dt*2);
  /* Anzeige */
- SPD.style.setProperty('--v',bird.lever.toFixed(3));
- SPD.lastElementChild.textContent=Math.round(bird.v*KMH)+' km/h';
- $('hud').textContent=`${bird.p.i} ${bird.p.n} · ↕ ${Math.round(bird.alt)} m${bird.sit?' · sitzt':bird.p.hover&&bird.v<1?' · rüttelt':''}${gyro.state==='denied'?' · 📱 Sensor gesperrt, Daumen lenkt':gyro.state==='on'&&!gyro.live?' · 📱 kein Sensor, Daumen lenkt':''}`;
- /* den Mitspielern zeigen (4× pro Sekunde) */
+ SPD.style.setProperty('--v',sliderVal().toFixed(3));
+ SPD.lastElementChild.textContent=steer==='lenkrad'?Math.round(bird.v*KMH)+' km/h':'↕ '+Math.round(bird.altC)+' m';
+ $('hud').textContent=`${bird.p.i} ${Math.round(bird.v*KMH)} km/h · ${Math.round(bird.alt)} m${bird.sit?' · sitzt':bird.p.idle==='hover'&&bird.v<1?' · rüttelt':''}${needGyro()&&gyro.state==='denied'?' · 📱 gesperrt, Daumen geht':needGyro()&&gyro.state==='on'&&!gyro.live?' · 📱 kein Sensor, Daumen geht':''}`;
  if(net instanceof Online&&(birdSent-=dt)<=0){birdSent=.25;net.send({t:'bird',b:bird.pack()})}
 }
 function drawBirds(dpr){
  if(!flying()&&!OB.size)return;
  ctx.setTransform(dpr,0,0,dpr,0,0);
- const one=(b,col)=>{
+ const one=(b,col,bank,spd)=>{
   const [x,y,h,alt,ki,wg]=b,kind=BIRD_KEYS[ki]||'taubos',z=alt*.7;
   const s0=iso2scr(...iso(x,y)),s1=iso2scr(...iso(x,y,z)),s2=iso2scr(...iso(x+Math.cos(h),y+Math.sin(h),z));
-  drawBird(ctx,kind,s1[0],s1[1],Math.atan2(s2[1]-s1[1],s2[0]-s1[0]),wg,Math.max(1.6,Math.min(3.2,cam.z*2.2)),s0,col);
+  drawBird(ctx,kind,s1[0],s1[1],Math.atan2(s2[1]-s1[1],s2[0]-s1[0]),wg,Math.max(1.5,Math.min(3,cam.z*2)),s0,col,bank,spd);
  };
  const now=performance.now();
- for(const [s,o] of OB){if(now-o.t>5000){OB.delete(s);continue}if(s!==me)one(o.b,PCOL[s])}
- if(flying())one(bird.pack(),null);
+ for(const [s,o] of OB){if(now-o.t>5000){OB.delete(s);continue}if(s!==me)one(o.b,PCOL[s],0,0)}
+ if(flying())one(bird.pack(),null,bird.bank,bird.v/bird.p.vMax);
 }
 
 /* ---------- Hauptschleife ---------- */
@@ -603,7 +609,7 @@ function loop(t){
 }
 resize();
 setTimeout(()=>{document.body.classList.toggle('fly',fly);$('flyBtn').textContent=fly?'🗺️':'🐦';$('birdBtn').textContent=(BIRDS[localStorage.ek_bird]||BIRDS.taubos).i});
-$('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt;if(flying())setFly(false)};
+$('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt};
 const r0=new URLSearchParams(location.search).get('r');
 if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&name){connect(r0)}else showStart();
 requestAnimationFrame(loop);

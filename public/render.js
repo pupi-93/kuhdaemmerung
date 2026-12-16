@@ -140,7 +140,7 @@ function tile(x,y,TT,s){
  if(s===0&&deco>.6&&t===GRASS)for(let i=0;i<3;i++){const p=at(.2+.6*hs(x,y,i+50),.2+.6*hs(x,y,i+60));circ(p[0],p[1]-1,1.8,['#fff','#ffe14d','#ff8ec7','#b58cff'][(hs(x,y,i+70)*4)|0])}
  if(s===2&&deco>.45)for(let i=0;i<4;i++){const p=at(.15+.7*hs(x,y,i+50),.15+.7*hs(x,y,i+60));ell(p[0],p[1],2.4,1.3,['#e0812c','#c9452a','#e8b23a'][i%3])}
 }
-const GCACHE=new Map();let infos=[],infoKey='',frameNo=0;
+const GCACHE=new Map();let infos=[],infoKey='',frameNo=0,lastVk='',stillN=0;
 function makeInfos(){
  const out=[];
  for(let by=0;by*BS<H;by++)for(let bx=0;bx*BS<W;bx++){
@@ -413,22 +413,35 @@ export function render(ctx,st){
  if(!R)return;
  const vk=VIEW.a.toFixed(4)+'|'+VIEW.k.toFixed(3);
  if(vk!==infoKey){infoKey=vk;infos=makeInfos()}
- ctx.translate(vw/2,vh/2);if(st.roll)ctx.rotate(st.roll);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
- /* Vogelflug dreht das Bild: dann den ganzen Kreis um die Mitte zeichnen */
- const rr=st.roll!==undefined?Math.hypot(vw,vh)/2/cam.z:0,hw=Math.max(vw/2/cam.z,rr)+80,hh=Math.max(vh/2/cam.z,rr)+120;
+ ctx.translate(vw/2,vh/2);ctx.scale(cam.z,cam.z);ctx.translate(-cam.x,-cam.y);
+ const hw=vw/2/cam.z+80,hh=vh/2/cam.z+120;
  const vis=(sx,sy)=>Math.abs(sx-cam.x)<hw&&Math.abs(sy-cam.y)<hh;
- const key=groundVer+'|'+season+'|'+vk;let budget=st.roll!==undefined?99:3;
- const blocks=infos.filter(bi=>bi.gx<cam.x+hw&&bi.gx+bi.w>cam.x-hw&&bi.gy<cam.y+hh&&bi.gy+bi.h>cam.y-hh).sort((a,b)=>a.d-b.d);
- for(const bi of blocks){
-  let e=GCACHE.get(bi.k);
-  if(!e||(e.key!==key&&budget>0)){if(e)budget--;e=renderBlock(bi,TT,season,key,e)}
-  e.used=frameNo;ctx.drawImage(e.c,bi.gx,bi.gy);
- }
- if(GCACHE.size>60)for(const [k,e] of GCACHE)if(frameNo-e.used>40)GCACHE.delete(k);
- ctx.lineCap='round';
  const cs=[[cam.x-hw,cam.y-hh],[cam.x+hw,cam.y-hh],[cam.x-hw,cam.y+hh],[cam.x+hw,cam.y+hh]].map(([a,b])=>toWorld(a,b));
  const x0=Math.max(0,Math.floor(Math.min(...cs.map(c=>c[0])))),x1=Math.min(W-1,Math.ceil(Math.max(...cs.map(c=>c[0])))),
        y0=Math.max(0,Math.floor(Math.min(...cs.map(c=>c[1])))),y1=Math.min(H-1,Math.ceil(Math.max(...cs.map(c=>c[1]))));
+ /* Boden: vorgerenderte Blöcke. Während gedreht oder geneigt wird, passen die Blöcke nicht mehr:
+    dann jedes Feld direkt zeichnen, damit sich die ganze Karte auf einmal dreht. Steht die Ansicht still,
+    werden alle sichtbaren Blöcke im selben Bild neu gebaut (kein Nachziehen einzelner Felder). */
+ if(vk!==lastVk){lastVk=vk;stillN=0}else stillN++;
+ const key=groundVer+'|'+season+'|'+vk;
+ const blocks=infos.filter(bi=>bi.gx<cam.x+hw&&bi.gx+bi.w>cam.x-hw&&bi.gy<cam.y+hh&&bi.gy+bi.h>cam.y-hh).sort((a,b)=>a.d-b.d);
+ const fits=e=>e&&e.key.endsWith('|'+vk);
+ if(stillN<3&&blocks.some(bi=>!fits(GCACHE.get(bi.k)))){
+  const order=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const [sx,sy]=P(x+.5,y+.5);if(vis(sx,sy))order.push([D(x+.5,y+.5),x,y])}
+  order.sort((a,b)=>a[0]-b[0]);
+  for(const [,x,y] of order)tile(x,y,TT,season);
+ }else{
+  let budget=3;
+  for(const bi of blocks){
+   let e=GCACHE.get(bi.k);
+   if(!fits(e))e=renderBlock(bi,TT,season,key,e);              /* neue Ansicht: sofort */
+   else if(e.key!==key&&budget>0){budget--;e=renderBlock(bi,TT,season,key,e)}   /* nur Inhalt geändert */
+   e.used=frameNo;ctx.drawImage(e.c,bi.gx,bi.gy);
+  }
+ }
+ g=ctx;
+ if(GCACHE.size>60)for(const [k,e] of GCACHE)if(frameNo-e.used>40)GCACHE.delete(k);
+ ctx.lineCap='round';
  const list=[],ov=st.overlay,COV=st.COV,paint=st.paint;
  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
   const c=id(x,y),t=TT[c],[sx,sy]=P(x+.5,y+.5);if(!vis(sx,sy))continue;
