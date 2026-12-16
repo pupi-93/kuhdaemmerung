@@ -1,64 +1,66 @@
-# Kuhdämmerung
+# Ewig Kölle
 
-Echtzeit-Strategiespiel fürs Handy – allein oder zu zweit online (Koop gegen das Frostnest).
+Städtebau fürs Handy: Ihr baut das historische Köln, von der Ubier-Siedlung (38 v. Chr.) bis heute und darüber hinaus.
+Allein oder mit bis zu 5 Spielern online. Das Spiel endet nie. Kühe gibt es trotzdem.
 
 **Spielen:** https://kuhdaemmerung.gta-7.workers.dev
-→ „Online-Spiel erstellen“ → Code/Link an den Kumpel → beide drin → Starten.
+→ „Neues Köln online gründen“ → Code oder Link verschicken → jeder kann jederzeit dazukommen.
+
+Spielregeln und Hintergründe: [`docs/DESIGN-EWIG-KOELLE.md`](docs/DESIGN-EWIG-KOELLE.md).
+
+## Steuerung: Vogelflug 🐦
+
+Ihr fliegt als Vogel über Köln und führt von oben Regie. Die Steuerung stammt aus dem Köln-Heli (Modus 📱 LENKRAD).
+
+| Eingabe | Wirkung |
+|---|---|
+| 📱 Handy wie ein Lenkrad drehen | Kurve |
+| 📱 Oberkante zu sich / weg kippen | steigen / sinken |
+| 👉 rechte Bildschirmhälfte | Tempo-Schieber, bleibt stehen, wo man ihn lässt |
+| 👈 linker Daumen (Stick erscheint, wo er aufsetzt) | hoch/runter = Höhe, seitlich = seitwärts (ohne Lagesensor: lenken) |
+| 👆 kurz tippen | Gebäude oder Regiment auswählen |
+| ⌨️ ←/→ bzw. A/D, W/S, ↑/↓, Leertaste | Kurve, Höhe, Tempo, bremsen |
+| 🗺️ (oben links) | Vogelflug aus: klassische Karte zum Wischen und Zoomen |
+
+Die Flughöhe bestimmt den Zoom: tief = nah dran, hoch = Überblick. Wer gerade baut, hält den Vogel an. Mitspieler sieht man als Vogel mit farbigem Ring.
+
+| Vogel | Flugverhalten |
+|---|---|
+| 🦅 Adler | hoch und ruhig, weite Kurven, die Thermik trägt ihn in der Kurve nach oben |
+| 🦉 Eule | lautlos und weich, gleitet lange, bremst blitzschnell |
+| 🤍 Schleiereule | tief und langsam, rüttelt bei Tempo 0 auf der Stelle |
+| 🐦 Schwalbe | pfeilschnell und wendig, steht nie still, im Sturzflug noch schneller |
+| 🕊️ Taubos | Kölns Stadttaube: flattert ruckartig, setzt sich bei Tempo 0 hin |
 
 ## Architektur
 
 ```
-Handy A ──WebSocket──┐                         ┌─ Durable Object „Room“ (ein Objekt pro Raumcode)
-                      ├─► Worker (/ws/CODE) ──►│  • autoritative Simulation, 20 Ticks/s
-Handy B ──WebSocket──┘                         │  • Schnappschuss 10 Hz (~1 KB) an beide
-                                               │  • Speicherung alle 15 s (SQLite-Storage)
-                                               └─ fehlt ein Spieler → Spiel hält an
+Handy 1–5 ──WebSocket──► Worker (/ws/CODE) ──► Durable Object „Room“ (ein Objekt pro Köln)
+                                               • autoritative Simulation, 20 Ticks/s
+                                               • Schnappschuss 10 Hz, Gebäude nur als Änderung
+                                               • läuft, solange einer online ist, sonst Pause
+                                               • speichert dauerhaft (SQLite-Storage)
+                                               • reicht Vogelpositionen nur weiter (nicht gespeichert)
 ```
 
 | Teil | Datei | Aufgabe |
 |---|---|---|
-| Simulation | `public/sim.js` | Spiellogik, reines JSON, läuft im Server **und** im Solo-Modus im Browser |
-| Server | `src/room.js` | Durable Object: Lobby, Sitzplätze, Tick-Schleife, Befehle prüfen |
+| Simulation | `public/sim.js` | Karte, Wirtschaft, Bewohner, Ereignisse, Kampf; läuft im Server und im Solo-Modus im Browser |
+| Server | `src/room.js` | Durable Object: Plätze (max. 5), Tick-Schleife, Befehle prüfen, Speichern |
 | Einstieg | `src/worker.js` | liefert Dateien aus, vergibt Codes, leitet WebSockets weiter |
-| Client | `public/client.js` | Eingabe, Menüs, Bau-/Technologiebaum, 200 ms Interpolationspuffer gegen Ruckeln |
-| Grafik (Iso) | `public/render.js` | Standard: flaches Gelände im Age-of-Empires-Stil, drehbar und neigbar, Bau-Vorschau |
-| Grafik (Pixel) | `public/render_pixel.js` + `pix.js`, `terrain.js`, `bld.js`, `units.js` | Pixel-Art mit fester Kamera, Zoom rastet auf ganze Pixel ein |
-| Grafik-Menü | `public/gfx.js` | ⚙️ im Spiel: Stil, Kamera-Neigung, Zoom, Wisch-Tempo, Drehen, Feldgitter, Schatten, Detail – gespeichert im Browser |
+| Client | `public/client.js` | Menüs, Rollen-Vorschläge, Malen von Wegen/Zonen, Regimenter, Interpolation |
+| Grafik | `public/render.js` | Iso-Grafik, drehbar und neigbar, Kartenansichten |
+| Vogelflug | `public/bird.js`, `public/gyro.js` | Flugprofile und Lenkrad-Steuerung; `gyro.js` ist aus dem Köln-Heli übernommen |
+| Grafik-Menü | `public/gfx.js` | ⚙️ im Spiel: Kamera-Neigung, Zoom, Schatten, Detail |
 
-- **Ruckelfrei:** Server rechnet, Handys interpolieren zwischen Schnappschüssen; Netz-Jitter bis ~200 ms bleibt unsichtbar.
-- **Wiederverbinden:** Sitzplatz hängt an einem Token im Browser; Reload/Funkloch → automatisch zurück ins Spiel.
-- **Raum:** wird nahe beim ersten Spieler angelegt; verwaiste Räume löschen sich nach 3 Tagen.
+`public/render_pixel.js`, `pix.js`, `terrain.js`, `bld.js`, `units.js` gehören zum alten Kuhdämmerung-Spiel und werden nicht mehr geladen.
 
 ## Entwicklung
 
 ```
 npm install
-npm run dev      # lokal auf http://localhost:8787
+npm run dev      # lokal auf http://localhost:8787 (baut src/static.js selbst)
 npm run deploy   # zu Cloudflare
 ```
 
-## Bau- & Technologiebaum
-
-Im Spiel unter **🌳 Baum**. Gebäude brauchen ein Zeitalter und oft ein Vorgängergebäude
-(z. B. Schmiede → Turm/Universität → Werkstatt). 20 Technologien werden in den Gebäuden erforscht
-(Doppelaxt, Spitzhacke, Schwerer Pflug, Kettenhemd, Ballistik …).
-
-## Karte & Nebel
-
-- Karte 80×120 Felder, Fluss in der Mitte mit Furten. Dörfer unten links und rechts, Frostnest oben.
-- Kriegsnebel: unerkundet = schwarz, erkundet ohne Sicht = abgedunkelt. Sicht kommt von Einheiten und Gebäuden beider Spieler (Team-Sicht). Erkundet wird im Server gespeichert.
-- Hütehund 🐕 (Dorfzentrum) ist ein schneller Späher mit großer Sicht.
-- Vorratskisten 🎁 liegen verstreut; wer drübergeht, sammelt die Vorräte.
-
-## Animationen
-
-Laufen, Hacken, Graben, Schießen und Schlagen sind in `public/render.js` (`drawUnit`, `humanA`). Partikel und Schadenszahlen (`fxAt`, `fxText`) entstehen im Client aus den Veränderungen zwischen zwei Schnappschüssen, nicht im Server.
-
-## Regeln
-
-- Ziel: bis in die Pulverzeit kommen und gemeinsam das Frostnest und die zwei Frosthöhlen zerstören. Solange das Nest steht, kommen Wellen. Verloren, wenn alle Dorfzentren fallen.
-- Schaufel: neben Wasser entsteht ein Bewässerungsgraben, auf Glitzern ein Relikt, sonst eine Fallgrube.
-
-## Bauen
-
-Gebäude im Menü wählen, dann auf die Karte tippen – oder **gedrückt halten**: Die Vorschau zeigt Fläche (grün = frei, rot = belegt) und Gebäude. Ziehen verschiebt sie, Loslassen baut.
+Solo läuft auch ohne Server: `public/` mit einem beliebigen Webserver ausliefern.

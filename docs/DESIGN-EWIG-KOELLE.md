@@ -98,6 +98,20 @@ Jeder Abschnitt braucht Ressourcen seiner Epoche. Der fertige Dom bringt viele W
 | Missernte | Nahrung knapp | Vorräte, Handel |
 | Römischer Händler | Tausch gegen römische Waren | wird für den Altar gebraucht |
 
+## Steuerung: Vogelflug
+
+Man fliegt als Vogel über Köln und führt von oben Regie. Die Steuerung ist aus dem Köln-Heli übernommen (Modus 📱 LENKRAD), die Grafik bleibt die Iso-Grafik.
+
+| Punkt | Umsetzung |
+|---|---|
+| Lenken | Handy wie ein Lenkrad drehen; ohne Lagesensor lenkt der linke Daumen |
+| Höhe | Handy kippen oder linker Daumen; Höhe = Zoom |
+| Tempo | Schieber auf der rechten Hälfte |
+| Kamera | Blick in Flugrichtung, Vogel im unteren Drittel; die Karte dreht in 22,5°-Stufen, den Rest dreht das Bild |
+| Regie | Kurz tippen wählt aus; beim Bauen hält der Vogel an |
+| Mitspieler | sehen sich gegenseitig als Vögel (4× pro Sekunde, nicht gespeichert) |
+| Vögel | Adler, Eule, Schleiereule, Schwalbe, Taubos, je mit eigenem Flugverhalten |
+
 ## Technik-Änderungen am Server (`src/room.js`)
 
 | Heute | Neu |
