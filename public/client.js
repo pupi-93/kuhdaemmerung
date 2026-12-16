@@ -221,7 +221,14 @@ function paintOk(k,c){
    Ruckelt es, sinkt sie stufenweise bis 1×; läuft es lange flüssig, steigt sie wieder – aber nie über eine Stufe, die schon zu langsam war. */
 const RMAX=()=>Math.min(2,devicePixelRatio||1);
 let RES=RMAX(),resCap=RMAX(),fAcc=0,fN=0,fGood=0;
-function resize(){const r=cv.getBoundingClientRect(),d=RES;vw=r.width;vh=r.height;cv.width=Math.round(vw*d);cv.height=Math.round(vh*d)}
+/* Größe nur direkt vor dem Zeichnen setzen und nur bei echter Änderung: jedes cv.width= leert die Leinwand,
+   außerhalb der Hauptschleife (Resize-Events, Handy-Adressleiste) blieb sie bis zum nächsten Frame schwarz. */
+let sizeDirty=true;
+function resize(){sizeDirty=true}
+function applySize(){
+ sizeDirty=false;const r=cv.getBoundingClientRect(),d=RES;vw=r.width;vh=r.height;
+ const w=Math.round(vw*d),h=Math.round(vh*d);if(cv.width!==w)cv.width=w;if(cv.height!==h)cv.height=h;
+}
 function adaptRes(dt){
  if(document.hidden||dt<=0||dt>.5)return;fAcc+=dt;fN++;if(fAcc<1.5)return;
  const avg=fAcc/fN;fAcc=0;fN=0;
@@ -886,11 +893,12 @@ let last=0,last0=0,uiT=0;
 function loop(t){
  const dt=Math.min(.1,(t-last)/1000||0);last=t;
  adaptRes((t-last0)/1000);last0=t;
+ if(sizeDirty)applySize();
  R=view(dt);fxStep(dt);flyStep(dt);edgePan(dt);draw();
  if((uiT+=dt)>.25||!lastUI){uiT=0;ui()}
  requestAnimationFrame(loop);
 }
-resize();
+applySize();
 setTimeout(()=>{document.body.classList.toggle('fly',fly);$('flyBtn').textContent=fly?'🗺️':'🐦';$('birdBtn').textContent=(BIRDS[localStorage.ek_bird]||BIRDS.taubos).i});
 $('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt};
 const r0=new URLSearchParams(location.search).get('r');
