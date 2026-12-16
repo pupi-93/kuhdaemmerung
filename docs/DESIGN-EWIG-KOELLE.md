@@ -29,10 +29,23 @@ Die Spieler sind Köln und führen die Stadt von der Ubier-Siedlung bis heute �
 | Cities Skylines | Zonen (Wohnen, Gewerbe, Handwerk) ausweisen, Straßen frei ziehen, Infos als Kartenansichten (Wasser, Gesundheit …) |
 | Siedler | Warenketten zu Fuß: Träger bringen Waren sichtbar über die Straßen (Getreide → Mühle → Bäcker) |
 | Anno | Bevölkerungsstufen: Häuser steigen auf, wenn ihre Bedürfnisse erfüllt sind. Handel mit fremden Händlern |
-| Age of Empires | Epochenwechsel als großer Moment, Truppen nur bei Überfällen steuern |
+| Age of Empires | Epochenwechsel als großer Moment |
+| Rome: Total War | Kampf bei Überfällen und Militäreinsätzen (siehe Abschnitt Kampf) |
 
 Zusammenspiel: Die Spieler weisen eine Zone aus, Häuser entstehen dort von selbst (Cities Skylines).
 Ein Haus steigt auf eine höhere Stufe (Anno), sobald die Siedler-Warenketten es mit allem versorgen, was es braucht.
+
+## Kampf (nach Rome: Total War)
+
+| Punkt | Entscheidung |
+|---|---|
+| Ort | Auf der Stadtkarte, ohne Ladebildschirm. Das Gelände zählt (Rhein, Hügel, Wall) |
+| Einheiten | Regimenter mit 10–30 Mann statt Einzelfiguren |
+| Aufstellung | Vor der Schlacht stellt man die Regimenter auf, die Richtung zieht man per Wischgeste |
+| Formationen | Linie, Keil, später Schildkröte (ab CCAA), je Epoche neue |
+| Moral | Flankenangriffe und Verluste senken die Moral, bei zu wenig Moral flieht das Regiment |
+| Tempo | Zeitlupe während der Schlacht, damit man am Handy steuern kann |
+| Herkunft | Regimenter werden aus Einwohnern rekrutiert und fehlen solange der Wirtschaft |
 
 ## Late-Game-Ziele
 
