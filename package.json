@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "deploy:ewig": "wrangler deploy -c wrangler.ewig.toml"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
