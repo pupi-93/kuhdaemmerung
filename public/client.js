@@ -294,7 +294,7 @@ function ui(){
  const st=S.st,v=S.val;
  const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`,S.evs.fest&&`🍺 Fest ${S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=lobby?lobby.seats.filter((s,i)=>i!==me&&s.on).map(s=>s.name):[];
- $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾</span>`+GOODS.map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${S.pop}</span>`+
+ $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.filter(k=>st[k]>0).map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${S.pop}</span>`+
   `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
@@ -369,9 +369,19 @@ function ui(){
   const role=myRole()||'bau',bl=[...BL.values()];
   if(!menuOpen){
    /* zu: nur ein schmaler Knopf, dazu nur das, was gerade wichtig ist */
-   add('☰ Menü','bauen & mehr',()=>menuOpen=true);
-   if(S.evs.trader)add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,role==='handel');
-   if(S.evs.raid)add('⚔️ Militär',`${R?R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>menu='mil',false,true);
+   /* zu: nur, was die eigene Rolle gerade braucht – abgeleitet aus Tipp und offenen Aufgaben */
+   const need=info+' '+(S.qs[role]||[]).filter(([,c,n])=>c<n).map(([t])=>t).join(' ');
+   for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&(role==='bau'&&k!=='dike'||need.includes(PAINT[k].i))&&can(st,PAINT[k].cost))
+    add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='zone'?'':' je Feld'),()=>{mode=k;sel=null});
+   for(const [k,d] of Object.entries(BUILD)){if(d.auto||broleOf(k)!==role||!need.includes(d.i)||d.ms&&bl.some(b=>b.k===k))continue;
+    add(`${d.i} ${d.n}`,costStr(d.cost),()=>{mode=k;menu=null},!can(st,d.cost));B[B.length-1].dnd=k}
+   if(role==='priester')add('🔥 Priester',S.pr&&S.pr.cd?`Segen in ${S.pr.cd}s`:'segnen und heilen',()=>{sel={t:'p',id:'pr'};if(R&&R.pr)focus(R.pr.x,R.pr.y)});
+   if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(S.ord.get(b.id)||[]).length,0);
+    if(n)add('🍺 Schänke',`${n} Gäste warten`,()=>{const b=tv.find(b=>(S.ord.get(b.id)||[]).length);sel={t:'b',id:b.id};focus(b.x+.5,b.y+.5)},false,true);
+    if(tv.length&&can(st,FEST.cost)&&!S.evs.fest&&!S.evs.festCool)add('🍺 Runde',costStr(FEST.cost),()=>cmd({c:'runde'}),false,true)}
+   if(S.evs.trader&&(role==='handel'||role==='priester'))add('🍷 Händler',`noch ${S.evs.trader}s`,()=>menu='trade',false,true);
+   if(S.evs.raid||role==='feld'&&bl.some(b=>b.k==='watch'))add('⚔️ Militär',`${R?R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>menu='mil',false,!!S.evs.raid);
+   add('☰ Menü','alles andere',()=>menuOpen=true);
   }else{
   grp='🏗️ Bauen';
   for(const k of ['road','zone'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{mode=k;sel=null});
@@ -571,11 +581,6 @@ function roleBar(){
  const role=myRole()||'bau',qs=S.qs[role]||[],u=RK.map(urgent);
  const key=role+u.join()+JSON.stringify(qs)+(role==='koebes'?S.km:'');if(key===lastRB)return;lastRB=key;
  const el=$('roles');el.textContent='';
- const row=document.createElement('div');row.className='rrow';
- RK.forEach((r,i)=>{const b=document.createElement('button');b.className='role'+(r===role?' on':'');
-  b.innerHTML=`${ROLES[r].i}<span>${ROLES[r].n}</span>${u[i]&&r!==role?`<i>${u[i]}</i>`:''}`;
-  b.onclick=()=>{if(r!==role){cmd({c:'role',r});mode=null;menu=null;sel=null;plan=null;lastUI=''}else showRoles()};row.appendChild(b)});
- el.appendChild(row);
  const q=document.createElement('div');q.className='rq';
  q.innerHTML=`<b>${ROLES[role].i} ${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(t)} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>Stimmung ${S.km} %</span>`:'');
  q.onclick=showRoles;el.appendChild(q);
