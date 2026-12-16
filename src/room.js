@@ -68,6 +68,10 @@ export class Room extends DurableObject{
   await this.ctx.storage.deleteAlarm();
   await this.ctx.storage.put('meta',this.meta);
   ws.send(JSON.stringify({t:'hello',seat,b:BUILD}));
+  /* Fehlersuche bei hohem Ping: Rechenzentrum des Raums und Einstiegspunkt des Spielers */
+  const ec=(req.headers.get('x-colo')||'').slice(0,8);
+  this.colo??=fetch('https://www.cloudflare.com/cdn-cgi/trace').then(r=>r.text()).then(t=>(t.match(/colo=(\w+)/)||[])[1]||'?').catch(()=>'?');
+  this.colo.then(sc=>{try{ws.send(JSON.stringify({t:'where',sc,ec}))}catch{}});
   this.bcast(this.lobby());
   if(this.meta.started&&this.G)ws.send(JSON.stringify(snapshot(this.G,true)));
   this.loop();

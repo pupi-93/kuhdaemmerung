@@ -19,6 +19,7 @@ const $=i=>document.getElementById(i);
 const token=localStorage.kd_token||(localStorage.kd_token=crypto.getRandomValues(new Uint32Array(4)).join('-'));
 let name=localStorage.kd_name||'';
 let net=null,me=0,lobby=null,S=null,snaps=[],rt=0,ping=0,R=null,camSet=false;
+let where=null,fps=60;
 /* Karte: TT Gelände, ZN Wohnzone, FL überflutet, TB Gebäude je Feld, BT Grundgelände (für die Flutansicht) */
 let TT=[],ZN=new Uint8Array(W*H),FL=new Uint8Array(W*H),TB=new Int32Array(W*H);
 const BT=genMap().tt;
@@ -81,6 +82,7 @@ setInterval(checkNew,60000);document.addEventListener('visibilitychange',checkNe
 
 function onMsg(m){
  if(m.t==='pong'){ping=Math.round(performance.now()-m.c);return}
+ if(m.t==='where'){where=m;return}
  if(m.t==='hello'){me=m.seat;
   /* nach einem Deploy: neue Version still nachladen – Karte und Fortschritt liegen auf dem Server */
   if(m.b){if(window.__b&&window.__b!==m.b){reloadNew();return}window.__b=m.b}return}
@@ -318,7 +320,7 @@ function ui(){
  const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`,S.evs.fest&&`🍺 Fest ${S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=lobby?lobby.seats.filter((s,i)=>i!==me&&s.on).map(s=>s.name):[];
  $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.filter(k=>st[k]>0).map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${S.pop}</span>`+
-  `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · <b data-tip="⭐ Beliebtheit Kölns: gute Kneipen und zufriedene Leute. Je beliebter, desto mehr und größere Familien ziehen her.">⭐ ${S.fame} %</b> · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · 📶 ${ping} ms`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
+  `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · <b data-tip="⭐ Beliebtheit Kölns: gute Kneipen und zufriedene Leute. Je beliebter, desto mehr und größere Familien ziehen her.">⭐ ${S.fame} %</b> · 💼 ${S.jobs?Math.min(S.force,S.jobs):0}/${S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][S.dem]}${S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${net instanceof Online?` · <span data-tip="${esc(pingTip())}">📶 ${ping} ms${fps<25?' 🐌':''}</span>`:''}${S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
  let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
@@ -888,10 +890,16 @@ function edgePan(dt){
  cam.x+=dx*sp;cam.y+=dy*sp;gh=ghostAt(edge[0],edge[1],gh.k,finger?LIFT:0);
 }
 
+/* Ping-Tooltip: liegt es am Netz (Server weit weg / anderer Einstieg) oder am Gerät (wenige Bilder/s)? */
+function pingTip(){
+ const w=where?`Server: ${where.sc} · dein Einstieg: ${where.ec||'?'}`:'Server: …';
+ return `${w} · ${Math.round(fps)} Bilder/s`+(fps<25?' – das Gerät kommt nicht hinterher, der Ping wirkt dadurch höher':where&&where.ec&&where.sc!==where.ec?' – Server steht woanders als dein Einstieg':'');
+}
 /* ---------- Hauptschleife ---------- */
 let last=0,last0=0,uiT=0;
 function loop(t){
  const dt=Math.min(.1,(t-last)/1000||0);last=t;
+ {const f=(t-last0)/1000;if(f>0&&f<.5)fps+=(1/f-fps)*.05}
  adaptRes((t-last0)/1000);last0=t;
  if(sizeDirty)applySize();
  R=view(dt);fxStep(dt);flyStep(dt);edgePan(dt);draw();

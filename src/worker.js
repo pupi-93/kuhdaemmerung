@@ -31,6 +31,7 @@ export default{
    const stub=env.ROOM.get(env.ROOM.idFromName(m[1]));
    /* der Worker hat immer den neuesten Code: er sagt dem Raum, welche Version gilt */
    const r=new Request(req);r.headers.set('x-build',BUILD);
+   r.headers.set('x-colo',(req.cf&&req.cf.colo)||'');
    return stub.fetch(r);
   }
   const body=FILES[url.pathname];
