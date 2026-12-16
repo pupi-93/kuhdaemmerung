@@ -272,7 +272,7 @@ function suggest(){
 let lastUI='';
 function ui(){
  if(!S)return;
- if(dnd){$('info').textContent=dndInfo();return}
+ if(dnd&&dnd.on){$('info').textContent=dndInfo();return}
  const st=S.st,v=S.val;
  const yr=yearStr(yearOf(S.ts)),evs=[S.evs.flood&&'🌊 Hochwasser',S.evs.raid&&'⚔️ Überfall',S.evs.blight&&`🥀 Missernte ${S.evs.blight}s`,S.evs.trader&&`🍷 Händler ${S.evs.trader}s`,S.evs.fest&&`🍺 Fest ${S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=lobby?lobby.seats.filter((s,i)=>i!==me&&s.on).map(s=>s.name):[];
@@ -346,7 +346,7 @@ function ui(){
  const key=info+B.map(b=>b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===lastUI)return;lastUI=key;
  $('info').textContent=info;const box=$('btns');box.textContent='';
- for(const b of B){const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.on)e.className='on';e.onclick=()=>{if(dndDone){dndDone=false;return}b.fn();lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd)}box.appendChild(e)}
+ for(const b of B){const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.on)e.className='on';e.onclick=()=>{if(dndDone){dndDone=false;return}b.fn();lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
 }
 function tradeButtons(add){
  const f=S.evs.tradeAt==='harbor'?1:.6;
@@ -628,9 +628,9 @@ function drawBirds(dpr){
 
 /* ---------- Gebäude per Drag & Drop aus dem Baumenü ---------- */
 let dnd=null,dndDone=false,edge=null,edgeT=0;
-function dndStart(e,k){
+function dndStart(e,k,fn){
  if(!S)return;
- dnd={k,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,touch:e.pointerType==='touch'};
+ dnd={k,fn,id:e.pointerId,x0:e.clientX,y0:e.clientY,on:false,touch:e.pointerType==='touch'};
  try{e.target.releasePointerCapture(e.pointerId)}catch{}
 }
 function dndInfo(){
@@ -653,6 +653,10 @@ const dndEnd=e=>{
  if(was.on){dndDone=true;setTimeout(()=>dndDone=false,400);
   if(gh&&e.type==='pointerup'){const k=gh.k;placeGhost();if(!mode)menu=can(S.st,BUILD[k].cost)?'build':null}
   else{gh=null;finger=null;mode=null;say('Abgebrochen: zum Bauen auf der Karte loslassen.')}}
+ else if(e.type==='pointerup'){
+  /* Antippen: hier auswählen, den nachfolgenden Klick schlucken –
+     sonst trifft er nach dem Neuaufbau des Menüs evtl. den Nachbarknopf */
+  dndDone=true;setTimeout(()=>dndDone=false,400);was.fn()}
  lastUI='';ui();
 };
 addEventListener('pointerup',dndEnd,true);addEventListener('pointercancel',dndEnd,true);
