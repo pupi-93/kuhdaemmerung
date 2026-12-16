@@ -22,6 +22,38 @@ Die Spieler sind Köln und führen die Stadt von der Ubier-Siedlung bis heute �
 | Name | **Ewig Kölle**, Kühe bleiben als Easter Egg |
 | Erster Wurf | Nur die Ubier-Epoche, um die Kernmechanik zu testen |
 
+## Vorbilder: was wir übernehmen
+
+| Spiel | Übernehmen |
+|---|---|
+| Cities Skylines | Zonen (Wohnen, Gewerbe, Handwerk) ausweisen, Straßen frei ziehen, Infos als Kartenansichten (Wasser, Gesundheit …) |
+| Siedler | Warenketten zu Fuß: Träger bringen Waren sichtbar über die Straßen (Getreide → Mühle → Bäcker) |
+| Anno | Bevölkerungsstufen: Häuser steigen auf, wenn ihre Bedürfnisse erfüllt sind. Handel mit fremden Händlern |
+| Age of Empires | Epochenwechsel als großer Moment, Truppen nur bei Überfällen steuern |
+
+Zusammenspiel: Die Spieler weisen eine Zone aus, Häuser entstehen dort von selbst (Cities Skylines).
+Ein Haus steigt auf eine höhere Stufe (Anno), sobald die Siedler-Warenketten es mit allem versorgen, was es braucht.
+
+## Late-Game-Ziele
+
+### 1. Der Dom (epochenübergreifend)
+
+Bau in Abschnitten über mehrere Epochen, wie historisch 1248–1880:
+
+| Abschnitt | Epoche | Historisch |
+|---|---|---|
+| Grundstein + Chor | Mittelalter | 1248 Grundsteinlegung durch Konrad von Hochstaden, Chorweihe 1322 |
+| Südturm-Stumpf + Baukran | Mittelalter → Neuzeit | Baustopp ~1560, der Kran bleibt rund 300 Jahre als Wahrzeichen stehen |
+| Langhaus + Türme | Industrie | Weiterbau ab 1842, Vollendung 1880 |
+
+Jeder Abschnitt braucht Ressourcen seiner Epoche. Der fertige Dom bringt viele Weltrang-Punkte.
+
+### 2. Welthauptstadt
+
+- **Weltrang-Punkte** aus Einwohnern, Handel, Kultur und Wahrzeichen
+- Es gibt eine Rangliste fiktiver Rivalen (Rom, Paris, London, Konstantinopel …), die sich je Epoche weiterentwickeln
+- Platz 1 bedeutet: Köln ist Welthauptstadt. Danach geht es darum, den Platz zu halten (Endlosspiel)
+
 ## SimCity-Werte je Epoche (Vorschlag)
 
 | Wert | ab Epoche |
