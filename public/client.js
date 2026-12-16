@@ -562,9 +562,9 @@ addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 const STK=$('stk'),SPD=$('spd'),SR=55;
 function stkShow(){let st=null;for(const f of FP.values())if(f.side==='L')st=f;
- if(!st){STK.style.display='none';return}
- let dx=st.x-st.ox,dy=st.y-st.oy;const m=Math.hypot(dx,dy);if(m>SR-20){dx*=(SR-20)/m;dy*=(SR-20)/m}
- STK.style.display='block';STK.style.left=st.ox+'px';STK.style.top=st.oy+'px';STK.firstElementChild.style.transform=`translate(${dx}px,${dy}px)`}
+ /* Joystick steht fest links unten; nur beim Drücken voll sichtbar, sonst transparent */
+ let dx=0,dy=0;if(st){dx=st.x-st.ox;dy=st.y-st.oy;const m=Math.hypot(dx,dy);if(m>SR-20){dx*=(SR-20)/m;dy*=(SR-20)/m}}
+ STK.classList.toggle('on',!!st);STK.firstElementChild.style.transform=`translate(${dx}px,${dy}px)`}
 /* rechter Schieber: Daumenhöhe auf der Leiste = Wert (Höhe, im Lenkrad-Modus Tempo) */
 function sliderY(y){const r=SPD.getBoundingClientRect(),c=cv.getBoundingClientRect(),f=Math.max(0,Math.min(1,1-(y+c.top-r.top)/Math.max(1,r.height)));
  if(steer==='lenkrad')bird.lever=f;else bird.altShare=f}
