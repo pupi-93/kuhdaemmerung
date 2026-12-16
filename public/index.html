@@ -93,6 +93,11 @@ button.on{background:#b9782a}
 #theke .tk-g.hurry{border-color:#ff6040;animation:tkw .5s infinite alternate}#theke .tk-g.hurry em{background:#ff6040}
 #theke .tk-g:disabled{opacity:.45}#theke .tk-g.done{opacity:.2;transform:scale(.9)}
 @keyframes tkw{to{transform:translateY(-3px)}}
+#theke>*{flex-shrink:0}
+#theke .tk-ui{display:flex;flex-direction:column;gap:6px}
+#theke .tk-zapf{display:flex;flex-direction:column;align-items:center;gap:3px}
+#tkpix{position:static;inset:auto;height:auto;width:min(100%,512px,60vh);aspect-ratio:2/1;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #1c1008;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#theke .tk-zmsg{font:600 12px system-ui;color:#f6dc7a;min-height:16px;text-align:center}
 #theke .tk-act{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 #theke .tk-act button{background:linear-gradient(#b9782a,#8a5418);border:0;border-radius:10px;color:#fff;padding:8px 4px;font:700 13px system-ui;box-shadow:0 3px 0 #0006}
 #theke .tk-act button small{display:block;font-weight:400;font-size:11px;opacity:.9}

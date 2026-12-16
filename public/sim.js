@@ -72,6 +72,7 @@ export const KOEBES=[
 export const FEST={cost:{beer:12},dur:90,cool:150};
 /* Köbes-Metaspiel: Aktionen an der Theke (Abklingzeit in s) */
 export const KACT={verz:{cd:30,m:8},lied:{cd:90,m:15,need:60}};
+export const KRANZ=11; /* so viele Stangen passen in den Kölschkranz */
 const VERZ=['Wat fott es, es fott.','Et hätt noch immer jot jejange.','Drink doch eine met!','Et kütt wie et kütt.','Jede Jeck es anders.','Wat wellste maache?','Kenne mer nit, bruche mer nit, fott domet!'];
 export const FAME=[[85,3],[65,2],[0,1]]; /* ab Beliebtheit → Familien je Zuzug */
 export const MSN={wall:'Holz-Erd-Wall (40 Felder)',altar:'Ara Ubiorum',harbor:'Rheinhafen',pop:'1.000 Einwohner'};
@@ -582,6 +583,7 @@ export const QUEST={
  k_new:newB('koebes',['tavern']),
  k_serve:{r:'koebes',t:q=>`Bediene ${q.n} Gäste`,m:()=>qv('serve'),mk:()=>cntB('tavern')&&{n:5},rw:{grain:15,wood:15}},
  k_streak:{r:'koebes',abs:1,t:q=>`${q.n} Gäste in Folge richtig bedienen`,m:()=>qv('streak'),mk:()=>cntB('tavern')&&{n:4},rw:{roman:3}},
+ k_krone:{r:'koebes',t:q=>`Zapfe ${q.n} Kölsch mit schönem Krönchen`,m:()=>qv('krone'),mk:()=>cntB('tavern')&&{n:4},rw:{wood:20,clay:10}},
  k_runde:{r:'koebes',t:()=>'Schmeiß eine Runde',m:()=>qv('runde'),mk:()=>cntB('tavern')&&{n:1},rw:{grain:20}},
  k_fame:{r:'koebes',abs:1,t:q=>`Bring Kölns ⭐ Beliebtheit auf ${q.n} %`,m:()=>Math.round(G.fame),mk:()=>cntB('tavern')&&G.fame<95&&{n:Math.min(100,up(G.fame,15))},rw:{roman:4,wood:20}},
  k_beer:{r:'koebes',abs:1,t:q=>`Lagere ${q.n} 🍺 Bier`,m:()=>G.st.beer,mk:()=>cntB('tavern')&&{n:up(G.st.beer,10)},rw:{fish:25}}
@@ -645,8 +647,10 @@ export function command(state,p,m,online=[]){
   if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk||!DRINK[m.d])return;
   const o=b.ord=b.ord||[],i=o.findIndex(q=>q.d===m.d);
   if(i<0){if(o.length){o.shift();mood(b,-5);b.combo=0;G.qst.streak=0;say('🤦 Köbes: „Dat hätt keiner bestellt!“ Der Gast geht beleidigt.',p)}return}
-  if(G.st[m.d]<1){say(`🍺 Köbes: „${DRINK[m.d][1]} es alle!“ Erst muss Nachschub in den Speicher.`,p);return}
-  const q=o.splice(i,1)[0];G.st[m.d]--;b.combo=(b.combo||0)+1;mood(b,4+Math.min(4,b.combo>>1));qadd('serve');qadd('streak');
+  if(G.st[m.d]<1&&!(m.d==='beer'&&b.kz&&b.kz.length)){say(`🍺 Köbes: „${DRINK[m.d][1]} es alle!“ Erst muss Nachschub in den Speicher.`,p);return}
+  /* Kölsch kommt zuerst aus dem Kranz: frisch gezapft, gutes Krönchen = bessere Stimmung */
+  const kq=m.d==='beer'&&b.kz&&b.kz.length?b.kz.shift():null;
+  const q=o.splice(i,1)[0];if(kq==null)G.st[m.d]--;b.combo=(b.combo||0)+1;mood(b,4+Math.min(4,b.combo>>1)+(kq==null?0:Math.round(kq*3)));qadd('serve');qadd('streak');
   if(b.combo%5===0)say(`🔥 ${b.combo} in Folge! Köbes: „Läuft wie jeschmiert!“`,p);
   if(q.t>12){const g=['wood','clay','stone'][Math.random()*3|0];G.st[g]+=2;say(`🍺 Flott bedient! Trinkgeld: 2${ICON[g]}`,p)}
   return;
@@ -670,11 +674,25 @@ export function command(state,p,m,online=[]){
  /* Theke: Kölschkranz bedient alle Bier-Bestellungen auf einmal */
  if(m.c==='kranz'){
   if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk)return;
-  const o=b.ord=b.ord||[],n=o.filter(q=>q.d==='beer').length;
-  if(!n){say('🍻 Köbes: „Keiner will Kölsch? Dann bliev dä Kranz em Schaaf.“',p);return}
-  if(G.st.beer<n){say(`🍻 Köbes: „Für dä Kranz bruch ich ${n} 🍺, et sin ävver nur ${Math.floor(G.st.beer)}.“`,p);return}
-  G.st.beer-=n;b.ord=o.filter(q=>q.d!=='beer');b.combo=(b.combo||0)+n;mood(b,3*n+(n>=3?4:0));qadd('serve',n);qadd('streak',n);
-  say(`🍻 Kranz! ${n} Kölsch auf einen Schlag.`,p);return;
+  const o=b.ord=b.ord||[],kz=b.kz=b.kz||[],w=o.filter(q=>q.d==='beer').length;
+  if(!w){say('🍻 Köbes: „Keiner will Kölsch? Dann bliev dä Kranz em Schaaf.“',p);return}
+  /* der Köbes geht mit dem Kranz rum: erst gezapfte Stangen, der Rest wie früher aus dem Speicher */
+  const z=Math.min(w,kz.length),r=w-z;
+  if(G.st.beer<r){say(`🍻 Köbes: „Für dä Kranz bruch ich noch ${r} 🍺, et sin ävver nur ${Math.floor(G.st.beer)}. Eets zappe!“`,p);return}
+  const qs=kz.splice(0,z),avg=z?qs.reduce((a,q)=>a+q,0)/z:0;G.st.beer-=r;
+  b.ord=o.filter(q=>q.d!=='beer');b.combo=(b.combo||0)+w;mood(b,3*w+Math.round(z*3*avg)+(w>=3?4:0));qadd('serve',w);qadd('streak',w);
+  say(`🍻 Kranz! ${w} Kölsch auf einen Schlag${z&&avg>=.85?', frisch gezapft mit schönem Krönchen':''}.`,p);return;
+ }
+ /* Theke: Zapfen (Minispiel) – eine Stange aus dem Fass in den Kranz */
+ if(m.c==='zapf'){
+  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk)return;
+  const kz=b.kz=b.kz||[],q=Math.max(0,Math.min(1,+m.q||0));
+  if(kz.length>=KRANZ){say('🍻 Köbes: „Dä Kranz es voll! Eets ens erömjonn.“',p);return}
+  if(G.st.beer<1){say('🍺 Köbes: „Dat Fass es leer!“',p);return}
+  G.st.beer--;
+  if(q<.2){mood(b,-1);return}
+  kz.push(Math.round(q*100)/100);qadd('zapf');if(q>=.85){mood(b,1);qadd('krone')}
+  return;
  }
  if(m.c==='verz'||m.c==='lied'){
   if(lock('koebes'))return;const b=E(m.b),a=KACT[m.c];if(!b||b.k!=='tavern'||!b.wk)return;b.cd=b.cd||{};
@@ -736,7 +754,7 @@ export function snapshot(state,full){
   qs:Object.fromEntries(RK.map(r=>[r,(G.qs[r]||[]).map(q=>[QUEST[q.k].t(q),Math.min(q.n,qCur(q)),q.n])])),
   pr:[r2(G.pr.x),r2(G.pr.y),Math.ceil(G.pr.cd),G.pr.path.length?1:0,G.pr.fx],
   ord:G.blds.filter(b=>b.k==='tavern'&&b.ord&&b.ord.length).map(b=>[b.id,b.ord.map(o=>[DK.indexOf(o.d),Math.ceil(o.t)])]),
-  tv:G.blds.filter(b=>b.k==='tavern').map(b=>[b.id,Math.round(b.mood??50),b.combo||0,Math.max(0,Math.ceil(((b.cd||{}).verz||0)-G.time)),Math.max(0,Math.ceil(((b.cd||{}).lied||0)-G.time))]),
+  tv:G.blds.filter(b=>b.k==='tavern').map(b=>[b.id,Math.round(b.mood??50),b.combo||0,Math.max(0,Math.ceil(((b.cd||{}).verz||0)-G.time)),Math.max(0,Math.ceil(((b.cd||{}).lied||0)-G.time)),(b.kz||[]).map(q=>Math.round(q*9)).join('')]),
   evs:{flood:G.evs.flood>G.time?1:0,blight:G.evs.blight>G.time?Math.ceil(G.evs.blight-G.time):0,trader:G.evs.trader>G.time?Math.ceil(G.evs.trader-G.time):0,tradeAt:G.evs.tradeAt,raid:G.evs.raid?1:0,fert:G.evs.fert>G.time?1:0,fest:G.evs.fest>G.time?Math.ceil(G.evs.fest-G.time):0,festCool:G.evs.festCool>G.time?Math.ceil(G.evs.festCool-G.time):0,next:Math.ceil(G.evT-G.time)},
   u:G.regs.map(r=>[r.id,r.side,r.owner,r2(r.x),r2(r.y),r.men,r.max,r2(r.fx),r2(r.fy),r.form==='wedge'?1:0,Math.round(r.morale),r.rout,r.eng?1:0,r.hit?1:0]),
   ev:full?[]:G.ev};

@@ -24,3 +24,10 @@ Die rote Zahl an einem Rollen-Knopf zeigt, dass dort gerade etwas drängt.
 - Bedienen kostet eine Ware aus dem Speicher. Ist sie alle, sagt der Köbes Bescheid.
 - Richtig bedient: Stimmung +4, flott bedient gibt Trinkgeld. Falsch: der Gast geht, Stimmung −4. Zu lange gewartet: Stimmung −3.
 - Die Stimmung (0–100 %, zieht langsam zurück zu 50 %) ändert die Zufriedenheit aller Häuser um bis zu ±12,5 %.
+
+### Zapfen und Kölschkranz (Pixel-Theke)
+Unten in der Theke steht eine gemütliche Kölsch-Kneipe in Pixel Art: Fass mit Messinghahn, Köbes mit blauer Schürze, Bierdeckel mit Strichen, Kölschkranz. Das bisherige Theken-Spiel (Gäste, Kranz, Verzällche, Lied) läuft unverändert weiter.
+- **Zapfen:** Leinwand gedrückt halten (oder Leertaste) = Hahn auf. Bier bis zum Eichstrich, oben eine Schaumkrone, nicht überlaufen lassen. Loslassen, kurz absetzen lassen, wer will zapft nach. Jedes Fass hat etwas anderen Druck.
+- Jede Stange kostet 1 🍺 und wandert in den Kranz (höchstens 11). Spülwasser (schlecht gezapft) ist verloren.
+- Bier-Gäste werden zuerst aus dem Kranz bedient: je besser gezapft, desto mehr Stimmung. **🍻 Kranz** nimmt erst die gezapften Stangen, den Rest wie früher aus dem Speicher.
+- Neue Aufgabe: Kölsch mit schönem Krönchen zapfen.

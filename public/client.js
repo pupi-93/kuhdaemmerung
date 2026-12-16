@@ -3,12 +3,13 @@
    (200 ms Puffer) und berechnet die laufenden Träger selbst aus ihren Wegen. */
 import {W,H,DT,VERSION,SEASON,SEAS,GOODS,ICON,GNAME,ROLES,RK,LV,NEEDN,BUILD,FEST,BK,PAINT,FORMS,REG,TRADES,EVN,MSN,MSK,HIST,STN,
  GRASS,AUE,WATER,BACH,ROAD,BRIDGE,WALL,GATE,DIKE,inb,id,season,yearOf,yearStr,can,costStr,buildable,coverage,siteErr,genMap,decT,
- newGame,tick,command,snapshot,flush,pack,unpack,DRINK,DK,broleOf,roleLock,KACT,FAME} from './sim.js';
+ newGame,tick,command,snapshot,flush,pack,unpack,DRINK,DK,broleOf,roleLock,KACT,FAME,KRANZ} from './sim.js';
 import * as ISO from './render.js';
 import {GFX,GFX_DEF,saveGfx} from './gfx.js';
 import {Bird,BIRDS,BIRD_KEYS,STEERS,ZMIN,drawBird,tiltDir,wheelTurn} from './bird.js';
 import {Gyro} from './gyro.js';
 import {snd} from './sfx.js';
+import {mountZapf} from './zapf.js';
 const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL}=ISO;
 VIEW.k=GFX.tilt;
 
@@ -117,7 +118,7 @@ function onSnap(m){
  for(const [to,t,h] of m.ev){if(to>=0&&to!==me)continue;if(t){say(names(t));evSound(t)}if(h){histQ.push(h);snd.play('goal')}}
  const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs,km:m.km??50,rep:m.rep||{},qs:m.qs||{},
   pr:m.pr?{x:m.pr[0],y:m.pr[1],cd:m.pr[2],mv:m.pr[3],fx:m.pr[4]}:null,ord:new Map((m.ord||[]).map(([i,o])=>[i,o.map(([d,t])=>[DK[d],t])])),fame:m.fame??30,
-  tv:new Map((m.tv||[]).map(([i,mo,c,v,l])=>[i,{mood:mo,combo:c,verz:v,lied:l}]))};
+  tv:new Map((m.tv||[]).map(([i,mo,c,v,l,kz])=>[i,{mood:mo,combo:c,verz:v,lied:l,kz:[...(kz||'')].map(d=>+d/9)}]))};
  const last=snaps[snaps.length-1];
  if(last&&last.ts>=s.ts)snaps[snaps.length-1]=s;else snaps.push(s);
  if(snaps.length>30)snaps.shift();
@@ -513,25 +514,39 @@ $('gfxBtn').onclick=()=>{const p=$('gfxp');if(p.style.display==='block'){p.style
 /* ---------- Theke: Metaspiel des Köbes ---------- */
 let kOpen=null,lastTK='';
 const GUEST=['🧔','👩','👴','👵','🧑','👨‍🦰'];
+let zapf=null;
+const tvOf=id=>S&&S.tv.get(id)||{mood:S?S.km:50,combo:0,verz:0,lied:0,kz:[]};
 function openTheke(id){kOpen=id;sel=null;menuOpen=false;lastTK='';theke()}
-function closeTheke(){kOpen=null;$('theke').style.display='none';lastUI=''}
+function closeTheke(){kOpen=null;$('theke').style.display='none';lastUI='';if(zapf){zapf.stop();zapf=null}}
+/* Zapfen: Pixel-Theke bleibt stehen, nur die Knöpfe darunter werden neu gebaut */
+function zapfOn(el){
+ if(zapf)return;const z=document.createElement('div');z.className='tk-zapf';el.append(z);
+ zapf=mountZapf(z,{
+  state:()=>tvOf(kOpen),
+  blocked:()=>{const b=BL.get(kOpen);if(!b||!b.wk)return'Keine Arbeiter in der Schänke.';if(roleLock(S.roles,me,'koebes'))return'Nur der 🍺 Köbes darf zapfen.';
+   if(S.st.beer<1)return'Dat Fass es leer! Erst Bier brauen.';if(tvOf(kOpen).kz.length>=KRANZ)return'Dä Kranz es voll! Mit 🍻 Kranz rumgehen.';return''},
+  done:q=>{cmd({c:'zapf',b:kOpen,q});snd.play(q>=.85?'up':q>=.35?'tap':'fail')},
+  sound:n=>snd.play(n)});
+}
 function theke(){
  const b=BL.get(kOpen),el=$('theke');if(!b||b.k!=='tavern'||!S){closeTheke();return}
- const od=S.ord.get(b.id)||[],t=S.tv.get(b.id)||{mood:S.km,combo:0,verz:0,lied:0},st=S.st,beers=od.filter(([d])=>d==='beer').length;
+ const od=S.ord.get(b.id)||[],t=tvOf(b.id),st=S.st,beers=od.filter(([d])=>d==='beer').length,kz=t.kz.length;
  const key=JSON.stringify([od,t,st.beer,st.roman,st.bread,st.fish,S.fame,b.wk]);if(key===lastTK&&el.style.display==='flex')return;lastTK=key;
  const fam=FAME.find(([f])=>S.fame>=f)[1],face=t.mood>=75?'🥳':t.mood>=50?'🙂':t.mood>=30?'😐':'😠';
  el.style.display='flex';
- el.innerHTML=`<div class="tk-head"><b>🍺 Schänke</b><button class="tk-x" data-a="x">✕</button></div>
+ let ui=el.querySelector('.tk-ui');if(!ui){ui=document.createElement('div');ui.className='tk-ui';el.append(ui)}
+ zapfOn(el);
+ ui.innerHTML=`<div class="tk-head"><b>🍺 Schänke</b><button class="tk-x" data-a="x">✕</button></div>
  <div class="tk-bar"><span>${face} Stimmung</span><i><em style="width:${t.mood}%;background:${t.mood>=60?'#4caf50':t.mood>=30?'#e0a030':'#d04030'}"></em></i><b>${t.mood} %</b></div>
  <div class="tk-bar"><span>⭐ Beliebtheit</span><i><em style="width:${S.fame}%;background:#e8c040"></em></i><b>${S.fame} %</b></div>
  <p class="tk-sub">${fam>1?`Köln ist beliebt: ${fam} Familien je Zuzug`:'Bessere Stimmung → Köln wird beliebter → mehr Zuzug'}${t.combo>=3?` · 🔥 ${t.combo} in Folge`:''}</p>
- <div class="tk-guests">${!b.wk?'<p>Keine Arbeiter in der Schänke – keine Gäste.</p>':od.length?od.map(([d,s],i)=>`<button class="tk-g${s<=5?' hurry':''}" data-a="s" data-d="${d}" ${st[d]<1?'disabled':''}><span>${GUEST[(b.id+i)%GUEST.length]}</span><big>${DRINK[d][0]}</big><i><em style="width:${Math.min(100,s/24*100)}%"></em></i>${st[d]<1?'<small>alle!</small>':''}</button>`).join(''):'<p>Gerade kein Gast. Gleich kommt wer.</p>'}</div>
+ <div class="tk-guests">${!b.wk?'<p>Keine Arbeiter in der Schänke – keine Gäste.</p>':od.length?od.map(([d,s],i)=>`<button class="tk-g${s<=5?' hurry':''}" data-a="s" data-d="${d}" ${st[d]<1&&!(d==='beer'&&kz)?'disabled':''}><span>${GUEST[(b.id+i)%GUEST.length]}</span><big>${DRINK[d][0]}</big><i><em style="width:${Math.min(100,s/24*100)}%"></em></i>${st[d]<1&&!(d==='beer'&&kz)?'<small>alle!</small>':''}</button>`).join(''):'<p>Gerade kein Gast. Gleich kommt wer.</p>'}</div>
  <div class="tk-act">
-  <button data-a="k" ${beers&&st.beer>=beers?'':'disabled'}>🍻 Kranz<small>${beers} Kölsch auf einmal</small></button>
+  <button data-a="k" ${beers&&st.beer+kz>=beers?'':'disabled'}>🍻 Kranz<small>${beers} Kölsch auf einmal${kz?` · ${Math.min(kz,beers)} gezapft`:''}</small></button>
   <button data-a="v" ${t.verz?'disabled':''}>🗣️ Verzällche<small>${t.verz?`in ${t.verz} s`:'+Stimmung, Gäste warten länger'}</small></button>
   <button data-a="l" ${t.lied||t.mood<KACT.lied.need?'disabled':''}>🎶 Lied<small>${t.lied?`in ${t.lied} s`:t.mood<KACT.lied.need?`ab ${KACT.lied.need} % Stimmung`:'ganze Stadt singt mit'}</small></button>
  </div>
- <p class="tk-sub">Vorrat: ${DK.map(k=>`${DRINK[k][0]} ${st[k]}`).join(' · ')} · Gast antippen = bedienen</p>`;
+ <p class="tk-sub">Vorrat: ${DK.map(k=>`${DRINK[k][0]} ${st[k]}`).join(' · ')} · Gast antippen = bedienen (Kölsch erst aus dem Kranz)</p>`;
  /* Tippen wirkt schon beim Berühren: die Theke baut sich jede Sekunde neu, ein Klick ginge sonst verloren */
  el.onpointerdown=ev=>{const e=ev.target.closest('button');if(!e||e.disabled)return;ev.preventDefault();const a=e.dataset.a;
   if(a==='x'){snd.play('back');closeTheke();return}
@@ -672,6 +687,9 @@ function showBirds(){
  ov.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{localStorage.ek_bird=b.dataset.b;if(bird)bird.set(b.dataset.b);$('birdBtn').textContent=BIRDS[b.dataset.b].i;if(needGyro()){gyro.enable();gyro.calibrate(true)}hideOv()});
 }
 $('top').addEventListener('click',e=>{if(e.target.closest('[data-act=roles]'))showRoles()});
+/* Leertaste an der Theke = Zapfhahn gedrückt halten */
+addEventListener('keydown',e=>{if(kOpen&&zapf&&e.code==='Space'){e.preventDefault();if(!e.repeat)zapf.press(true)}});
+addEventListener('keyup',e=>{if(zapf&&e.code==='Space'){e.preventDefault();zapf.press(false)}});
 /* Hotkeys für die Knöpfe unten (Tastennamen stehen auf den Knöpfen) */
 function hotkey(e){
  if(e.ctrlKey||e.metaKey||e.altKey||ov.style.display==='flex')return false;

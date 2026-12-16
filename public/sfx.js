@@ -49,6 +49,8 @@ export const SFX={
  blight(){tone(300,90,.6,{type:'sawtooth',g:.22,vib:5})},
  /* Kuh: tiefes „Muuuh“ mit Schlenker */
  moo(){tone(130,95,.9,{type:'sawtooth',g:.4,vib:6,vf:5});tone(260,190,.9,{type:'sawtooth',g:.12,vib:8,vf:5});noise(.9,{g:.06,f:300,q:2})},
+ /* Zapfhahn auf: Zischen und Gluckern ins Glas */
+ zapf(){noise(.5,{g:.16,f:2600,q:.8});for(let i=0;i<4;i++)tone(420+i*60,520+i*70,.08,{type:'sine',g:.12,t0:.12+i*.1})},
  /* Meilenstein */
  goal(){seq([392,523,659,784,659,784,1047],.09,{type:'square',g:.16})},
  /* Vogel-Flügelschlag/Quietschen */
