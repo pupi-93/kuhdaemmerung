@@ -1,0 +1,97 @@
+# Architektur-Upgrade für Folge 2 – Entscheidungen
+
+Ziele: ruckelfrei, gutes Netzwerk, gute Deploy-Pipeline, sparsam mit Claude-Limit und Cloudflare-Gratisplan.
+
+## Ausgangslage
+
+| Befund | Problem |
+|---|---|
+| `client.js` 72 KB, `sim.js` 55 KB, je eine dichte Datei | jede Session liest alles (viele Tokens), parallele Sessions ändern dieselbe Datei → Merge-Konflikte |
+| keine `CLAUDE.md` | jede Session muss den Code neu verstehen |
+| keine Tests | Fehler fallen erst im Spiel auf |
+| Canvas 2D | ruckelt beim Zoomen/Drehen, bei vielen Gebäuden und auf älteren Handys; Karte 192×192 hat 4× so viele Felder |
+| 3 Sessions gleichzeitig, alle pushen auf `main` | Konflikte, ungetestete Stände gehen live |
+
+## Entscheidungen
+
+| Thema | Entscheidung |
+|---|---|
+| Workflow | **Branch + Vorschau**: jede Session auf eigenem Branch mit eigener Vorschau-Welt, Merge nacheinander, Tests müssen grün sein |
+| Release | **sofort bei `main`** (wie bisher), aber nur, wenn die Tests grün sind |
+| Grafik | **WebGL**: Zeichnen auf der Grafikkarte, Optik bleibt gleich |
+| Cloudflare | **Gratisplan bleibt**: Server sparsamer machen |
+| Code | **Module + Tests + `CLAUDE.md`**, kein TypeScript |
+| Spürbar | Claude-Limit und Cloudflare-Grenzen; Netzwerk läuft gut, nur Verzögerung beim Bauen/Bedienen |
+
+## Code: Module
+
+| Heute | Neu (Beispiel) |
+|---|---|
+| `public/client.js` | `net.js` (Online/Solo), `input.js` (Finger, Maus, Tasten), `ui/buttons.js`, `ui/roles.js`, `ui/campaign.js`, `ui/theke.js`, `ui/tips.js`, `fly.js` (Vogelflug), `main.js` |
+| `public/sim.js` | `sim/data.js` (Gebäude, Waren, Texte), `sim/map.js`, `sim/economy.js`, `sim/houses.js`, `sim/combat.js`, `sim/quests.js`, `sim/koebes.js`, `sim/index.js` |
+| `public/render.js` | `gl/` (WebGL-Renderer), `art.js` (Pixel-Avatare, Icons) |
+
+Regel: eine Datei unter ~400 Zeilen, lesbar formatiert (nicht minifiziert). Eine Session ändert meist nur 1–3 Module.
+
+## Tests (laufen vor jedem Deploy)
+
+| Test | Prüft |
+|---|---|
+| Simulation | `node --test`: neues Spiel, 10 Spielminuten simulieren, Spielstand `saves/` laden und weiterrechnen |
+| Balance | Zuzug, Hunger, Hausstufen bleiben im Rahmen von Folge 1 |
+| Rauchtest | Playwright: Seite lädt, Solo startet, ein Gebäude bauen, keine Konsolenfehler |
+| Leistung | Bilder/s mit großer Karte im gedrosselten Browser (Warnung, kein Abbruch) |
+
+## Pipeline
+
+```
+Session ─► Branch ─► Workers Builds: Tests + Vorschau-Welt (eigener Worker je Branch)
+                          │ grün
+                          ▼
+                 Merge nach main (nacheinander) ─► Tests ─► Deploy live
+```
+
+| Punkt | Umsetzung |
+|---|---|
+| Vorschau | Vorschau-URLs von Cloudflare gehen nicht mit Durable Objects. Deshalb je Branch ein eigener Worker `ewig-koelle-<branch>`, wird nach dem Merge gelöscht |
+| Kosten | Workers Builds (gratis) statt GitHub Actions; Tests laufen im Build-Schritt, rot = kein Deploy |
+| Spielstände | Vorschau-Welten haben eigene Durable Objects, das echte Köln bleibt unberührt |
+
+## Leistung (ruckelfrei)
+
+| Maßnahme | Wirkung |
+|---|---|
+| WebGL-Renderer | Boden als eine Kachel-Textur, Gebäude als Sprites aus einem Atlas, alles in wenigen Draw-Calls |
+| Nur Sichtbares | Kacheln und Gebäude außerhalb des Bildes werden nicht gezeichnet |
+| Detailstufen | weit weg: einfache Sprites, keine Träger, keine Rauchwolken |
+| Drehen | Drehung in 4 Schritten (90°) mit vorgerenderten Sprites; dazwischen weiche Animation |
+| Simulation im Solo | in einem Web Worker, damit die Grafik nicht wartet |
+
+## Netzwerk und Cloudflare-Gratisplan
+
+| Maßnahme | Wirkung |
+|---|---|
+| Sofort-Anzeige | Bauen, Bedienen, Malen erscheinen sofort auf dem eigenen Handy, der Server bestätigt nachträglich → keine spürbare Verzögerung |
+| Simulation 10 statt 20 Ticks/s | halbe Rechenzeit im Durable Object |
+| Schnappschuss nur bei Änderung | Deltas statt 10× pro Sekunde alles |
+| Vogelpositionen 2×/s, weich interpoliert | weniger eingehende Nachrichten (DO-Anfragen) |
+| Speichern nur bei Änderung, alle 30 s | weniger geschriebene Zeilen |
+| Messen | `tools/limits.mjs` nach jeder Folge |
+
+## Claude-Limit sparen
+
+| Gewohnheit | Warum |
+|---|---|
+| `CLAUDE.md` als Landkarte | Session findet das richtige Modul, ohne alles zu lesen |
+| höchstens 2–3 Sessions gleichzeitig, je auf **anderen Modulen** | keine Konflikte, kein teures Zusammenführen |
+| eine Session = ein Feature = ein Branch | kurzer Kontext, billiger |
+| kleine Aufgaben (Texte, Farben, Balance) | mit einem kleineren Modell |
+| Tests statt Screenshots durchklicken | Prüfen kostet kaum Tokens |
+
+## Reihenfolge
+
+1. Module + `CLAUDE.md` + Tests (Fundament, vorher keine parallelen Features)
+2. Pipeline: Tests im Build, Vorschau-Worker je Branch
+3. Netzwerk/Server sparsamer, Sofort-Anzeige
+4. WebGL-Renderer
+5. Danach die Inhalte aus `EPISODE-2.md` (UI, Karte, CCAA …), gern parallel
