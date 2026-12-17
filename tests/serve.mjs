@@ -7,7 +7,7 @@ export function serve(port=0){
  const s=createServer(async(q,r)=>{
   let p=decodeURIComponent(new URL(q.url,'http://x').pathname);if(p==='/')p='/index.html';
   if(p==='/api/v'){r.writeHead(200,{'content-type':T.json});r.end('{}');return}
-  try{const b=await readFile(new URL('.'+p,root));r.writeHead(200,{'content-type':T[p.split('.').pop()]||'text/plain'});r.end(b)}
+  try{const b=await readFile(p.startsWith('/saves/')?new URL('..'+p,root):new URL('.'+p,root));r.writeHead(200,{'content-type':T[p.split('.').pop()]||'text/plain'});r.end(b)}
   catch{r.writeHead(404);r.end('Nicht gefunden')}
  });
  return new Promise(ok=>s.listen(port,()=>ok({url:`http://localhost:${s.address().port}`,close:()=>s.close()})));

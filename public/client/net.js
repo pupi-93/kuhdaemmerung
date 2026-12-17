@@ -24,9 +24,10 @@ export class Online{
 /* Solo: läuft im Browser und speichert alle 10 s – Köln geht nie verloren */
 export const SAVE='ek_solo';
 export class Local{
- constructor(fresh){
-  let G=null;
-  if(!fresh)try{const s=JSON.parse(localStorage[SAVE]||'null');if(s&&s.v===VERSION)G=unpack(s)}catch{}
+ /* o.G: fertiger Spielstand (Szenen), o.nosave: nichts in localStorage schreiben */
+ constructor(fresh,o={}){
+  let G=o.G||null;this.nosave=!!o.nosave;
+  if(!fresh&&!G)try{const s=JSON.parse(localStorage[SAVE]||'null');if(s&&s.v===VERSION)G=unpack(s)}catch{}
   this.G=G||newGame();this.acc=0;this.n=0;this.last=performance.now();
   if(!G)this.G.roles[0]='bau';
   onMsg({t:'hello',seat:0});onMsg({t:'lobby',seats:[{name:C.name||'Du',on:true}],started:true});onMsg(snapshot(this.G,true));
@@ -37,7 +38,7 @@ export class Local{
   const now=performance.now();this.acc+=Math.min(250,now-this.last);this.last=now;
   while(this.acc>=50){this.acc-=50;this.n++;tick(this.G);if(this.n%2===0){onMsg(snapshot(this.G,false));flush(this.G)}if(this.n%200===0)this.save()}
  }
- save(){try{localStorage[SAVE]=JSON.stringify(pack(this.G))}catch{}}
+ save(){if(this.nosave)return;try{localStorage[SAVE]=JSON.stringify(pack(this.G))}catch{}}
  send(m){if(m.t==='cmd'){command(this.G,0,m,[true]);onMsg(snapshot(this.G,false));flush(this.G)}}
  suspend(){this.save()}
  resume(){}

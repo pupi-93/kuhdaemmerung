@@ -45,6 +45,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `fly.js` | Vogelflug (dazu `public/bird.js`, `public/gyro.js`) |
 | `explain.js` | Rollen-Tipps (`suggest`), Erklärungen beim Gedrückthalten |
 | `gfxpanel.js` | ⚙️ Einstellungen |
+| `szene.js` | `?szene=<name>`: Solo aus festem Spielstand, springt zum Feature (Szenen in `public/szenen/`) |
 | `main.js` | Hauptschleife und Start (läuft als Letztes) |
 
 Weitere: `public/render.js` (Iso-Grafik, Canvas 2D; wird zu WebGL), `sfx.js`, `music.js`, `gfx.js`. Server: `src/room.js` (Durable Object), `src/worker.js`.
@@ -59,7 +60,7 @@ Regeln: Eine Datei bleibt unter ~400 Zeilen, sonst teilen. Veränderliche Client
 | `npm test` | Simulation mit festem Zufall: neues Köln + Spielstand `saves/CCAA-2026-12-16.json` mit Befehlen, Fingerabdruck in `tests/golden.json` |
 | `UPDATE=1 npm test` | Fingerabdruck neu schreiben – **nur** wenn sich der Spielablauf absichtlich ändert (Balance, Regeln). Im Commit sagen, warum |
 | `npm run test:browser` | Rauchtest in Chromium: Solo mit CCAA-Stand, Menüs, Theke, Vogelflug, keine Konsolenfehler. `SHOT=bild.png` speichert ein Bild |
-| `npm run serve` | lokal spielen (Solo) auf http://localhost:8787 |
+| `npm run serve` | lokal spielen (Solo) auf http://localhost:8787, Szenen mit `/?szene=<name>` |
 
 Reine Umbauten (Aufteilen, Aufräumen) dürfen den Fingerabdruck **nicht** ändern.
 Deploy: Workers Builds baut `main` mit `npm run build` – rote Tests = kein Deploy.
@@ -67,17 +68,23 @@ Deploy: Workers Builds baut `main` mit `npm run build` – rote Tests = kein Dep
 ## Ablauf einer Session
 
 1. Eigener Branch, ein Feature. Nur die Module anfassen, die das Feature braucht (parallele Sessions arbeiten an verschiedenen Modulen).
-2. `npm test` und `npm run test:browser` vor jedem Push.
-3. Am Ende diese Antwort (Format aus `docs/ARCHITEKTUR-2.md`):
+2. Szene anlegen: `public/szenen/<feature>.js` springt direkt zum Feature (Vorlage: `public/szenen/_vorlage.md`).
+3. `npm test` und `npm run test:browser` vor jedem Push (startet auch jede Szene).
+4. Push. Workers Builds baut automatisch die Vorschau `ewig-koelle-<branch>` (eigene Welt, echtes Köln unberührt, ca. 1–2 Min.).
+5. `npm run link -- <szene>` wartet, bis genau dieser Stand online ist, und gibt den Link aus.
+   Bild: `SZENE=<szene> BILDER=<scratchpad> npm run test:browser`, dann `<scratchpad>/<szene>.png` an den Nutzer schicken.
+6. Am Ende diese Antwort:
 
 ```
-🔗 Testen: <Vorschau-Link des Branches>?szene=<name>
+🔗 Testen: <Link aus npm run link>
 ✨ Neu: <ein Satz>
 🧪 Bitte prüfen: 1. … 2. …
 ⚠️ Bekannt: <Lücken>
 ```
 
-Vorschau-Worker je Branch und `?szene=` kommen in Schritt 2 (`docs/ARCHITEKTUR-2.md`); bis dahin den Screenshot aus `npm run test:browser` schicken.
+Baut Cloudflare nicht (Fehler in Workers Builds): `CLOUDFLARE_API_TOKEN=dummy npm run preview` deployt die Vorschau direkt aus der Session.
+Die Sandbox darf `*.workers.dev`-Vorschauen nicht selbst öffnen; `npm run link` prüft über die Cloudflare-API. Nach dem Merge
+räumt `npm run prune` Vorschau-Worker ohne Branch weg (löscht Worker, vorher fragen).
 
 ## Sparsam
 

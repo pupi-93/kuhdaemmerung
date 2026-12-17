@@ -4,6 +4,8 @@ import {createHash} from 'node:crypto';
 const files={};
 for(const e of readdirSync('public',{recursive:true,withFileTypes:true}))if(e.isFile()){
  const p=(e.parentPath||e.path).replace(/\\/g,'/')+'/'+e.name;files[p.slice('public'.length)]=readFileSync(p,'utf8')}
+/* Spielstände für Szenen (?szene=…): /saves/<datei>.json */
+for(const f of readdirSync('saves'))if(f.endsWith('.json'))files['/saves/'+f]=readFileSync('saves/'+f,'utf8');
 files['/']=files['/index.html'];
 /* Build-Kennung: ändert sich mit jedem geänderten Datei-Inhalt; offene Seiten laden damit nach einem Deploy neu */
 const BUILD=createHash('sha1').update(JSON.stringify(files)).digest('hex').slice(0,10);

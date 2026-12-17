@@ -2,7 +2,7 @@
    /api/new vergibt Raumcodes, /ws/<CODE> verbindet mit dem Durable Object des Raums. */
 export {Room} from './room.js';
 import FILES,{BUILD} from './static.js';
-const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8'};
+const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json'};
 
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 

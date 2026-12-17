@@ -9,6 +9,7 @@ import {flyStep} from './fly.js';
 import {music} from '../music.js';
 import {snd} from '../sfx.js';
 import {ui} from './panel.js';
+import {startSzene} from './szene.js';
 import {view} from './sync.js';
 /* ---------- Hauptschleife ---------- */
 C.last=0;C.last0=0;C.uiT=0;
@@ -25,7 +26,9 @@ applySize();
 setTimeout(()=>{document.body.classList.toggle('fly',C.fly);$('flyBtn').textContent=C.fly?'🗺️':'🐦';$('birdBtn').textContent=(BIRDS[localStorage.ek_bird]||BIRDS.taubos).i});
 $('compass').onclick=()=>{VIEW.a=0;VIEW.k=GFX.tilt};
 export const r0=new URLSearchParams(location.search).get('r');
-if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&(C.name||sessionStorage.ek_up)){delete sessionStorage.ek_up;connect(r0)}else showStart();
+const sz=new URLSearchParams(location.search).get('szene');
+if(sz)startSzene(sz);
+else if(r0&&/^[A-Z0-9]{4,8}$/.test(r0)&&(C.name||sessionStorage.ek_up)){delete sessionStorage.ek_up;connect(r0)}else showStart();
 requestAnimationFrame(loop);
 
 addEventListener('pointerdown',()=>{snd.unlock();music.start()},{once:true,capture:true});

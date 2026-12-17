@@ -53,8 +53,8 @@ Session ─► Branch ─► Workers Builds: Tests + Vorschau-Welt (eigener Work
 
 | Punkt | Umsetzung |
 |---|---|
-| Vorschau | Vorschau-URLs von Cloudflare gehen nicht mit Durable Objects. Deshalb je Branch ein eigener Worker `ewig-koelle-<branch>`, wird nach dem Merge gelöscht |
-| Kosten | Workers Builds (gratis) statt GitHub Actions; Tests laufen im Build-Schritt, rot = kein Deploy |
+| Vorschau | ✅ umgesetzt: Workers-Builds-Auslöser „Vorschau je Branch“ (alle Branches außer `main`) führt `npm run preview` aus → eigener Worker `ewig-koelle-<branch>` mit eigenen Durable Objects. Prüfen: `npm run link`, aufräumen: `npm run prune` |
+| Kosten | Workers Builds (gratis, 3.000 Build-Minuten/Monat) statt GitHub Actions; Tests laufen im Build-Schritt, rot = kein Deploy (live und Vorschau) |
 | Spielstände | Vorschau-Welten haben eigene Durable Objects, das echte Köln bleibt unberührt |
 
 ## Abschluss jeder Session: Link direkt zum Feature

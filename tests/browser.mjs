@@ -1,8 +1,10 @@
-/* Rauchtest im echten Browser: Solo mit dem Spielstand vom Ende der Folge 1, Menüs durchklicken, keine Fehler.
-   Aufruf: npm run test:browser   (SHOT=datei.png speichert ein Bild) */
+/* Rauchtest im echten Browser: Solo mit dem Spielstand vom Ende der Folge 1, Menüs durchklicken, danach jede Szene starten. Keine Fehler.
+   Aufruf: npm run test:browser
+   SHOT=datei.png      Bild vom Rundgang      BILDER=ordner   je Szene ein Bild <ordner>/<szene>.png
+   SZENE=theke         nur diese Szene (ohne Rundgang), z. B. für das Bild am Ende einer Session */
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'); /* vorinstalliert, sonst: npm i -D playwright */
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdirSync} from 'node:fs';
 import {serve} from './serve.mjs';
 const save=JSON.parse(readFileSync(new URL('../saves/CCAA-2026-12-16.json',import.meta.url))).G;save.paused=0;
 const srv=await serve(),br=await chromium.launch(),errs=[];
@@ -10,6 +12,8 @@ const page=await br.newPage({viewport:{width:400,height:800},deviceScaleFactor:1
 page.on('pageerror',e=>errs.push('Seitenfehler: '+e.message));
 page.on('console',m=>{if(m.type()==='error')errs.push('Konsole: '+m.text())});
 await page.addInitScript(s=>{if(!sessionStorage.done){localStorage.ek_solo=s;localStorage.kd_name='Test';localStorage.ek_fly='0';sessionStorage.done=1}},JSON.stringify(save));
+const only=process.env.SZENE;
+if(!only){
 await page.goto(srv.url);
 const click=async(sel,what)=>{try{await page.locator(sel).first().click({timeout:4000});await page.waitForTimeout(350)}catch(e){errs.push(`nicht klickbar: ${what||sel}`)}};
 const btn=t=>`#btns button:has-text("${t}")`;
@@ -29,6 +33,20 @@ await click('#roles .rq','Rollenleiste');await click('button[data-r=bau]','Rolle
 const n=await page.locator('#btns button').count();if(!n)errs.push('keine Knöpfe unten');
 const pop=await page.locator('#top').innerText();if(!/👥\s*\d+/.test(pop))errs.push('keine Einwohnerzahl oben');
 if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
+}
+/* Szenen: jede startet, wird „bereit“, ohne Fehler */
+const dir=process.env.BILDER;if(dir)mkdirSync(dir,{recursive:true});
+const szenen=readdirSync(new URL('../public/szenen/',import.meta.url)).filter(f=>f.endsWith('.js')).map(f=>f.slice(0,-3)).filter(n=>!only||n===only);
+if(only&&!szenen.length)errs.push(`Szene ${only} gibt es nicht`);
+for(const sz of szenen){
+ const p=await br.newPage({viewport:{width:400,height:800},deviceScaleFactor:dir||only?2:1,hasTouch:true});
+ p.on('pageerror',e=>errs.push(`[${sz}] Seitenfehler: `+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(`[${sz}] Konsole: `+m.text())});
+ await p.goto(`${srv.url}/?szene=${sz}`);
+ try{await p.waitForSelector('body[data-szene=bereit]',{timeout:10000})}catch{errs.push(`[${sz}] wird nicht bereit`)}
+ await p.waitForTimeout(800);
+ if(dir)await p.screenshot({path:`${dir}/${sz}.png`});
+ await p.close();
+}
 await br.close();srv.close();
 if(errs.length){console.error('❌ Rauchtest:\n'+errs.join('\n'));process.exit(1)}
-console.log(`✅ Rauchtest: ${n} Knöpfe, ${pop.split('\n')[0].slice(0,60)}`);
+console.log(`✅ Rauchtest${only?'':' + Rundgang'}: Szenen ${szenen.join(', ')}`);

@@ -9,7 +9,10 @@
     "serve": "node tests/serve.mjs 8787",
     "dev": "wrangler dev -c wrangler.ewig.toml",
     "deploy": "wrangler deploy",
-    "deploy:ewig": "wrangler deploy -c wrangler.ewig.toml"
+    "deploy:ewig": "wrangler deploy -c wrangler.ewig.toml",
+    "preview": "node tools/preview.mjs deploy",
+    "link": "NODE_USE_ENV_PROXY=1 node tools/preview.mjs link",
+    "prune": "NODE_USE_ENV_PROXY=1 node tools/preview.mjs prune"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
