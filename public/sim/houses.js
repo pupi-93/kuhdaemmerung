@@ -1,5 +1,5 @@
 /* Ewig Kölle – Häuser (Anno-Stufen), Zufriedenheit, Zuzug und Essen. */
-import {BRIDGE,FAME,GATE,H,LV,ROAD,W,buildable,coverage,id,inb} from './data.js';
+import {BRIDGE,FAME,GATE,H,LV,ROAD,W,buildable,coverage,id,inb,siteAt} from './data.js';
 import {G,addB,delB,pop,say} from './state.js';
 
 /* ---------- Häuser (Anno-Stufen) und Zuzug (SimCity) ---------- */
@@ -42,7 +42,8 @@ export function immigrate(){
  const P=pop(),food=G.st.fish+G.st.bread,unemp=G.force-G.jobs,E=eaters();
  const free=[];
  for(let c=0;c<W*H;c++)if(G.zn[c]&&!G.tb[c]&&buildable(G.tt[c])&&!G.fl[c]){
-  const x=c%W,y=c/W|0;let road=false;
+  const x=c%W,y=c/W|0;if(siteAt(x,y))continue; /* Bauplätze der Wahrzeichen bleiben frei */
+  let road=false;
   for(let j=-2;j<=2&&!road;j++)for(let i=-2;i<=2;i++)if(Math.abs(i)+Math.abs(j)<=2&&inb(x+i,y+j)&&[ROAD,BRIDGE,GATE].includes(G.tt[id(x+i,y+j)])){road=true;break}
   if(road)free.push(c);
  }

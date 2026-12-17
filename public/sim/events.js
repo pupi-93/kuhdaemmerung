@@ -1,5 +1,5 @@
 /* Ewig Kölle – Ereignisse (Händler, Hochwasser, Missernte, Überfall) und Meilensteine. */
-import {AUE,BACH,BUILD,DIKE,GATE,H,LVA,MSK,MSK2,MSN,MSN2,N4,POP2,W,WALL,WALL2,WATER,id,inb,season} from './data.js';
+import {AUE,BACH,BUILD,DIKE,GATE,H,LVA,MSK,MSK2,MSN,MSN2,N4,POP2,RING2,W,WALL,WATER,id,inb,ringCells,season} from './data.js';
 import {E,G,delB,pop,rnd,say} from './state.js';
 import {floodedB} from './houses.js';
 import {tavern} from './koebes.js';
@@ -54,8 +54,10 @@ export function milestones(){
  if(!G.era&&MSK.every(k=>G.ms[k])){G.era=1;say('👑 Die Ubier-Epoche ist vollendet!',-1,'agrippina');say('🏛️ Colonia: Domus und Insula brauchen 🍇 Wein, 🫒 Öl und 🫙 Glas. Neue Ziele: Stadtmauer mit Nordtor, Eifelwasserleitung, Praetorium, Kapitol und Thermen, 10.000 Einwohner.')}
  /* Epoche 2: Colonia (CCAA) */
  if(G.era>=1){
-  const has=k=>G.blds.some(b=>b.k===k);
-  const n2={mauer:walls>=WALL2&&has('nordtor'),aqua:has('aqua'),praet:has('praet'),kapitol:has('kapitol')&&has('thermen'),pop2:P>=POP2};
+  const has=k=>G.blds.some(b=>b.k===k),ring=ringCells();
+  /* Mauerlinie: Wall/Tor oder die Wahrzeichen Nordtor und Römerturm, die auf ihr stehen */
+  let rn=0;for(const c of ring)if(G.tt[c]===WALL||G.tt[c]===GATE||G.tb[c]&&['nordtor','roemerturm'].includes(E(G.tb[c])?.k))rn++;G.ring=rn;
+  const n2={mauer:rn>=ring.length*RING2&&has('nordtor')&&has('roemerturm'),aqua:has('aqua'),praet:has('praet'),kapitol:has('kapitol')&&has('thermen'),pop2:P>=POP2};
   for(const k of MSK2)if(n2[k]&&!G.ms[k]){G.ms[k]=1;say(`🏛️ Meilenstein erreicht: ${MSN2[k]}!`,-1,k)}
   if(G.era===1&&MSK2.every(k=>G.ms[k])){G.era=2;say('👑 Die Colonia ist vollendet!',-1,'ccaa')}
  }

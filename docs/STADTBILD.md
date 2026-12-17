@@ -1,0 +1,44 @@
+# Stadtbild: Wahrzeichen an ihren echten Orten
+
+Ziel: Am Ende der Episoden steht Kölns historisches Stadtbild auf der Karte. Wahrzeichen sind deshalb **nur auf festen Bauplätzen** baubar.
+
+## Entscheidungen
+
+| Thema | Entscheidung |
+|---|---|
+| Maßstab | 1 Feld ≈ 25 m |
+| Daten | `SITES` und `MAUER` in `public/sim/data.js` (Koordinaten der 192er-Karte = alte 96er + 48) |
+| Bauen | Wahrzeichen nur genau auf ihrem Platz (`siteErr`), beim Ziehen rasten sie dort ein (`view.js` `ghostAt`) |
+| Freihalten | Andere Gebäude dürfen nicht auf einen freien Wahrzeichen-Platz, Zuzug baut dort keine Häuser |
+| Belegt | Steht schon etwas auf dem Platz: abreißen, dann bauen |
+| Sichtbar | freie Plätze: orange gestrichelter Umriss mit Symbol (immer); Mauerlinie: orange Felder, wo noch keine Mauer steht (ab Epoche CCAA) |
+| Mauer-Meilenstein | 90 % der Mauerlinie sind Wall/Tor (Lücken für Wald, Lehm, alte Gebäude) **und** Nordtor und Römerturm stehen |
+
+## Lage der Römerstadt auf unserer Karte
+
+Norden oben, der Rhein im Osten. Die Rheininsel liegt bei alt y 34–54 vor dem Ufer, das Oppidum der Ubier (Episode 1) hat seinen Wall bei alt x 33–55, y 26–55.
+
+| Bezug | Historisch | Auf der Karte (alte Koordinaten) |
+|---|---|---|
+| Ostmauer | am Rheinufer, hinter dem Hafen-Rheinarm und der Insel | x = 55, schon heute der Ostwall des Oppidums |
+| Nordmauer | Höhe Dom (Komödienstraße/Burgmauer), Nordrand des Oppidums | y = 26, wie der Nordwall des Oppidums |
+| Südmauer | am Duffesbach (Blaubach/Mühlenbach) | y = 62, knapp nördlich des Bachs |
+| Westmauer | ca. 1 km westlich des Rheins (St.-Apern-Straße) | x = 19 |
+| Größe | ca. 1 km × 1 km, 96,8 ha, 3,9 km Mauer | 37 × 37 Felder ≈ 925 m, 144 Felder Mauerlinie |
+| Insel | lag vor der Stadtmitte, dazwischen der Hafen | Insel y 34–54 ≈ Mitte der Ostmauer |
+
+## Feste Bauplätze
+
+| Wahrzeichen | Größe | Platz (alt) | Begründung |
+|---|---|---|---|
+| 🏰 Nordtor | 2×2 | x 44–45, y 25–26, auf der Nordmauer | Porta Paphia am Domplatz, ca. 250 m westlich des Rheinufers, neben der alten Nord-Süd-Straße (x 46, Cardo) |
+| 🗼 Römerturm | 1×1 | x 19, y 26, Nordwestecke | Eckturm an der Zeughausstraße, steht noch heute |
+| 🏛️ Praetorium | 3×3 | x 52–54, y 39–41, an der Ostmauer | Statthalterpalast am Rhein, gegenüber dem Nordteil der Insel, heute unter dem Rathaus (ca. 350 m südlich des Doms) |
+| 🛕 Kapitol | 2×2 | x 49–50, y 57–58, Südostecke | Kapitolstempel auf der Anhöhe, heute St. Maria im Kapitol, ca. 150 m vom Rhein, nahe dem Südende der Insel |
+
+Alle Plätze sind im neuen Spiel, im Stand `CCAA-2026-12-16` und im Endstand von Episode 1 frei.
+
+## Später
+
+- Weitere Wahrzeichen bekommen ihren Platz in `SITES`: Eifelwasserleitung (von Westen durch die Westmauer), Thermen, Hafen, später Dom, Groß St. Martin (auf der Insel), Rathaus.
+- Maßstab: Die Karteninsel ist mit 20 Feldern (500 m) kürzer als die echte (ca. 1 km); sie wird nicht verändert, damit Episode 1 gleich bleibt.

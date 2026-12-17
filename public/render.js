@@ -1,7 +1,7 @@
 /* Ewig Kölle – Iso-Renderer im Low-Poly-Stil (45°-Kamera, 2:1-Rauten, drehbar und neigbar).
    Boden wird in Kacheln vorgerendert, Objekte (Bäume, Gebäude, Träger, Regimenter)
    werden jedes Bild nach Tiefe sortiert gezeichnet. */
-import {W,H,GRASS,AUE,FOREST,CLAY,STONE,WATER,BACH,FORD,ROAD,BRIDGE,WALL,GATE,DIKE,BUILD,id,inb} from './sim.js';
+import {W,H,GRASS,AUE,FOREST,CLAY,STONE,WATER,BACH,FORD,ROAD,BRIDGE,WALL,GATE,DIKE,BUILD,MAUER,SITES,id,inb,ringCells} from './sim.js';
 import {GFX} from './gfx.js';
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
@@ -15,7 +15,7 @@ export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,r
 export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56};
+export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50};
 
 export const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -406,6 +406,11 @@ export function drawBuilding(b,o){
   for(let i=0;i<3;i++)prism(x+.35+i*.5,y+.75,x+.6+i*.5,y+1.25,40,4,'#b0a58e');
   flag(x+1,y+.4,47,12,o.pcol||'#b02a2a',time);
   break}
+ case'roemerturm':{/* Römerturm: runder Turm, Mosaikbänder aus hellem und dunklem Stein, Zinnen */
+  const c=P(x+.5,y+.5);g.fillStyle='#c8bca2';g.fillRect(c[0]-13,c[1]-44,26,44);ell(c[0],c[1],13,6.5,'#b0a58e');
+  for(const z of [10,20,30])for(let i=0;i<6;i++){rect(c[0]-12+i*4,c[1]-z-3,2,3,i%2?'#7a5a3a':'#efe6d2')}
+  rect(c[0]+4,c[1]-44,9,44,'rgba(0,0,0,.18)');ell(c[0],c[1]-44,13,6.5,'#d6cab0');for(let i=0;i<5;i++)rect(c[0]-12+i*5.5,c[1]-50,3,6,'#b0a58e');
+  break}
  case'kapitol':{/* Kapitol: Tempel auf hohem Podium, Säulen, Giebel */
   prism(x+.05,y+.05,x+1.95,y+1.95,0,8,TUFF);prism(x+.5,y+.35,x+1.5,y+1.4,8,22,'#efe6d2');
   for(let i=0;i<4;i++)column(x+.45+i*.37,y+1.7,8,22);for(const cy of [.5,.9,1.3])column(x+1.62,y+cy,8,22);
@@ -556,6 +561,7 @@ export function render(ctx,st){
   if(t===WALL||t===GATE)list.push([D(x+.5,y+.5),()=>drawWall(x,y,TT,t===GATE)]);
   natureAt(x,y,t,season,list,far);
  }
+ stadtbild(st);
  /* geplant = gelb, gerade gezogen = grün/rot */
  if(paint)for(const [c,ok,pl] of paint){const x=c%W,y=c/W|0;diamond(x,y,pl?'#ff9a1e':ok?'#7dff8a':'#ff5a4a',pl?.62:.45,.04)}
  const selSet=new Set(sel),useSpr=cam.z<.7&&stillN>2;
@@ -617,6 +623,16 @@ export function buildingAt(blds,px,py){
  return best;
 }
 
+/* Stadtbild: Umrisse der freien Wahrzeichen-Bauplätze (immer), Mauerlinie ab der Römerzeit oder beim Wallziehen */
+function stadtbild(st){
+ const TB=st.TB,TT=st.TT,a=.75+.25*Math.sin(st.time*2.5);
+ if(st.S&&st.S.era>=1)for(const c of ringCells())if(!TB[c]&&TT[c]!==WALL&&TT[c]!==GATE){const x=c%W,y=c/W|0;diamond(x,y,'#e0902a',.6*a,.1)}
+ for(const [k,s] of Object.entries(SITES)){const n=BUILD[k].s;let free=1;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(TB[id(s.x+i,s.y+j)])free=0;if(!free)continue;
+  const pts=[[0,0],[n,0],[n,n],[0,n]].map(([i,j])=>P(s.x+i,s.y+j)),path=()=>{g.beginPath();pts.forEach(q=>g.lineTo(q[0],q[1]));g.closePath()};
+  g.globalAlpha=.35*a;poly(pts,'#ffb02e');g.globalAlpha=1;
+  path();g.lineWidth=5;g.strokeStyle='rgba(60,30,0,.55)';g.stroke();g.setLineDash([8,5]);path();g.lineWidth=2.5;g.strokeStyle='#ffc23a';g.lineDashOffset=-st.time*8;g.stroke();g.setLineDash([]);
+  const q=P(s.x+n/2,s.y+n/2);circ(q[0],q[1],12,'rgba(40,20,0,.55)');g.font='15px system-ui';g.textAlign='center';g.fillText(BUILD[k].i,q[0],q[1]+5)}
+}
 /* Vorschaubild eines Gebäudes für Knöpfe und Übersichten: das echte Spielbild, ungedreht, auf einem Stück Wiese.
    Wird einmal gezeichnet und als Bild-URL gemerkt. */
 const THUMB=new Map();
