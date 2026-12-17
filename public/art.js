@@ -90,20 +90,22 @@ const ICON={
  joy:['..WWWW....','.WWWWW....','AAAAAAA...','AaAAAAAAS.','AaAAAAAAS.','AaAAAAAAS.','AaAAAAAAS.','AAAAAAAAS.','.AAAAAAS..'],
  fame:['....YY....','....YY....','...YYYY...','YYYYYYYYYY','.YYYYYYYY.','..YYYYYY..','..YYYYYY..','.YY....YY.','.Y......Y.'],
  jobs:['..SSSSS...','.SSSSSSS..','.SSSSSSS..','....BB....','....BB....','....BB....','....BB....','....BB....','....BB....'],
- wood:['..........','..GGGGGG..','.BBBBBBBB.','..BBBBBB..','.WWbbbbbb.','..WWbbbbb.','.bbbbbbWW.','..bBBBBb..','..........','..........'],
- clay:['..........','..........','.aaaaaaaa.','aaAaaaaaAa','aAaaaaAaaa','aaaaAaaaaa','aaAaaaaaaa','.aaaaaaaa.','..........','..........'],
- stone:['..........','...SSSS...','..SSsSSSs.','.SSSsSSSSs','.SsSSSSsSs','.SSsSSSSSs','..sSSSSss.','..........','..........','..........'],
- grain:['....A.....','...AA.A...','..AAA.AA..','...AA.AA..','....A.AA..','.....AAA..','....AAA...','...AAA....','...A......','..........'],
- fish:['..........','..LL......','.LLLLL..L.','LLWLLLLLLL','LLLLLLLLLL','.LLLLLLL.L','..LLL..L..','..........','..........','..........'],
- pottery:['...aaaa...','...aAaa...','..aaaaa..','...aAa...','..aaaaa...','.aaAaaaa..','.aaaaaaaa.','..aaaaaa..','..........','..........'],
- wine:['...RR.....','..RRRR....','..RRRR....','...RR.....','....B.....','....B.....','...BBB....','..........','..........','..........'],
- people:['...BBB....','..WWWWW...','..WKWKW...','..WWWWW...','...WWW....','.WWWWWWW..','.WWWWWWW..','.WW...WW..','..........','..........'],
+ wood:['............','....KKKKKK..','...KbbbbbbK.','..KbBBBBBbK.','..KbBbbbBbK.','..KbBbbbBbK.','..KbBBBBBbK.','...KbbbbbbK.','....KKKKKK..'],
+ clay:['............','............','KKKKKKKKKKKK','KRRRRRKRRRRK','KRrRRRKRrRRK','KKKKKKKKKKKK','KRRRKRRRRKRK','KRRRKRRRRKRK','KKKKKKKKKKKK'],
+ stone:['............','.....SSS....','...SSWSSS...','..SWSSSSSs..','.SSSSSSSSSs.','.SSsSSSSSSs.','SSSSSSsSSSss','SSsSSSSSsSss','.sssssssss...'],
+ grain:['.....YY.....','....YYYY....','...YyYYyY...','....YYYY....','...YyYYyY...','....YYYY....','...YyYYyY....','.....GG.....','.....GG.....','....GG......','...GG.......'],
+ fish:['............','............','..LLLL......','.LLLLLL.....','LLLLLLLLL...','LKLLLLLLLL..','LLLLLLLLLL..','.LLLLLLLLL..','..LLLLLL.L..','...LLL...LL.','.........LL.'],
+ bread:['............','............','....KKKK....','...KBBBBK...','..KBbBBbBK..','.KBbBBBBbBK.','KBBbBBBbBBBK','KKKKKKKKKKKK'],
+ pottery:['...KKKKKK...','..KAAAAAAK..','.KKAAAAAAKK.','KAKAaaaaAKAK','KAKAAAAAAKAK','.KKAaaaaAKK.','...KAAAAAK...','..KAAaAAAK...','..KAAAAAAK...','...KAAAAK....','....KKKK.....'],
+ wine:['....KK......','....KK......','...KGGK.....','..KGGGGK....','..KGRRGK....','..KGRRGK....','..KGRRGK....','..KGGGGK....','..KGGGGK....','...KKKKK....'],
+ beer:['..WWWWWW....','.WWWWWWWW...','.KKKKKKKKK..','.KAAAAAAAK..','.KAaAaAAAKK.','.KAaAAAAAK..','.KAaAAAAAK..','.KAAAAAAAK..','.KKKKKKKKK..'],
+ people:['....BBBB....','...BBBBBB...','...pppppp...','...pKppKp...','...pppppp...','....pppp....','..RRRRRRRR..','.RRRRRRRRRR.','.RRRRRRRRRR.'],
  house:['....RR....','...RRRR...','..RRRRRR..','.RRRRRRRR.','WWWWWWWWWW','.WbbbbbbW.','.WbbLLbbW.','.WbbLLbbW.','.WWWWWWWW.'],
 };
-const IPAL={K:'#1a120c',Y:'#f2c038',W:'#f4efe2',B:'#8a5a2b',b:'#c9965a',L:'#4a90d0',l:'#9fd4f5',R:'#c0392b',S:'#9aa4ad',s:'#5c6670',A:'#e0a040',a:'#a06a20',G:'#5aa84a'};
+const IPAL={K:'#1a120c',Y:'#f2c038',y:'#c08a20',W:'#f4efe2',B:'#7a4a22',b:'#b98a4e',L:'#3a8ad0',l:'#8fd0f5',R:'#c0392b',r:'#8a2a1a',S:'#a9b2bb',s:'#6a747e',A:'#e0883a',a:'#a85a20',G:'#4aa03a',g:'#2f6e28',p:'#e8b890'};
 export function ico(n){
  const key='i'+n;if(MEMO.has(key))return MEMO.get(key);
- const [c,x]=mk(10,10);
- (ICON[n]||ICON.time).forEach((row,j)=>[...row.padEnd(10,'.').slice(0,10)].forEach((ch,i)=>{if(ch!=='.'){x.fillStyle=IPAL[ch]||'#f0f';x.fillRect(i,j,1,1)}}));
+ const [c,x]=mk(12,12);
+ (ICON[n]||ICON.time).forEach((row,j)=>[...row.padEnd(12,'.').slice(0,12)].forEach((ch,i)=>{if(ch!=='.'){x.fillStyle=IPAL[ch]||'#f0f';x.fillRect(i,j,1,1)}}));
  const u=c.toDataURL();MEMO.set(key,u);return u;
 }

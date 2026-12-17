@@ -10,7 +10,7 @@ import {music} from '../music.js';
 import {netMsg,showTmp} from './sync.js';
 import {avatar,ico,tile} from '../art.js';
 /* Waren-Symbole: Schlüssel im Spiel → Name im Pixel-Atlas */
-const GI={wood:'wood',clay:'clay',stone:'stone',grain:'grain',fish:'fish',bread:'food',pottery:'pottery',roman:'wine',beer:'joy'};
+const GI={wood:'wood',clay:'clay',stone:'stone',grain:'grain',fish:'fish',bread:'bread',pottery:'pottery',roman:'wine',beer:'beer'};
 import {thumb} from '../render.js';
 import {flying} from './fly.js';
 import {openTheke} from './theke.js';
@@ -137,8 +137,11 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   const pc=x=>Math.round(x*100),big=Date.now()<(C.statUntil||0),rg=p=>p>=.7?'g':p>=.4?'a':'r';
  const si=(n,cls,tip)=>`<img class="si ${cls}" src="${ico(n)}" data-tip="${esc(tip)}" alt="">`;
  const jp=C.S.jobs?Math.min(C.S.force,C.S.jobs)/C.S.jobs:1,zc=['a','r','g'][C.S.dem]??'a';
- const sh=big?`<div data-tip="${esc(BARTIP)}"><b>${yr}</b> · ${SEAS[ssn()]}</div><div>😊 Stimmung ${pc(v.happy??1)} % · ⭐ Beliebt ${C.S.fame} %</div><div>🍞 ${pc(v.food)} · 💧 ${pc(v.health)} · 🛡️ ${pc(v.safety)} · 🍺 ${pc(v.joy??0)}</div><div>💼 ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs} Arbeit · ${['Zuzug aus','Wohnzone fehlt','Zuzug an'][C.S.dem]}</div>${hu||ex||ot||pg||sl?`<div>${hu.replace(' · ','')}${ex.replace(' · ','')}${ot.replace(' · ','')}${pg.replace(' · ','')}${sl.replace(' · ','')}</div>`:''}`
-  :si('time','',`${yr} · ${SEAS[ssn()]}`)+si(v.happy>=.6?'mood-h':v.happy>=.3?'mood-n':'mood-s',rg(v.happy??1),`Stimmung ${pc(v.happy??1)} %`)+si('food',rg(v.food),`Nahrung ${pc(v.food)} %`)+si('water',rg(v.health),`Wasser ${pc(v.health)} %`)+si('safety',rg(v.safety),`Sicherheit ${pc(v.safety)} %`)+si('joy',rg(v.joy??0),`Geselligkeit ${pc(v.joy??0)} %`)+si('fame',rg(C.S.fame/100),`Beliebtheit ${C.S.fame} %`)+si('jobs',rg(jp),`Arbeit ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs}`)+si('house',zc,['Kein Zuzug','Wohnzone fehlt','Zuzug'][C.S.dem])+(evsS?`<div class="sev">${evsS}</div>`:'');
+ const mood=v.happy>=.6?'mood-h':v.happy>=.3?'mood-n':'mood-s';
+ const rw=(n,cls,label,val)=>`<div class="srow"><img class="si ${cls}" src="${ico(n)}" alt=""><span>${label}</span><b>${val}</b></div>`;
+ const extra=[evsS,C.S.hunger&&'Hunger',C.S.sp<.9&&'Zeitlupe',C.net instanceof Online&&`Netz ${C.ping} ms`].filter(Boolean).join(' · ').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim();
+ const sh=big?`<div class="srows">`+rw('time','',"Zeit",`${yr} · ${SEAS[ssn()]}`)+rw(mood,rg(v.happy??1),'Stimmung',pc(v.happy??1)+' %')+rw('fame',rg(C.S.fame/100),'Beliebt',C.S.fame+' %')+rw('food',rg(v.food),'Nahrung',pc(v.food)+' %')+rw('water',rg(v.health),'Wasser',pc(v.health)+' %')+rw('safety',rg(v.safety),'Sicherheit',pc(v.safety)+' %')+rw('joy',rg(v.joy??0),'Geselligkeit',pc(v.joy??0)+' %')+rw('jobs',rg(jp),'Arbeit',`${C.S.jobs?Math.min(C.S.force,C.S.jobs):0} / ${C.S.jobs}`)+rw('house',zc,'Zuzug',['kein Zuzug','Wohnzone fehlt','Zuzug'][C.S.dem])+(extra?`<div class="sev">${extra}</div>`:'')+`</div>`
+  :si('time','',`${yr} · ${SEAS[ssn()]}`)+si(mood,rg(v.happy??1),`Stimmung ${pc(v.happy??1)} %`)+si('food',rg(v.food),`Nahrung ${pc(v.food)} %`)+si('water',rg(v.health),`Wasser ${pc(v.health)} %`)+si('safety',rg(v.safety),`Sicherheit ${pc(v.safety)} %`)+si('joy',rg(v.joy??0),`Geselligkeit ${pc(v.joy??0)} %`)+si('fame',rg(C.S.fame/100),`Beliebtheit ${C.S.fame} %`)+si('jobs',rg(jp),`Arbeit ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs}`)+si('house',zc,['Kein Zuzug','Wohnzone fehlt','Zuzug'][C.S.dem])+(evsS?`<div class="sev">${evsS}</div>`:'');
  const radial=!C.mode&&!!(C.sel||C.spot)&&!C.menuOpen&&!C.menu;
  const showPanel=!!(C.menuOpen||C.menu||C.mode);
  const key=info+sh+(radial?'R'+C.radAt:'-')+showPanel+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
