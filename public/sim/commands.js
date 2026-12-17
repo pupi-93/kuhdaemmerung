@@ -1,21 +1,11 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {BACH,BRIDGE,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,VERZ,W,WALL,GRASS,SITES,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {BACH,BRIDGE,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
 import {blessHut} from './priest.js';
 import {mood,tavern} from './koebes.js';
 
-/* Wahrzeichen: der historische Platz wird vor dem Bau geräumt (Gebäude, Wege, Wald); Mauerplätze behalten ihre Mauer */
-function clearSite(k,x,y,p){
- const d=BUILD[k],st=SITES[k],old=new Set();
- for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const b=E(G.tb[id(x+i,y+j)]);if(b)old.add(b)}
- const ms=[...old].find(b=>BUILD[b.k].ms);if(ms){say(`${d.n}: Auf dem Platz steht ${BUILD[ms.k].n}.`,p);return false}
- for(const b of old)delB(b);
- for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++){const c=id(x+i,y+j),t=G.tt[c];if(st.wall&&(t===WALL||t===GATE))continue;if(!buildable(t)){const nb=buildable(G.bt[c])?G.bt[c]:GRASS;setT(c,nb);G.bt[c]=nb}}
- if(old.size)say(`🧹 Für ${d.i} ${d.n} wurden ${old.size} Gebäude am historischen Ort abgerissen.`,-1);
- return true;
-}
 /* ---------- Befehle (vom Server geprüft). online: wer gerade da ist ---------- */
 export function paintCell(k,x,y,free){
  if(!inb(x,y))return false;const c=id(x,y),t=G.tt[c];
@@ -80,7 +70,6 @@ export function command(state,p,m,online=[]){
   const e=siteErr(G.tt,G.tb,G.fl,k,x,y);if(e){say(e,p);return}
   if(d.ms&&G.blds.some(b=>b.k===k)){say(`${d.n} gibt es nur einmal.`,p);return}
   if(!can(G.st,d.cost)){say('Nicht genug Rohstoffe.',p);return}
-  if(SITES[k]&&!clearSite(k,x,y,p))return;
   const first=k==='tavern'&&!G.blds.some(b=>b.k==='tavern');
   pay(d.cost);for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++)G.zn[id(x+i,y+j)]=0;addB(k,x,y);
   if(first)say('🍺 Die erste Schänke! Der Köbes bindet sich die Schürze um.',-1,'koebes');return;
