@@ -111,7 +111,9 @@ export function flyStep(dt){
  SPD.style.setProperty('--v',sliderVal().toFixed(3));
  SPD.lastElementChild.textContent=C.steer==='lenkrad'?Math.round(C.bird.v*KMH)+' km/h':'↕ '+Math.round(C.bird.altC)+' m';
  $('hud').textContent=`${C.bird.p.i} ${Math.round(C.bird.v*KMH)} km/h · ${Math.round(C.bird.alt)} m${C.bird.sit?' · sitzt':C.bird.p.idle==='hover'&&C.bird.v<1?' · rüttelt':''}${needGyro()&&gyro.state==='denied'?' · 📱 gesperrt, Daumen geht':needGyro()&&gyro.state==='on'&&!gyro.live?' · 📱 kein Sensor, Daumen geht':''}`;
- if(C.net instanceof Online&&(C.birdSent-=dt)<=0){C.birdSent=.25;C.net.send({t:'bird',b:C.bird.pack()})}
+ /* Vogel an Mitspieler: 2×/s, nur wenn er sich bewegt (sonst alle 3 s) – jede Nachricht zählt im Gratisplan */
+ if(C.net instanceof Online&&(C.birdSent-=dt)<=0){const b=C.bird.pack(),k=b.map(v=>Math.round(v*10)).join();C.birdSent=.5;
+  if(k!==C.birdK||(C.birdQ=(C.birdQ||0)+1)>=6){C.birdK=k;C.birdQ=0;C.net.send({t:'bird',b})}}
 }
 export function drawBirds(dpr){
  if(!flying()&&!OB.size)return;
@@ -122,6 +124,8 @@ export function drawBirds(dpr){
   drawBird(ctx,kind,s1[0],s1[1],Math.atan2(s2[1]-s1[1],s2[0]-s1[0]),wg,Math.max(1.5,Math.min(3,cam.z*2)),s0,col,bank,spd);
  };
  const now=performance.now();
- for(const [s,o] of OB){if(now-o.t>5000){OB.delete(s);continue}if(s!==C.me)one(o.b,PCOL[s],0,0)}
+ for(const [s,o] of OB){if(now-o.t>5000){OB.delete(s);continue}if(s===C.me)continue;
+  const f=Math.min(1,(now-o.t)/500),L=(i)=>o.a[i]+(o.b[i]-o.a[i])*f;let dh=o.b[2]-o.a[2];while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;
+  one([L(0),L(1),o.a[2]+dh*f,L(3),o.b[4],o.b[5]],PCOL[s],0,0)}
  if(flying())one(C.bird.pack(),null,C.bird.bank,C.bird.v/C.bird.p.vMax);
 }

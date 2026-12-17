@@ -25,7 +25,7 @@ export function ui(){
  const others=C.lobby?C.lobby.seats.filter((s,i)=>i!==C.me&&s.on).map(s=>s.name):[];
  $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.filter(k=>st[k]>0).map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${C.S.pop}</span>`+
   `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · <b data-tip="⭐ Beliebtheit Kölns: gute Kneipen und zufriedene Leute. Je beliebter, desto mehr und größere Familien ziehen her.">⭐ ${C.S.fame} %</b> · 💼 ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][C.S.dem]}${C.S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${C.net instanceof Online?` · <span data-tip="${esc(pingTip())}">📶 ${C.ping} ms${C.fps<25?' 🐌':''}</span>`:''}${C.S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
- netMsg(C.S.paused?'⏸️ Pausiert':$('net').textContent.startsWith('📡')?$('net').textContent:'');
+ netMsg(C.S.paused?'⏸️ Pausiert':C.asleep?'💤 Köln schläft – antippen weckt es':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
  let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
  const o=selObj();if(C.sel&&!o)C.sel=null;

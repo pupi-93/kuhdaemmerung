@@ -4,7 +4,7 @@
 const A=process.env.CLOUDFLARE_ACCOUNT_ID||'969c5da0847652626bad62a5f9a05d05';
 const T=process.env.CLOUDFLARE_API_TOKEN;
 const WARN=+(process.env.WARN||50);   // Warnschwelle in %
-const day=new Date().toISOString().slice(0,10);
+const day=process.argv[2]||new Date().toISOString().slice(0,10); /* node tools/limits.mjs [JJJJ-MM-TT] */
 const q=`query{viewer{accounts(filter:{accountTag:"${A}"}){
  w:workersInvocationsAdaptive(limit:50,filter:{date:"${day}"}){sum{requests}dimensions{scriptName}}
  d:durableObjectsInvocationsAdaptiveGroups(limit:1,filter:{date:"${day}"}){sum{requests}}

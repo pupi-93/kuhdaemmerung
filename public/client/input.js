@@ -4,10 +4,10 @@ import {BUILD,PAINT,id,inb} from '../sim.js';
 import {FP,flyDown,flyMove,flyUp,flying,keys,stkShow} from './fly.js';
 import {GFX} from '../gfx.js';
 import {LIFT,cam,cellsOf,cv,ghostAt,iso2scr,paintOk,placeErr,scr2iso,scrToWorld} from './view.js';
-import {TGT} from './sync.js';
+import {TGT,showTmp} from './sync.js';
 import {ZMIN} from '../bird.js';
 import {closeTheke} from './theke.js';
-import {cmd} from './net.js';
+import {Online,cmd} from './net.js';
 import {explainAt,showTip} from './explain.js';
 import {music} from '../music.js';
 import {ov} from './screens.js';
@@ -35,7 +35,7 @@ export const ptr=new Map();C.moved=0;C.pinch=0;C.ang=null;C.mid=null;C.down=null
 C.gA=0;C.gT=0;C.gZ=0;C.rotOn=false;C.tiltOn=false;
 export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function zoomAt(px,py,f){const nz=clamp(cam.z*f,ZMIN,GFX.zoomMax),cx=px-C.vw/2,cy=py-C.vh/2;cam.x+=cx/cam.z-cx/nz;cam.y+=cy/cam.z-cy/nz;cam.z=nz}
-export function placeGhost(){const q=C.gh;C.gh=null;C.finger=null;const e=placeErr(q.k,q.x,q.y);if(e){say(e);snd.play('fail')}else{cmd({c:'build',k:q.k,x:q.x,y:q.y});const s=BUILD[q.k].s;fxAt(q.x+s/2,q.y+s/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});C.mode=null}C.lastUI='';ui()}
+export function placeGhost(){const q=C.gh;C.gh=null;C.finger=null;const e=placeErr(q.k,q.x,q.y);if(e){say(e);snd.play('fail')}else{cmd({c:'build',k:q.k,x:q.x,y:q.y});if(C.net instanceof Online)showTmp(q.k,q.x,q.y);const s=BUILD[q.k].s;fxAt(q.x+s/2,q.y+s/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});C.mode=null}C.lastUI='';ui()}
 export const cellAt=(px,py)=>{const [wx,wy]=scrToWorld(px,py);return[Math.floor(wx),Math.floor(wy)]};
 cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);clearTimeout(C.holdT);C.gh=null;
  if(ptr.size===1){C.moved=0;C.down=[e.offsetX,e.offsetY];

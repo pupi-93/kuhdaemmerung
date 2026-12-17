@@ -93,11 +93,12 @@ Die Regel steht in `CLAUDE.md`, damit jede Session sie befolgt.
 
 | Maßnahme | Wirkung |
 |---|---|
-| Sofort-Anzeige | Bauen, Bedienen, Malen erscheinen sofort auf dem eigenen Handy, der Server bestätigt nachträglich → keine spürbare Verzögerung |
-| Simulation 10 statt 20 Ticks/s | halbe Rechenzeit im Durable Object |
-| Schnappschuss nur bei Änderung | Deltas statt 10× pro Sekunde alles |
-| Vogelpositionen 2×/s, weich interpoliert | weniger eingehende Nachrichten (DO-Anfragen) |
-| Speichern nur bei Änderung, alle 30 s | weniger geschriebene Zeilen |
+| Messung 16.12. (Spielabend) | DO-Laufzeit 2.698 von 13.000 GB-s (21 %) = Engpass; Anfragen 10 %. Laufzeit zählt die Wachzeit, nicht die Ticks → weniger Ticks/s spart nichts |
+| Schlafen nach 10 Min. ohne Eingabe | Hibernation-WebSockets: kein Timer, keine Laufzeit. Antippen weckt, alle bekommen den vollen Stand |
+| Ping beantwortet Cloudflare selbst (`p`→`q`) | weckt das Köln nicht, alle 5 s statt 2 s |
+| Sofort-Bauen | Gebäude steht sofort auf dem eigenen Handy, der Server bestätigt (sonst nach 3 s wieder weg) |
+| Vogel 2×/s, nur bei Bewegung, weich überblendet | ¼ der Vogel-Nachrichten |
+| Speichern bei Änderung höchstens alle 5 s | weniger Schreibzugriffe |
 | Messen | `tools/limits.mjs` nach jeder Folge |
 
 ## Claude-Limit sparen

@@ -9,28 +9,37 @@ import {reloadNew} from './net.js';
 import {snd} from '../sfx.js';
 import {theke} from './theke.js';
 export function onMsg(m){
- if(m.t==='pong'){C.ping=Math.round(performance.now()-m.c);return}
+ if(m.t==='sleep'){C.asleep=true;netMsg(m.m);return}
  if(m.t==='where'){C.where=m;return}
  if(m.t==='hello'){C.me=m.seat;
   /* nach einem Deploy: neue Version still nachladen – Karte und Fortschritt liegen auf dem Server */
   if(m.b){if(window.__b&&window.__b!==m.b){reloadNew();return}window.__b=m.b}return}
  if(m.t==='err'){showStart(m.m);C.net=null;return}
  if(m.t==='lobby'){C.lobby=m;if(!m.started)showLobby();return}
- if(m.t==='bird'){OB.set(m.s,{b:m.b,t:performance.now()});return}
+ if(m.t==='bird'){const o=OB.get(m.s);OB.set(m.s,{a:o?o.b:m.b,b:m.b,t:performance.now()});return} /* a→b weich überblenden */
  if(m.t==='s')onSnap(m);
 }
 export const bObj=a=>{const k=BK[a[1]];return{id:a[0],k,x:a[2],y:a[3],s:BUILD[k].s,hp:a[4],max:a[5],lv:a[6],res:a[7],wk:a[8],prog:a[9],st:a[10],ok:a[11]}};
 export const tObj=a=>({id:a[0],g:GOODS[a[1]],a:a[2],path:a[3],t0:a[4],dur:a[5]});
 export function setBld(b){
  const o=C.BL.get(b.id);
+ /* sofort gezeigter Bau (tmp) wird vom echten abgelöst – ohne zweiten Ton */
+ let born=null;if(!o&&b.id>0)for(const q of C.BL.values())if(q.tmp&&q.k===b.k&&q.x===b.x&&q.y===b.y){born=C.BORN.get(q.id);dropTmp(q)}
+ if(born!=null){C.BORN.set(b.id,born);C.BL.set(b.id,b);for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++)C.TB[id(b.x+i,b.y+j)]=b.id;C.covDirty=true;return}
  if(o)for(let j=0;j<o.s;j++)for(let i=0;i<o.s;i++)C.TB[id(o.x+i,o.y+j)]=0;
  for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++)C.TB[id(b.x+i,b.y+j)]=b.id;
  if(!o&&C.S){C.BORN.set(b.id,C.rt);if(b.k!=='hut')snd.play('build')}
  if(o&&o.k==='hut'&&b.lv>o.lv){snd.play('up');fxText(b.x+.5,b.y+.5,40,`⬆ ${LV[b.lv].n}`,'#ffe680')}
  C.BL.set(b.id,b);C.covDirty=true;
 }
+function dropTmp(q){for(let j=0;j<q.s;j++)for(let i=0;i<q.s;i++)if(C.TB[id(q.x+i,q.y+j)]===q.id)C.TB[id(q.x+i,q.y+j)]=0;C.BL.delete(q.id);C.BORN.delete(q.id)}
+/* Bauen fühlt sich sofort an: das Gebäude steht gleich da, der Server bestätigt nachträglich (nach 3 s ohne Bestätigung wieder weg) */
+let tmpN=0;
+export function showTmp(k,x,y){const s=BUILD[k].s;setBld({id:-(++tmpN),k,x,y,s,hp:1,max:1,lv:0,res:0,wk:0,prog:0,st:0,ok:0,tmp:performance.now()})}
+function oldTmp(){const n=performance.now();for(const q of [...C.BL.values()])if(q.tmp&&n-q.tmp>3000)dropTmp(q)}
 export function delBld(i){const o=C.BL.get(i);if(!o)return;for(let j=0;j<o.s;j++)for(let k=0;k<o.s;k++)if(C.TB[id(o.x+k,o.y+j)]===i)C.TB[id(o.x+k,o.y+j)]=0;if(C.S)snd.play('clear');fxAt(o.x+o.s/2,o.y+o.s/2,6,14,{c:'#8a6a45',s:1.4,up:1.2,g:4,l:.8,r:2.5});C.BL.delete(i);C.covDirty=true;if(C.sel&&C.sel.id===i)C.sel=null}
 export function onSnap(m){
+ oldTmp();C.asleep=false;
  if(m.full){
   groundDirty();C.TT=decT(m.tt);C.ZN=Uint8Array.from(decT(m.zn));C.FL=new Uint8Array(W*H);for(const c of m.fl)C.FL[c]=1;
   C.TB=new Int32Array(W*H);C.BL=new Map();for(const a of m.b)setBld(bObj(a));C.TRIPS=m.tr.map(tObj);

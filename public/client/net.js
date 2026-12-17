@@ -9,7 +9,7 @@ export class Online{
   if(this.dead)return;
   const ws=this.ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.host}/ws/${this.code}?t=${token}&n=${encodeURIComponent(C.name)}`);
   ws.onopen=()=>{this.retry=0;netMsg('')};
-  ws.onmessage=e=>onMsg(JSON.parse(e.data));
+  ws.onmessage=e=>{if(e.data==='q'){C.ping=Math.round(performance.now()-this.pt);return}onMsg(JSON.parse(e.data))};
   ws.onclose=e=>{
    if(ws!==this.ws||this.dead||this.sleep)return;
    if(e.code===4000){this.dead=1;return}
@@ -18,6 +18,8 @@ export class Online{
   };
  }
  send(o){if(this.ws&&this.ws.readyState===1)this.ws.send(JSON.stringify(o))}
+ /* Ping: Cloudflare antwortet selbst ('p' → 'q'), das Köln wird dafür nicht geweckt */
+ ping(){if(this.ws&&this.ws.readyState===1){this.pt=performance.now();this.ws.send('p')}}
  suspend(){this.sleep=1;this.ws&&this.ws.close()}
  resume(){if(!this.sleep)return;this.sleep=0;this.open()}
 }
@@ -43,7 +45,11 @@ export class Local{
  suspend(){this.save()}
  resume(){}
 }
-setInterval(()=>C.net instanceof Online&&C.net.send({t:'ping',c:performance.now()}),2000);
+setInterval(()=>C.net instanceof Online&&C.net.ping(),5000);
+/* „Ich bin da“: hält das Köln wach (Server schläft nach 10 Min. ohne Eingabe) bzw. weckt es. Höchstens alle 20 s. */
+C.actT=0;
+const act=()=>{if(!(C.net instanceof Online))return;const n=performance.now();if(C.asleep||n-C.actT>20000){C.actT=n;C.net.send({t:'act'})}};
+addEventListener('pointerdown',act,true);addEventListener('keydown',act,true);
 document.addEventListener('visibilitychange',()=>{if(!C.net)return;document.hidden?C.net.suspend():C.net.resume()});
 addEventListener('pagehide',()=>C.net instanceof Local&&C.net.save());
 export const cmd=o=>C.net.send({t:'cmd',...o});

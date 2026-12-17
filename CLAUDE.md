@@ -90,4 +90,5 @@ räumt `npm run prune` Vorschau-Worker ohne Branch weg (löscht Worker, vorher f
 
 - Diese Landkarte statt Suchen quer durchs Repo. Große Dateien nur stückweise lesen.
 - Kleine Aufgaben (Texte, Farben, Zahlen) brauchen keinen Plan und keinen Agenten.
-- Cloudflare-Gratisplan: keine zusätzlichen Nachrichten pro Sekunde ohne Grund, `tools/limits.mjs` zeigt den Verbrauch.
+- Cloudflare-Gratisplan: keine zusätzlichen Nachrichten pro Sekunde ohne Grund, `node tools/limits.mjs [Datum]` zeigt den Verbrauch.
+  Engpass ist die Wachzeit des Durable Objects (nicht die Ticks): der Raum schläft nach 10 Min. ohne Eingabe (`src/room.js`, Hibernation).
