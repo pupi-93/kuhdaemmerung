@@ -59,11 +59,13 @@ export function urgent(r){
  return 0;
 }
 C.lastRB='';
+/* Quest-Texte kürzer für die Leiste oben rechts (der Text selbst bleibt in der Simulation) */
+const kurz=t=>t.replace(/^Bringe Köln auf (\d+) Einwohner$/,'$1 Einwohner').replace(/^(\d+) Häuser auf Stufe Langhaus$/,'$1 Langhäuser').replace(/^Handle (\d+)× mit dem römischen Händler$/,'$1× Händler');
 export function roleBar(){
  const role=myRole()||'bau',qs=C.S.qs[role]||[],u=RK.map(urgent);
  const key=role+C.S.era+u.join()+JSON.stringify(qs)+(role==='koebes'?C.S.fame:'');if(key===C.lastRB)return;C.lastRB=key;
  const el=$('roles');el.textContent='';
  const q=document.createElement('div');q.className='rq';
- q.innerHTML=`<img class="av" src="${avatar(role,C.S.era)}" alt=""><b>${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(t)} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>⭐ Beliebtheit ${C.S.fame} %</span>`:'');
+ q.innerHTML=`<img class="av" src="${avatar(role,C.S.era)}" alt=""><b>${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(kurz(t))} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>⭐ Beliebtheit ${C.S.fame} %</span>`:'');
  q.onclick=()=>showRoles();el.appendChild(q);
 }
