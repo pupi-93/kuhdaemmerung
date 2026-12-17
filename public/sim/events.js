@@ -1,5 +1,5 @@
 /* Ewig Kölle – Ereignisse (Händler, Hochwasser, Missernte, Überfall) und Meilensteine. */
-import {AUE,BACH,BUILD,DIKE,GATE,H,LVA,MSK,MSN,N4,W,WALL,WATER,id,inb,season} from './data.js';
+import {AUE,BACH,BUILD,DIKE,GATE,H,LVA,MSK,MSK2,MSN,MSN2,N4,POP2,W,WALL,WALL2,WATER,id,inb,season} from './data.js';
 import {E,G,delB,pop,rnd,say} from './state.js';
 import {floodedB} from './houses.js';
 import {tavern} from './koebes.js';
@@ -7,7 +7,7 @@ import {tavern} from './koebes.js';
 /* ---------- Ereignisse ---------- */
 export function nextEvent(){
  const P=pop(),harbor=G.blds.some(b=>b.k==='harbor'),s=season(G.time);
- const pool=[['trader',harbor?4:2.5],['flood',s===0?3:1.5],['blight',P>30?1.2:0],['raid',P>=40&&G.time>600?2+G.wave*.2:0]].filter(([k,w])=>w>0&&k!==G.evLast);
+ const pool=[['trader',(harbor?4:2.5)*(G.era?1.5:1)],['flood',s===0?3:1.5],['blight',P>30?1.2:0],['raid',P>=40&&G.time>600?2+G.wave*.2:0]].filter(([k,w])=>w>0&&k!==G.evLast);
  let r=Math.random()*pool.reduce((a,p)=>a+p[1],0),k=pool[0][0];
  for(const [n,w] of pool)if((r-=w)<=0){k=n;break}
  G.evLast=k;G.evT=G.time+rnd(150,300);
@@ -51,5 +51,12 @@ export function milestones(){
  const now={wall:walls>=40,altar:G.blds.some(b=>b.k==='altar'),harbor:G.blds.some(b=>b.k==='harbor'),pop:P>=1000};
  for(const k of MSK)if(now[k]&&!G.ms[k]){G.ms[k]=1;say(`🏛️ Meilenstein erreicht: ${MSN[k]}!`,-1,k)}
  G.wallN=walls;
- if(!G.era&&MSK.every(k=>G.ms[k])){G.era=1;say('👑 Die Ubier-Epoche ist vollendet!',-1,'agrippina')}
+ if(!G.era&&MSK.every(k=>G.ms[k])){G.era=1;say('👑 Die Ubier-Epoche ist vollendet!',-1,'agrippina');say('🏛️ Colonia: Domus und Insula brauchen 🍇 Wein, 🫒 Öl und 🫙 Glas. Neue Ziele: Stadtmauer mit Nordtor, Eifelwasserleitung, Praetorium, Kapitol und Thermen, 10.000 Einwohner.')}
+ /* Epoche 2: Colonia (CCAA) */
+ if(G.era>=1){
+  const has=k=>G.blds.some(b=>b.k===k);
+  const n2={mauer:walls>=WALL2&&has('nordtor'),aqua:has('aqua'),praet:has('praet'),kapitol:has('kapitol')&&has('thermen'),pop2:P>=POP2};
+  for(const k of MSK2)if(n2[k]&&!G.ms[k]){G.ms[k]=1;say(`🏛️ Meilenstein erreicht: ${MSN2[k]}!`,-1,k)}
+  if(G.era===1&&MSK2.every(k=>G.ms[k])){G.era=2;say('👑 Die Colonia ist vollendet!',-1,'ccaa')}
+ }
 }

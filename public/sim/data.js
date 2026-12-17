@@ -7,23 +7,25 @@ import {tavern} from './koebes.js';
 export const W=192,H=192,DT=0.05,VERSION=6,SEASON=45,YEAR=SEASON*4;
 export const GRASS=0,AUE=1,FOREST=2,CLAY=3,STONE=4,WATER=5,BACH=6,FORD=7,ROAD=8,BRIDGE=9,WALL=10,GATE=11,DIKE=12;
 export const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
-export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman','beer'];
-export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟',bread:'🍞',pottery:'🏺',roman:'🍷',beer:'🍺'};
-export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren',beer:'Bier (Cervesia)'};
+export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman','beer','wine','oil','glass'];
+export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟',bread:'🍞',pottery:'🏺',roman:'🍷',beer:'🍺',wine:'🍇',oil:'🫒',glass:'🫙'};
+export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren',beer:'Bier (Cervesia)',wine:'Wein',oil:'Olivenöl',glass:'Glas'};
 export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'}};
 export const RK=Object.keys(ROLES);
 /* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
-export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes'};
+export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',kapitol:'priester'};
 export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
 export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
 export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';
 /* Schänke: Bestellungen der Gäste, jede kostet eine Ware aus dem Speicher */
 export const DRINK={beer:['🍺','Cervesia'],roman:['🍷','Wein'],bread:['🍞','Brot'],fish:['🐟','Fisch']};
 export const DK=Object.keys(DRINK);
-/* Hausstufen (Anno): Bedürfnisse je Stufe */
-export const LV=[{n:'Hütte',cap:6,need:['food']},{n:'Langhaus',cap:14,need:['food','health','safety']},{n:'Großes Langhaus',cap:24,need:['food','health','safety','pottery','joy']}];
-export const LVA=['eine Hütte','ein Langhaus','ein großes Langhaus'];
-export const NEEDN={food:'🍞 Nahrung',health:'💧 Wasser',safety:'🛡️ Sicherheit',pottery:'🏺 Keramik',joy:'🍺 Geselligkeit'};
+/* Hausstufen (Anno): Bedürfnisse je Stufe. era = ab Epoche (1 = CCAA), eat = Essen je Kopf (Römer kaufen Getreide aus dem Umland zu) */
+const N3=['food','health','safety','pottery','joy'];
+export const LV=[{n:'Hütte',cap:6,need:['food']},{n:'Langhaus',cap:14,need:['food','health','safety']},{n:'Großes Langhaus',cap:24,need:N3},
+ {n:'Domus',cap:40,need:[...N3,'wine','oil'],era:1,eat:.5},{n:'Insula',cap:100,need:[...N3,'wine','oil','glass'],era:1,eat:.35}];
+export const LVA=['eine Hütte','ein Langhaus','ein großes Langhaus','eine Domus','eine Insula'];
+export const NEEDN={food:'🍞 Nahrung',health:'💧 Wasser',safety:'🛡️ Sicherheit',pottery:'🏺 Keramik',joy:'🍺 Geselligkeit',wine:'🍇 Wein',oil:'🫒 Öl',glass:'🫙 Glas'};
 /* Gebäude. jobs = Arbeitsplätze, out/amt/t = Erzeugnis je Durchgang, inp = Zutaten, cov/r = Versorgungsradius */
 export const BUILD={
  hut:{n:'Wohnhaus',i:'🛖',s:1,hp:40,auto:1},
@@ -40,7 +42,16 @@ export const BUILD={
  market:{n:'Marktplatz',i:'⚖️',s:2,hp:80,cost:{wood:40},jobs:2,cov:'supply',r:10,d:'versorgt Häuser im großen Umkreis, Händler kommen hierher'},
  watch:{n:'Wachposten',i:'🛡️',s:1,hp:100,cost:{wood:40},jobs:3,cov:'safety',r:8,d:'Sicherheit im Umkreis. Stellt Regimenter auf'},
  harbor:{n:'Rheinhafen',i:'⚓',s:2,hp:150,cost:{wood:80,stone:20},jobs:4,need:'shore',cov:'supply',r:6,ms:'harbor',d:'Meilenstein. Römische Händler kommen öfter, bessere Preise'},
- altar:{n:'Ara Ubiorum',i:'🔥',s:2,hp:300,cost:{wood:40,stone:60,roman:20},ms:'altar',d:'Meilenstein. Altar für Augustus, braucht römische Waren'}
+ altar:{n:'Ara Ubiorum',i:'🔥',s:2,hp:300,cost:{wood:40,stone:60,roman:20},ms:'altar',d:'Meilenstein. Altar für Augustus, braucht römische Waren'},
+ /* Epoche 2: Colonia (CCAA) */
+ glass:{n:'Glashütte',i:'🫙',s:1,hp:80,cost:{wood:40,stone:20,clay:20},jobs:3,inp:{clay:2,wood:2},out:'glass',amt:3,t:22,d:'2 🧱 + 2 🪵 → 3 🫙 Glas. Kölner Glas war im ganzen Reich begehrt. Insulae brauchen es'},
+ weinhandel:{n:'Weinkontor',i:'🍇',s:1,hp:80,cost:{wood:40,stone:20,roman:5},jobs:2,need:'shore',inp:{pottery:2,grain:2},out:'wine',amt:4,t:20,d:'am Rheinufer. Schiffe bringen Wein von der Mosel: 2 🏺 + 2 🌾 → 4 🍇. Für Domus und Insula'},
+ oelhandel:{n:'Ölkontor',i:'🫒',s:1,hp:80,cost:{wood:40,stone:20,roman:5},jobs:2,need:'shore',inp:{pottery:2,fish:2},out:'oil',amt:4,t:20,d:'am Rheinufer. Amphoren mit Olivenöl aus Hispanien: 2 🏺 + 2 🐟 → 4 🫒. Für Domus und Insula'},
+ thermen:{n:'Thermen',i:'♨️',s:2,hp:200,cost:{stone:100,clay:40,glass:10},jobs:4,cov:'health',r:10,d:'Öffentliche Bäder: Wasser für Häuser im großen Umkreis'},
+ aqua:{n:'Eifelwasserleitung',i:'🌉',s:2,hp:400,cost:{stone:200,clay:60,wood:40},cov:'health',r:18,ms:'aqua',d:'Meilenstein. Aquädukt aus der Eifel: frisches Wasser für einen sehr großen Umkreis'},
+ praet:{n:'Praetorium',i:'🏛️',s:3,hp:500,cost:{stone:250,wood:80,glass:20,roman:20},jobs:6,cov:'safety',r:16,ms:'praet',d:'Meilenstein. Palast des Statthalters am Rhein. Sicherheit im großen Umkreis'},
+ nordtor:{n:'Nordtor',i:'🏰',s:2,hp:600,cost:{stone:150,wood:40},ms:'nordtor',d:'Meilenstein mit 300 Feldern Mauer. Steinernes Stadttor, ein Bogen steht heute am Dom'},
+ kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */
@@ -53,7 +64,8 @@ export const PAINT={
 };
 export const FORMS={line:{n:'Linie',atk:1,def:1.25,spd:1},wedge:{n:'Keil',atk:1.35,def:.85,spd:1.12}};
 export const REG={men:12,cost:{wood:20,fish:15},pop:12};
-export const TRADES=[{give:{pottery:5},get:{roman:5}},{give:{grain:10},get:{stone:6}},{give:{fish:10},get:{roman:2}},{give:{wood:20},get:{stone:5}}];
+export const TRADES=[{give:{pottery:5},get:{roman:5}},{give:{grain:10},get:{stone:6}},{give:{fish:10},get:{roman:2}},{give:{wood:20},get:{stone:5}},
+ {give:{pottery:6},get:{wine:6}},{give:{grain:12},get:{oil:5}},{give:{glass:4},get:{roman:8}}];
 export const EVN={flood:'🌊 Rheinhochwasser',raid:'⚔️ Germanen-Überfall',blight:'🥀 Missernte',trader:'🍷 Römischer Händler'};
 /* Der Köbes: Kellner im Kölner Brauhaus. Seine Sprüche (Kölsch) erscheinen, sobald es eine Schänke gibt */
 export const KOEBES=[
@@ -79,6 +91,9 @@ export const VERZ=['Wat fott es, es fott.','Et hätt noch immer jot jejange.','D
 export const FAME=[[85,3],[65,2],[0,1]]; /* ab Beliebtheit → Familien je Zuzug */
 export const MSN={wall:'Holz-Erd-Wall (40 Felder)',altar:'Ara Ubiorum',harbor:'Rheinhafen',pop:'1.000 Einwohner'};
 export const MSK=Object.keys(MSN);
+/* Epoche 2 (CCAA): zählen ab G.era=1, Ziel 10.000 Einwohner */
+export const MSN2={mauer:'Römische Stadtmauer (300 Felder) mit Nordtor',aqua:'Eifelwasserleitung',praet:'Praetorium',kapitol:'Kapitol und Thermen',pop2:'10.000 Einwohner'};
+export const MSK2=Object.keys(MSN2),POP2=10000,WALL2=300;
 /* Geschichte: kurze, historisch belegte Texte zu Start, Meilensteinen und Ereignissen */
 export const HIST={
  start:['38 v. Chr. – Die Ubier','Der römische Feldherr Marcus Agrippa siedelt den germanischen Stamm der Ubier vom rechten auf das linke Rheinufer um. Auf einer hochwassersicheren Terrasse am Strom entsteht ihr Hauptort: das Oppidum Ubiorum, die Stadt der Ubier. Hier beginnt Köln.'],
@@ -86,7 +101,13 @@ export const HIST={
  altar:['Ara Ubiorum','Um die Zeitenwende errichten die Römer im Oppidum den Altar der Ubier, ein Kultzentrum für Kaiser Augustus und ganz Germanien. Im Jahr 9 n. Chr. dient hier der Cherusker Segimundus als Priester, bis er zu Arminius überläuft.'],
  harbor:['Der Rheinhafen','Vor der Siedlung liegt eine lang gestreckte Rheininsel. Der ruhige Rheinarm dahinter wird zum Hafen: Hier legen Händler mit Wein, Öl und feiner Keramik aus dem Süden an.'],
  pop:['Tausend Ubier','Das Oppidum ist zur größten Siedlung am Niederrhein gewachsen. Römische Soldaten, Händler und Ubier leben Seite an Seite.'],
- agrippina:['15 n. Chr. – Agrippina','Im Oppidum Ubiorum wird Julia Agrippina geboren, Tochter des Feldherrn Germanicus. Als Frau von Kaiser Claudius erwirkt sie im Jahr 50 n. Chr. für ihren Geburtsort das Stadtrecht: Colonia Claudia Ara Agrippinensium, kurz CCAA. Die Epoche der Römerstadt folgt im nächsten Update.'],
+ agrippina:['15 n. Chr. – Agrippina','Im Oppidum Ubiorum wird Julia Agrippina geboren, Tochter des Feldherrn Germanicus. Als Frau von Kaiser Claudius erwirkt sie im Jahr 50 n. Chr. für ihren Geburtsort das Stadtrecht: Colonia Claudia Ara Agrippinensium, kurz CCAA. Jetzt beginnt die Römerstadt: Domus und Insula brauchen Wein, Öl und Glas. Ziel: 10.000 Einwohner.'],
+ mauer:['Die Römische Stadtmauer','Um 80 n. Chr. umgibt eine fast 4 km lange Steinmauer mit 19 Türmen und 9 Toren die Colonia. Durch das Nordtor lief die Straße nach Novaesium (Neuss); ein Bogen davon steht heute neben dem Dom.'],
+ aqua:['Die Eifelwasserleitung','Fast 100 km lang führt die Leitung kalkhaltiges Quellwasser aus der Eifel nach Köln, meist unterirdisch, am Ende über Bögen. Bis zu 20 Millionen Liter am Tag speisen Brunnen, Thermen und Häuser.'],
+ praet:['Das Praetorium','Am Rheinufer residiert der Statthalter der Provinz Niedergermanien in einem prächtigen Palast. Seine Reste liegen heute unter dem Kölner Rathaus und sind zu besichtigen.'],
+ kapitol:['Kapitol und Thermen','Auf einer Anhöhe im Süden der Stadt steht der Tempel der drei Staatsgötter Jupiter, Juno und Minerva; an seiner Stelle steht heute St. Maria im Kapitol. In den Thermen treffen sich die Bürger zum Baden und Reden.'],
+ pop2:['Zehntausend in der Colonia','Die CCAA ist die größte Stadt am Rhein: Händler, Handwerker, Soldaten und Veteranen wohnen in Domus und mehrstöckigen Insulae. Kölner Glas wird bis nach Rom verkauft.'],
+ ccaa:['Colonia vollendet','Mauer, Wasser, Palast und Tempel: Die Colonia Claudia Ara Agrippinensium ist eine römische Großstadt und Hauptstadt der Provinz Niedergermanien. Die nächste Epoche folgt.'],
  flood:['Rheinhochwasser','Schmelzwasser und Regen lassen den Rhein über die Ufer treten. Die Aue steht unter Wasser. Deshalb bauten die Ubier ihre Siedlung auf die höhere Terrasse. Dämme halten das Wasser fern.'],
  raid:['Germanen-Überfall','Krieger der Sugambrer setzen über die Furten des Rheins. Stell Regimenter am Wachposten auf, wähle eine Formation und greif sie von der Seite an.'],
  blight:['Missernte','Nässe und Fäulnis verderben das Getreide auf den Feldern. Wer Vorräte im Speicher hat oder Fisch fängt, kommt durch.'],
@@ -118,7 +139,7 @@ export function siteErr(tt,tb,fl,k,x,y){
  for(let j=0;j<s;j++)for(let i=0;i<s;i++){const X=x+i,Y=y+j;if(!inb(X,Y))return'Kein Platz hier.';const c=id(X,Y);if(!buildable(tt[c])||tb[c]||fl[c])return'Kein Platz hier.'}
  const near=(r,f)=>{for(let j=-r;j<s+r;j++)for(let i=-r;i<s+r;i++){const X=x+i,Y=y+j;if(inb(X,Y)&&f(tt[id(X,Y)]))return true}return false};
  if(d.need==='water'&&!near(1,t=>t===WATER))return'Fischer: direkt ans Rheinufer bauen.';
- if(d.need==='shore'&&!near(1,t=>t===WATER))return'Hafen: muss ans Rheinufer grenzen.';
+ if(d.need==='shore'&&!near(1,t=>t===WATER))return`${d.n}: muss ans Rheinufer grenzen.`;
  if(d.need==='forest'&&!near(4,t=>t===FOREST))return'Holzfäller: kein Wald in der Nähe.';
  if(d.need==='clay'&&!near(3,t=>t===CLAY))return'Lehmgrube: kein Lehmboden in der Nähe.';
  if(d.need==='stone'&&!near(3,t=>t===STONE))return'Steinbruch: kein Tuffstein in der Nähe.';

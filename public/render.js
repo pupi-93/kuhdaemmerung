@@ -6,7 +6,7 @@ import {GFX} from './gfx.js';
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff','#ff6a8a','#7dff8a','#c58aff'];
-export const GCOL={beer:'#e8a33a',wood:'#a0703a',clay:'#b5651d',stone:'#9aa0a4',grain:'#e8c84a',fish:'#8fb7c9',bread:'#d9a05a',pottery:'#c8643a',roman:'#7a2a4a'};
+export const GCOL={beer:'#e8a33a',wood:'#a0703a',clay:'#b5651d',stone:'#9aa0a4',grain:'#e8c84a',fish:'#8fb7c9',bread:'#d9a05a',pottery:'#c8643a',roman:'#7a2a4a',wine:'#6a1a4a',oil:'#a8b03a',glass:'#8fd8d0'};
 /* Blickfeld: a = Drehung um die Kartenmitte (Rad), k = Neigung */
 export const VIEW={a:0,k:1};
 const CX=W/2,CY=H/2;
@@ -15,7 +15,7 @@ export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,r
 export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44};
+export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56};
 
 export const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -234,6 +234,8 @@ export function cowSprite(fx,fy,bob){
  line([fx+8,fy-19+bob],[fx+6,fy-23+bob],'#eee',2);line([fx+14,fy-19+bob],[fx+16,fy-23+bob],'#eee',2);
 }
 const THATCH='#c9a85a',WATTLE='#a8784a',TIMBER='#6a4a30';
+const PLASTER='#efe6d2',TILE='#b5533a',TUFF='#c8bca2';
+function column(x,y,z,h,c='#fbf7ee'){prism(x-.06,y-.06,x+.06,y+.06,z,h,c);prism(x-.09,y-.09,x+.09,y+.09,z+h,2,shade(c,-.08))}
 function amphora(x,y,z,col='#c8643a'){const p=P(x,y,z);ell(p[0],p[1]-5,3,5,col);rect(p[0]-1,p[1]-12,2,3,shade(col,-.2))}
 export function drawBuilding(b,o){
  const {time,season}=o,x=b.x,y=b.y,s=b.s,v=hs(b.id,3);
@@ -245,10 +247,20 @@ export function drawBuilding(b,o){
   else if(lv===1){const al=v>.5;
    prism(x+.1,y+.24,x+.9,y+.8,0,11,mix(WATTLE,'#b08454',v));gable(x+.1,y+.24,x+.9,y+.8,11,12,THATCH,WATTLE,al);
    faceY(x+.42,x+.58,y+.8,0,8,'#3b2414');line(P(x+.1,y+.8,5),P(x+.9,y+.8,5),TIMBER,1.2)}
-  else{prism(x+.08,y+.2,x+.92,y+.84,0,4,'#a39c8c');prism(x+.1,y+.22,x+.9,y+.82,4,11,'#e8dcc0');
+  else if(lv===2){prism(x+.08,y+.2,x+.92,y+.84,0,4,'#a39c8c');prism(x+.1,y+.22,x+.9,y+.82,4,11,'#e8dcc0');
    for(const fx of [.1,.5,.9])line(P(x+fx,y+.82,4),P(x+fx,y+.82,15),TIMBER,1.6);
    gable(x+.1,y+.22,x+.9,y+.82,15,13,'#b5533a','#e8dcc0',v>.5);faceY(x+.42,x+.58,y+.82,4,12,'#3b2414');
    smoke(x+.7,y+.4,30,time+v*3,2)}
+  else if(lv===3){/* Domus: weiß verputzt, Ziegeldach um das Atrium */
+   prism(x+.06,y+.1,x+.94,y+.9,0,3,TUFF);prism(x+.08,y+.12,x+.92,y+.88,3,11,mix(PLASTER,'#f2d9b0',v));
+   faceY(x+.42,x+.58,y+.88,3,12,'#5a3020');for(const fx of [.2,.72])faceY(x+fx,x+fx+.08,y+.88,8,11,'#3a2a20');
+   pyramid(x+.08,y+.12,x+.92,y+.88,14,8,TILE);ell(...P(x+.5,y+.5,21),4,2,'#3a5a7a')}
+  else if(lv===4){/* Insula: Läden unten, zwei verputzte Stockwerke, flaches Ziegeldach */
+   prism(x+.06,y+.08,x+.94,y+.92,0,10,'#b5704a');for(const fx of [.14,.42,.7])faceY(x+fx,x+fx+.18,y+.92,0,7,'#4a2a1a');
+   prism(x+.08,y+.1,x+.92,y+.9,10,18,mix(PLASTER,'#e8c890',v));line(P(x+.08,y+.9,19),P(x+.92,y+.9,19),'#a88a6a',1);
+   for(const z of [12,21])for(const fx of [.16,.38,.6,.8])faceY(x+fx,x+fx+.08,y+.9,z,z+4,'#3a2a20');
+   for(const fy of [.25,.5,.75])faceX(x+.92,y+fy,y+fy+.08,21,25,'#2a1a14');
+   pyramid(x+.06,y+.08,x+.94,y+.92,28,6,TILE);line(P(x+.08,y+.9,10),P(x+.92,y+.9,10),'#7a4a2a',2)}
   if(b.res<=1&&lv===0){g.globalAlpha=.3;circ(...P(x+.5,y+.5,20),3,'#000');g.globalAlpha=1}
   break}
  case'lager':{
@@ -352,6 +364,53 @@ export function drawBuilding(b,o){
   for(const [px,py] of [[.4,.4],[1.6,.4],[.4,1.6],[1.6,1.6]]){prism(x+px-.08,y+py-.08,x+px+.08,y+py+.08,8,26,'#fbf7ee');prism(x+px-.12,y+py-.12,x+px+.12,y+py+.12,34,3,'#e6dfcf')}
   const f=P(x+1,y+1,26);for(let i=0;i<3;i++){const fl=Math.sin(time*10+i*2)*2;poly([[f[0]-6+i*5,f[1]],[f[0]-3+i*5,f[1]-12+fl],[f[0]+i*5,f[1]]],i===1?'#ffd23a':'#ff7a1e')}
   g.globalAlpha=.3+Math.sin(time*2)*.1;circ(f[0],f[1]-6,12,'#fff3b0');g.globalAlpha=1;
+  break}
+ case'glass':{/* Glashütte: Werkhaus, Kuppelofen mit grünem Glühen, Glasflaschen */
+  prism(x+.1,y+.12,x+.55,y+.6,0,11,PLASTER);gable(x+.1,y+.12,x+.55,y+.6,11,9,TILE,PLASTER,false);
+  const k=P(x+.75,y+.6);g.fillStyle='#8a6a5a';g.beginPath();g.ellipse(k[0],k[1],10,14,0,Math.PI,0);g.fill();ell(k[0],k[1],10,4,'#6a4a3a');
+  ell(k[0],k[1]-4,3,4,`rgba(120,${220+Math.sin(time*6)*30|0},200,.9)`);smoke(x+.75,y+.6,15,time,2);
+  for(let i=0;i<3;i++){const p=P(x+.2+i*.12,y+.85,0);ell(p[0],p[1]-4,2.4,4,['#8fd8d0','#5ab0a8','#b8e8e0'][i]);rect(p[0]-.8,p[1]-10,1.6,3,'#5ab0a8')}
+  break}
+ case'weinhandel':case'oelhandel':{/* Kontor am Rhein: Steinlager mit Ziegeldach, Amphoren am Kai */
+  const ac=b.k==='weinhandel'?['#8a3a4a','#a84a5a']:['#b8a04a','#c8b45a'];
+  prism(x+.08,y+.08,x+.7,y+.6,0,13,TUFF);gable(x+.08,y+.08,x+.7,y+.6,13,9,TILE,TUFF);faceY(x+.3,x+.46,y+.6,0,9,'#3b2414');
+  for(let i=0;i<4;i++)amphora(x+.2+(i%2)*.16+(i>1?.4:0),y+.78+(i%2)*.08,0,ac[i%2]);
+  prism(x+.78,y+.15,x+.95,y+.32,0,5,'#9b6b3e');
+  break}
+ case'thermen':{/* Thermen: Badehalle mit Kuppel, Becken mit Dampf */
+  prism(x+.05,y+.05,x+1.95,y+1.95,0,3,TUFF);
+  prism(x+.15,y+.15,x+1.15,y+1.2,3,16,PLASTER);pyramid(x+.15,y+.15,x+1.15,y+1.2,19,8,TILE);
+  const dm=P(x+.65,y+.68,27);g.fillStyle='#d6cab0';g.beginPath();g.ellipse(dm[0],dm[1],12,10,0,Math.PI,0);g.fill();
+  for(const fx of [.3,.55,.8])faceY(x+fx,x+fx+.1,y+1.2,8,15,'#3a4a5a');
+  poly([P(x+1.3,y+.3,3),P(x+1.85,y+.3,3),P(x+1.85,y+1.85,3),P(x+1.3,y+1.85,3)],'#c8bca2');
+  poly([P(x+1.38,y+.38,3.5),P(x+1.77,y+.38,3.5),P(x+1.77,y+1.77,3.5),P(x+1.38,y+1.77,3.5)],'#4aa0c8');
+  poly([P(x+.3,y+1.35,3),P(x+1.15,y+1.35,3),P(x+1.15,y+1.8,3),P(x+.3,y+1.8,3)],'#5ab0d0');
+  smoke(x+1.55,y+1,8,time,3,'#f4f4f4');
+  break}
+ case'aqua':{/* Eifelwasserleitung: Bögen aus Tuff, oben die Rinne */
+  for(let i=0;i<5;i++){const px=x+.1+i*.45;prism(px,y+.8,px+.16,y+1.2,0,30,TUFF)}
+  for(let i=0;i<4;i++){const px=x+.26+i*.45;prism(px,y+.8,px+.29,y+1.2,22,8,TUFF)}
+  prism(x+.05,y+.75,x+1.95,y+1.25,30,6,'#b0a58e');poly([P(x+.05,y+.88,36),P(x+1.95,y+.88,36),P(x+1.95,y+1.12,36),P(x+.05,y+1.12,36)],'#4aa0c8');
+  const c=P(x+1.6,y+1.6);ell(c[0],c[1],12,6,'#a8a090');ell(c[0],c[1]-3,9,4.5,'#4aa0c8');
+  break}
+ case'praet':{/* Praetorium: Palast auf Sockel, Säulenhalle zum Rhein, Ziegeldach, Fahne */
+  prism(x+.05,y+.05,x+2.95,y+2.95,0,5,TUFF);
+  prism(x+.3,y+.3,x+2.7,y+1.7,5,22,PLASTER);gable(x+.3,y+.3,x+2.7,y+1.7,27,12,TILE,PLASTER);
+  for(let i=0;i<8;i++)column(x+.4+i*.3,y+2.1,5,18);
+  prism(x+.3,y+1.9,x+2.7,y+2.3,23,4,'#e2d6be');for(let i=0;i<6;i++)faceY(x+.5+i*.36,x+.62+i*.36,y+1.7,12,20,'#3a2a20');
+  prism(x+.2,y+.2,x+.8,y+.8,5,34,PLASTER);pyramid(x+.2,y+.2,x+.8,y+.8,39,8,TILE);flag(x+.5,y+.5,47,14,'#b02a2a',time);
+  break}
+ case'nordtor':{/* Nordtor: zwei Türme, Bogen dazwischen, Zinnen */
+  for(const ty of [.1,1.3]){prism(x+.2,y+ty,x+1.8,y+ty+.6,0,42,TUFF);for(let i=0;i<4;i++)prism(x+.25+i*.42,y+ty+.05,x+.45+i*.42,y+ty+.55,42,5,'#b0a58e')}
+  prism(x+.3,y+.7,x+1.7,y+1.3,26,14,'#d6cab0');faceX(x+1.7,y+.75,y+1.25,0,22,'#3a2a1a');
+  for(let i=0;i<3;i++)prism(x+.35+i*.5,y+.75,x+.6+i*.5,y+1.25,40,4,'#b0a58e');
+  flag(x+1,y+.4,47,12,o.pcol||'#b02a2a',time);
+  break}
+ case'kapitol':{/* Kapitol: Tempel auf hohem Podium, Säulen, Giebel */
+  prism(x+.05,y+.05,x+1.95,y+1.95,0,8,TUFF);prism(x+.5,y+.35,x+1.5,y+1.4,8,22,'#efe6d2');
+  for(let i=0;i<4;i++)column(x+.45+i*.37,y+1.7,8,22);for(const cy of [.5,.9,1.3])column(x+1.62,y+cy,8,22);
+  prism(x+.35,y+.3,x+1.65,y+1.85,30,4,'#e2d6be');gable(x+.35,y+.3,x+1.65,y+1.85,34,12,TILE,'#f4ecd8',false);
+  for(let i=0;i<3;i++)prism(x+.7+i*.2,y+1.85,x+.9+i*.2,y+1.95,0,8-i*2.5,'#d6cab0');
   break}
  }
  damage(b,time);
