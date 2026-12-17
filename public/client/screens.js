@@ -7,7 +7,7 @@ export const ov=$('ov'),hideOv=()=>{ov.style.display='none';C.lastUI=''};
 export const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 export function showStart(err){
  ov.style.display='flex';
- const saved=(()=>{try{const s=JSON.parse(localStorage[SAVE]||'null');return s&&s.v===VERSION?s:null}catch{return null}})();
+ const saved=(()=>{try{const s=JSON.parse(localStorage[SAVE]||'null');return s&&s.v>=5&&s.v<=VERSION?s:null}catch{return null}})();
  ov.innerHTML=`<div>
  <h1>🏛️ Ewig Kölle</h1>
  <p>Ihr seid Köln. Führt die Stadt vom Dorf der Ubier am Rhein bis zu dem, was sie heute ist – und weiter.</p>

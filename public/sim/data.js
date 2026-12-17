@@ -4,7 +4,7 @@ import {cost} from './path.js';
 import {flood} from './events.js';
 import {tavern} from './koebes.js';
 
-export const W=96,H=96,DT=0.05,VERSION=5,SEASON=45,YEAR=SEASON*4;
+export const W=192,H=192,DT=0.05,VERSION=6,SEASON=45,YEAR=SEASON*4;
 export const GRASS=0,AUE=1,FOREST=2,CLAY=3,STONE=4,WATER=5,BACH=6,FORD=7,ROAD=8,BRIDGE=9,WALL=10,GATE=11,DIKE=12;
 export const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
 export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman','beer'];

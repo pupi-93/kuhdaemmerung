@@ -39,7 +39,7 @@ Eine Episode ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf d
 
 | Thema | Entscheidung |
 |---|---|
-| Spielstand | Das Köln vom Ende der Episode 1 bleibt **unverändert** erhalten (Sicherung `saves/CCAA-2026-12-16.json`) |
+| Spielstand | Das Köln vom Ende der Episode 1 bleibt **unverändert** erhalten (`saves/episode-1-ende.json`, siehe `docs/EPISODE-1.md`) |
 | Karte | wächst auf das **Doppelte: 192×192**. Das alte Köln liegt in der Mitte, die Karte erweitert sich drumherum |
 | Ziel | **10.000 Einwohner** bei gleicher Spielzeit wie Episode 1 (CCAA hatte bis zu 20.000); erreichbar, weil Domus und Insula viel mehr Leute fassen |
 
@@ -76,7 +76,7 @@ Eine Episode ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf d
 ## Bauplan (Reihenfolge)
 
 1. Oberfläche: Bildknöpfe, Pixel-Avatare, Rollenübersicht, Kampagne mit Etappen und Zuzug-Check, Rückblick
-2. Übergang: Karte 192×192 um den bestehenden Spielstand, Epoche 2 freischalten
+2. ✅ Übergang: Karte 192×192 um den bestehenden Spielstand (Mitte Feld für Feld gleich, alte Stände werden beim Laden umgezogen). Epoche-2-Inhalte folgen
 3. Meilensteine und Hausstufen Domus/Insula, neue Waren (Wein, Öl, Glas, Fell, Kleidung)
 4. Straßen, Brücken, Esel/Karren, Reiterei
 5. Wassernetz und Jagd

@@ -1,5 +1,6 @@
 /* Ewig Kölle – Schnappschüsse fürs Netz, Speichern und Laden. */
 import {BK,DK,GOODS,H,RK,W,id} from './data.js';
+import {OFF,OLD,genMap} from './map.js';
 import {E,G,pop,setG,use} from './state.js';
 import {flood} from './events.js';
 import {tavern} from './koebes.js';
@@ -41,9 +42,21 @@ export function pack(state){
  const o=JSON.parse(JSON.stringify(state,(k,v)=>k[0]==='_'||k==='tb'||k==='fl'?undefined:v instanceof Set?[...v]:v));
  o.tt=encT(o.tt);o.bt=encT(o.bt);o.zn=encT(o.zn);o.ta=o.ta.map(v=>Math.round(v)).join(',');return o;
 }
+/* Episode 1 → 2: Karte 96×96 → 192×192. Das alte Köln kommt unverändert in die Mitte, drumherum neues Land. */
+function grow(s){
+ const m=genMap(),mv=c=>((c/OLD|0)+OFF)*W+c%OLD+OFF;
+ const lay=(old,neu)=>{for(let c=0;c<OLD*OLD;c++)neu[mv(c)]=old[c];return neu};
+ s.tt=lay(s.tt,m.tt.slice());s.bt=lay(s.bt,m.tt.slice());s.ta=lay(s.ta,m.ta.slice());s.zn=lay(s.zn,new Array(W*H).fill(0));
+ for(const b of s.blds){b.x+=OFF;b.y+=OFF}
+ for(const r of s.regs){r.x+=OFF;r.y+=OFF;r.tx+=OFF;r.ty+=OFF;r.path=null}
+ for(const t of s.trips)t.path=t.path.map(mv);
+ if(s.pr){s.pr.x+=OFF;s.pr.y+=OFF;s.pr.path=[]}
+ s.mapV=(s.mapV||0)+1;s.v=6;
+}
 export function unpack(s){
  if(!s||typeof s.tt!=='string')return s;
  s.tt=decT(s.tt);s.bt=decT(s.bt);s.zn=decT(s.zn);s.ta=s.ta.split(',').map(Number);
+ if(s.tt.length===OLD*OLD)grow(s);
  s.fl=new Array(W*H).fill(0);s.flc=0;if(s.evs)s.evs.flood=0;
  s.tb=new Array(W*H).fill(0);for(const b of s.blds)for(let j=0;j<b.s;j++)for(let i=0;i<b.s;i++)s.tb[id(b.x+i,b.y+j)]=b.id;
  for(const k of GOODS)s.st[k]=s.st[k]||0;s.val.happy??=1;s.val.joy??=0;

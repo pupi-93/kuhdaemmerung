@@ -1,7 +1,7 @@
 /* Ewig Kölle – Neues Spiel und ein Simulationsschritt (tick). */
 import {DT,H,KOEBES,VERSION,W} from './data.js';
 import {E,G,IDX,addB,rnd,say,setG,setIDX,use} from './state.js';
-import {genMap} from './map.js';
+import {OFF,genMap} from './map.js';
 import {produce,staff} from './economy.js';
 import {eat,houses,immigrate} from './houses.js';
 import {flood,milestones,nextEvent} from './events.js';
@@ -20,7 +20,7 @@ export function newGame(){
   t1:0,t10:0,ev:[],tch:[],flc:0,bch:new Set(),bdel:[],newTrips:[]});
  setIDX(new Map());
  /* Startsiedlung der Ubier auf der Terrasse */
- const X=48,Y=42;
+ const X=48+OFF,Y=42+OFF;
  addB('lager',X,Y);
  for(let x=X-4;x<=X+6;x++)paintCell('road',x,Y+2,true);
  for(let y=Y-3;y<=Y+7;y++)paintCell('road',X+3,y,true);

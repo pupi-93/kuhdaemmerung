@@ -12,7 +12,7 @@ export function addReg(side,owner,x,y,men,fx,fy){
 export function startRaid(){
  G.wave++;const P=pop(),n=Math.min(6,1+Math.floor(P/150)+Math.floor(G.wave/2)),fy=FORDS[Math.random()<.5?0:1];
  const men=Math.min(16,8+G.wave);
- for(let i=0;i<n;i++)addReg(1,-1,W-1.5,fy+rnd(-3,3),men,-1,0);
+ for(let i=0;i<n;i++)addReg(1,-1,Math.min(W-1.5,riverX(fy)+28),fy+rnd(-3,3),men,-1,0);
  G.evs.raid=G.time+160;G.evs.raidAt=0;
  say(`⚔️ ${n} Kriegerhaufen der Sugambrer kommen über die ${fy<40?'nördliche':'südliche'} Furt!`,-1,'raid');
 }
@@ -20,7 +20,7 @@ export function regTarget(r){
  if(r.side===0)return[r.tx,r.ty];
  /* Germanen: über die Furt, dann zum nächsten Gebäude */
  const fy=FORDS.reduce((a,f)=>Math.abs(f-r.y)<Math.abs(a-r.y)?f:a,FORDS[0]);
- if(r.rout||G.evs.raid<G.time)return[W-1,r.y];
+ if(r.rout||G.evs.raid<G.time)return[Math.min(W-1,riverX(r.y)+30),r.y];
  if(r.x>riverX(r.y)+5)return[riverX(fy)-6,fy+.5];
  const b=nearestOf(r,G.blds);return b?[b.x+b.s/2,b.y+b.s/2]:[r.x,r.y];
 }
@@ -87,7 +87,7 @@ export function combat(dt){
  for(let i=0;i<G.regs.length;i++)for(let j=i+1;j<G.regs.length;j++){const a=G.regs[i],b=G.regs[j];if(a.side!==b.side)continue;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>1.1)continue;if(d<.01){dx=.1;dy=.05;d=.11}const k=(1.1-d)*.15/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}
  G.regs=G.regs.filter(r=>{
-  if(r.men<=0||r.side===1&&(r.rout||G.evs.raid<G.time)&&r.x>W-3){IDX.delete(r.id);if(r.men>0&&!r.rout)G.evs.plunder=1;if(r.men<=0){say(r.side?'⚔️ Ein Kriegerhaufen der Germanen ist geschlagen.':'💀 Ein Regiment ist gefallen.');if(r.side)qadd('kill')}return false}return true});
+  if(r.men<=0||r.side===1&&(r.rout||G.evs.raid<G.time)&&r.x>Math.min(W-3,riverX(r.y)+27)){IDX.delete(r.id);if(r.men>0&&!r.rout)G.evs.plunder=1;if(r.men<=0){say(r.side?'⚔️ Ein Kriegerhaufen der Germanen ist geschlagen.':'💀 Ein Regiment ist gefallen.');if(r.side)qadd('kill')}return false}return true});
  if(G.evs.raid&&!G.regs.some(r=>r.side===1)){G.evs.raid=0;say(G.evs.plunder?'💰 Die Sugambrer ziehen mit ihrer Beute zurück über den Rhein.':'🏆 Der Überfall ist abgewehrt! Die Ubier atmen auf.');G.evs.plunder=0}
  /* Zeitlupe während der Schlacht */
  G.sp+=((fighting?.5:1)-G.sp)*Math.min(1,dt*2);

@@ -29,7 +29,7 @@ export class Local{
  /* o.G: fertiger Spielstand (Szenen), o.nosave: nichts in localStorage schreiben */
  constructor(fresh,o={}){
   let G=o.G||null;this.nosave=!!o.nosave;
-  if(!fresh&&!G)try{const s=JSON.parse(localStorage[SAVE]||'null');if(s&&s.v===VERSION)G=unpack(s)}catch{}
+  if(!fresh&&!G)try{const s=JSON.parse(localStorage[SAVE]||'null');if(s&&s.v>=5&&s.v<=VERSION)G=unpack(s)}catch{}
   this.G=G||newGame();this.acc=0;this.n=0;this.last=performance.now();
   if(!G)this.G.roles[0]='bau';
   onMsg({t:'hello',seat:0});onMsg({t:'lobby',seats:[{name:C.name||'Du',on:true}],started:true});onMsg(snapshot(this.G,true));
