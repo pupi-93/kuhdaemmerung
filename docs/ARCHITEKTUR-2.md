@@ -60,7 +60,7 @@ Session ─► Branch ─► Workers Builds: Tests + Vorschau-Welt (eigener Work
 ## Abschluss jeder Session: Link direkt zum Feature
 
 Jede Session endet mit derselben kurzen Antwort, damit man bei mehreren Sessions schnell sieht, was wo zu testen ist.
-Die Regel steht in `CLAUDE.md`, damit jede Session sie befolgt.
+Die Regel steht in `CLAUDE.md`, damit jede Session sie befolgt. Der Link steht nie in einem Codeblock, sondern als anklickbarer Markdown-Link mit voller URL.
 
 ```
 🔗 Testen: https://ewig-koelle-<branch>.<konto>.workers.dev/?szene=rollen-uebersicht

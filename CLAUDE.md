@@ -74,14 +74,12 @@ Deploy: Workers Builds baut `main` mit `npm run build` – rote Tests = kein Dep
 4. Push. Workers Builds baut automatisch die Vorschau `ewig-koelle-<branch>` (eigene Welt, echtes Köln unberührt, ca. 1–2 Min.).
 5. `npm run link -- <szene>` wartet, bis genau dieser Stand online ist, und gibt den Link aus.
    Bild: `SZENE=<szene> BILDER=<scratchpad> npm run test:browser`, dann `<scratchpad>/<szene>.png` an den Nutzer schicken.
-6. Am Ende diese Antwort:
+6. Am Ende diese Antwort – **nicht** in einen Codeblock, der Link muss anklickbar sein (Markdown-Link mit voller URL):
 
-```
-🔗 Testen: <Link aus npm run link>
-✨ Neu: <ein Satz>
-🧪 Bitte prüfen: 1. … 2. …
-⚠️ Bekannt: <Lücken>
-```
+🔗 **Testen:** [<URL aus npm run link>](<URL aus npm run link>)
+✨ **Neu:** <ein Satz>
+🧪 **Bitte prüfen:** 1. … 2. …
+⚠️ **Bekannt:** <Lücken>
 
 Baut Cloudflare nicht (Fehler in Workers Builds): `CLOUDFLARE_API_TOKEN=dummy npm run preview` deployt die Vorschau direkt aus der Session.
 Die Sandbox darf `*.workers.dev`-Vorschauen nicht selbst öffnen; `npm run link` prüft über die Cloudflare-API. Nach dem Merge
