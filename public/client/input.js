@@ -45,7 +45,8 @@ cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(
  }else{C.moved=99;C.paint=null;C.drag=null}C.pinch=0;C.ang=null;C.mid=null;C.gA=0;C.gT=0;C.gZ=0;C.rotOn=C.tiltOn=false});
 cv.addEventListener('pointermove',e=>{if(flyMove(e))return;
  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.offsetX-p[0],dy=e.offsetY-p[1];ptr.set(e.pointerId,[e.offsetX,e.offsetY]);
- if(ptr.size===1){C.moved+=Math.abs(dx)+Math.abs(dy);
+ if(ptr.size===1){/* Abstand vom Druckpunkt, nicht der zurückgelegte Weg: Fingerzittern beim Tippen zählt sonst als Ziehen */
+  C.moved=Math.max(C.moved,Math.hypot(e.offsetX-C.down[0],e.offsetY-C.down[1]));
   if(C.paint){const [x,y]=cellAt(e.offsetX,e.offsetY);C.paint.cells=cellsOf(C.paint.k,C.paint.x0,C.paint.y0,x,y);return}
   if(C.drag){if(C.moved>10)C.drag.to=[e.offsetX,e.offsetY];return}
   if(C.gh){C.gh=ghostAt(e.offsetX,e.offsetY,C.gh.k,e.pointerType!=='mouse'?Math.min(LIFT,C.moved*5):0);C.edge=[e.offsetX,e.offsetY];return}
