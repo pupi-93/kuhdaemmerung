@@ -3,7 +3,9 @@ import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const files={};
 for(const e of readdirSync('public',{recursive:true,withFileTypes:true}))if(e.isFile()){
- const p=(e.parentPath||e.path).replace(/\\/g,'/')+'/'+e.name;files[p.slice('public'.length)]=readFileSync(p,'utf8')}
+ const p=(e.parentPath||e.path).replace(/\\/g,'/')+'/'+e.name;
+ /* Bilder als Latin-1-Zeichenkette: jedes Byte bleibt erhalten; der Worker macht daraus wieder Bytes */
+ files[p.slice('public'.length)]=readFileSync(p,/\.png$/i.test(p)?'latin1':'utf8')}
 /* Spielstände für Szenen (?szene=…): /saves/<datei>.json */
 for(const f of readdirSync('saves'))if(f.endsWith('.json'))files['/saves/'+f]=readFileSync('saves/'+f,'utf8');
 files['/']=files['/index.html'];

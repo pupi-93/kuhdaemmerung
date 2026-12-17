@@ -2,7 +2,7 @@
    /api/new vergibt Raumcodes, /ws/<CODE> verbindet mit dem Durable Object des Raums. */
 export {Room} from './room.js';
 import FILES,{BUILD} from './static.js';
-const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json'};
+const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json',webmanifest:'application/manifest+json',png:'image/png'};
 
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -37,6 +37,8 @@ export default{
   const body=FILES[url.pathname];
   if(body===undefined)return new Response('Nicht gefunden',{status:404});
   const ext=url.pathname==='/'?'html':url.pathname.split('.').pop();
-  return new Response(body,{headers:{'content-type':TYPES[ext]||'text/plain','cache-control':'no-cache'}});
+  /* PNG-Bytes stehen als Latin-1-Zeichen im Bundle (build.mjs) */
+  const data=ext==='png'?Uint8Array.from(body,c=>c.charCodeAt(0)):body;
+  return new Response(data,{headers:{'content-type':TYPES[ext]||'text/plain','cache-control':'no-cache'}});
  }
 };
