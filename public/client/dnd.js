@@ -19,7 +19,8 @@ export function dndInfo(){
 }
 addEventListener('pointermove',e=>{
  if(!C.dnd||e.pointerId!==C.dnd.id)return;
- if(!C.dnd.on&&Math.hypot(e.clientX-C.dnd.x0,e.clientY-C.dnd.y0)<12)return;
+ /* Touch: der Finger wandert beim Antippen oft mehr als 12 px – sonst wird jeder Tipp zum leeren Ziehen */
+ if(!C.dnd.on&&Math.hypot(e.clientX-C.dnd.x0,e.clientY-C.dnd.y0)<(C.dnd.touch?24:12))return;
  if(!C.dnd.on){C.dnd.on=true;C.mode=C.dnd.k;C.menu='build';C.sel=null}
  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
  if(px>=0&&py>=0&&px<=r.width&&py<=r.height){C.gh=ghostAt(px,py,C.dnd.k,C.dnd.touch?LIFT:0);C.edge=[px,py]}else{C.gh=null;C.finger=null;C.edge=null}
