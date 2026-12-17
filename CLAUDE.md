@@ -61,6 +61,7 @@ Regeln: Eine Datei bleibt unter ~400 Zeilen, sonst teilen. Veränderliche Client
 | `npm test` | Simulation mit festem Zufall: neues Köln + Spielstand `saves/CCAA-2026-12-16.json` mit Befehlen, Fingerabdruck in `tests/golden.json` |
 | `UPDATE=1 npm test` | Fingerabdruck neu schreiben – **nur** wenn sich der Spielablauf absichtlich ändert (Balance, Regeln). Im Commit sagen, warum |
 | `npm run test:browser` | Rauchtest in Chromium: Solo mit CCAA-Stand, Menüs, Theke, Vogelflug, keine Konsolenfehler. `SHOT=bild.png` speichert ein Bild |
+| `npm run test:episode1` | Episode 1 bleibt spielbar: alter Code (Commit `c5d9543`) lädt den Endstand `saves/episode-1-ende.json` und startet neu. Spielen: `npm run episode1`, siehe `docs/EPISODE-1.md` |
 | `npm run serve` | lokal spielen (Solo) auf http://localhost:8787, Szenen mit `/?szene=<name>` |
 
 Reine Umbauten (Aufteilen, Aufräumen) dürfen den Fingerabdruck **nicht** ändern.

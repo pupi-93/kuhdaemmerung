@@ -1,13 +1,13 @@
-# Folge 2: Colonia (CCAA) – Entscheidungen
+# Episode 2: Colonia (CCAA) – Entscheidungen
 
-Stand nach dem Feedback zu Folge 1 (Ubier, Ziel 1.000 Einwohner).
-Eine Folge ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf demselben Köln weiter.
+Stand nach dem Feedback zu Episode 1 (Ubier, Ziel 1.000 Einwohner).
+Eine Episode ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf demselben Köln weiter.
 
-## Feedback zu Folge 1
+## Feedback zu Episode 1
 
 | Punkt | Urteil |
 |---|---|
-| Schwierigkeit (1.000 Einwohner) | genau richtig für eine Folge, Balance bleibt |
+| Schwierigkeit (1.000 Einwohner) | genau richtig für eine Episode, Balance bleibt |
 | Spielspaß | gut |
 | Strategie | zu wenig: Es war unklar, was richtig oder falsch war |
 | Bilder / UI | zu wenig Bilder, alles Emojis, zu klein |
@@ -39,9 +39,9 @@ Eine Folge ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf dem
 
 | Thema | Entscheidung |
 |---|---|
-| Spielstand | Das Köln vom Ende der Folge 1 bleibt **unverändert** erhalten (Sicherung `saves/CCAA-2026-12-16.json`) |
+| Spielstand | Das Köln vom Ende der Episode 1 bleibt **unverändert** erhalten (Sicherung `saves/CCAA-2026-12-16.json`) |
 | Karte | wächst auf das **Doppelte: 192×192**. Das alte Köln liegt in der Mitte, die Karte erweitert sich drumherum |
-| Ziel | **10.000 Einwohner** bei gleicher Spielzeit wie Folge 1 (CCAA hatte bis zu 20.000); erreichbar, weil Domus und Insula viel mehr Leute fassen |
+| Ziel | **10.000 Einwohner** bei gleicher Spielzeit wie Episode 1 (CCAA hatte bis zu 20.000); erreichbar, weil Domus und Insula viel mehr Leute fassen |
 
 ## Epoche 2: Meilensteine
 
@@ -52,7 +52,7 @@ Eine Folge ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf dem
 | Praetorium | Palast des Statthalters am Rhein (heute unter dem Rathaus) |
 | Kapitol + Thermen | Tempel auf dem Kapitolshügel (heute St. Maria im Kapitol) und öffentliche Bäder |
 
-## Epoche 2: neue Mechaniken (alle für die nächste Folge)
+## Epoche 2: neue Mechaniken (alle für die nächste Episode)
 
 | Mechanik | Inhalt |
 |---|---|

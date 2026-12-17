@@ -1,4 +1,4 @@
-/* Rauchtest im echten Browser: Solo mit dem Spielstand vom Ende der Folge 1, Menüs durchklicken, danach jede Szene starten. Keine Fehler.
+/* Rauchtest im echten Browser: Solo mit dem Spielstand vom Ende der Episode 1, Menüs durchklicken, danach jede Szene starten. Keine Fehler.
    Aufruf: npm run test:browser
    SHOT=datei.png      Bild vom Rundgang      BILDER=ordner   je Szene ein Bild <ordner>/<szene>.png
    SZENE=theke         nur diese Szene (ohne Rundgang), z. B. für das Bild am Ende einer Session */

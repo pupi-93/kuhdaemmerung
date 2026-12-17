@@ -1,4 +1,4 @@
-# Architektur-Upgrade für Folge 2 – Entscheidungen
+# Architektur-Upgrade für Episode 2 – Entscheidungen
 
 Ziele: ruckelfrei, gutes Netzwerk, gute Deploy-Pipeline, sparsam mit Claude-Limit und Cloudflare-Gratisplan.
 
@@ -38,7 +38,7 @@ Regel: eine Datei unter ~400 Zeilen, lesbar formatiert (nicht minifiziert). Eine
 | Test | Prüft |
 |---|---|
 | Simulation | `node --test`: neues Spiel, 10 Spielminuten simulieren, Spielstand `saves/` laden und weiterrechnen |
-| Balance | Zuzug, Hunger, Hausstufen bleiben im Rahmen von Folge 1 |
+| Balance | Zuzug, Hunger, Hausstufen bleiben im Rahmen von Episode 1 |
 | Rauchtest | Playwright: Seite lädt, Solo startet, ein Gebäude bauen, keine Konsolenfehler |
 | Leistung | Bilder/s mit großer Karte im gedrosselten Browser (Warnung, kein Abbruch) |
 
@@ -75,7 +75,7 @@ Die Regel steht in `CLAUDE.md`, damit jede Session sie befolgt. Der Link steht n
 |---|---|
 | Link | Vorschau-Worker des Branches, wird beim Push automatisch gebaut; die Session wartet auf den fertigen Deploy und prüft den Link selbst |
 | Szene | `?szene=<name>` startet ein Solo-Köln aus einem vorbereiteten Spielstand und springt direkt zum Feature (öffnet das Menü, fliegt zum Gebäude, löst das Ereignis aus). Jede Feature-Session legt ihre Szene in `szenen/` an |
-| Spielstände | Szenen nutzen echte Stände, z. B. `saves/CCAA-2026-12-16.json` (Ende Folge 1) |
+| Spielstände | Szenen nutzen echte Stände, z. B. `saves/CCAA-2026-12-16.json` (Ende Episode 1) |
 | Bild | dazu ein Screenshot der Szene, damit man schon in der Session sieht, ob es passt |
 | Beschreibung | 1 Satz „Neu“, 2–4 Prüfschritte, bekannte Lücken |
 
@@ -100,7 +100,7 @@ Die Regel steht in `CLAUDE.md`, damit jede Session sie befolgt. Der Link steht n
 | Sofort-Bauen | Gebäude steht sofort auf dem eigenen Handy, der Server bestätigt (sonst nach 3 s wieder weg) |
 | Vogel 2×/s, nur bei Bewegung, weich überblendet | ¼ der Vogel-Nachrichten |
 | Speichern bei Änderung höchstens alle 5 s | weniger Schreibzugriffe |
-| Messen | `tools/limits.mjs` nach jeder Folge |
+| Messen | `tools/limits.mjs` nach jeder Episode |
 
 ## Claude-Limit sparen
 

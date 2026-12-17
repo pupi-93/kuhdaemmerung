@@ -17,7 +17,7 @@ test('neues Köln: 5 Spielminuten',()=>{
  for(const [k,v] of Object.entries(G.st))assert.ok(Number.isFinite(v)&&v>=0,`Ware ${k}=${v}`);
  check('neu',r);
 });
-test('Spielstand Ende Folge 1 (CCAA) mit Befehlen: 3 Spielminuten',()=>{
+test('Spielstand Ende Episode 1 (CCAA) mit Befehlen: 3 Spielminuten',()=>{
  seed(2);const G=loadSave();const p0=popOf(G);const r=play(G,3600,scriptFor(G));
  assert.ok(r.pop>p0*.8,`Einwohner eingebrochen: ${p0} → ${r.pop}`);
  for(const [k,v] of Object.entries(G.st))assert.ok(Number.isFinite(v)&&v>=0,`Ware ${k}=${v}`);

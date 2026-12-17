@@ -2,3 +2,4 @@ node_modules/
 .wrangler/
 src/static.js
 wrangler.preview.toml
+.episode-1/
