@@ -2,7 +2,8 @@
    kostet nichts, egal wie groß die Karte ist. Je Feld liegen Farbe und Muster-Nummer in einer kleinen Textur (1 Texel = 1 Feld),
    die Muster (Wege, Ufer, Gras, Blumen …) in einem Atlas. Zonen, Hochwasser, Umkreise und Wasserglitzern macht der Shader.
    Ohne WebGL2 bleibt alles beim alten Canvas-Boden (render.js). */
-import {W,H,GRASS,AUE,FOREST,CLAY,WATER,BACH,FORD,ROAD,BRIDGE,GATE,DIKE,id,inb} from '../sim.js';
+import {W,H,GRASS,AUE,FOREST,CLAY,WATER,BACH,FORD,ROAD,BRIDGE,GATE,DIKE,PAVE,id,inb} from '../sim.js';
+import {PAVEC} from '../draw/strassen.js';
 import {GFX} from '../gfx.js';
 import {VIEW,TW,TH,groundTop,shade,hs,vnoise,GRASSC,OVC} from '../render.js';
 
@@ -32,7 +33,7 @@ void main(){
 
 const rgb=h=>{const n=parseInt(h.slice(1),16);return[n>>16,n>>8&255,n&255]};
 const isW=t=>t===WATER||t===BACH||t===FORD;
-const isR=t=>t===ROAD||t===BRIDGE||t===GATE;
+const isR=t=>t===ROAD||t===BRIDGE||t===GATE||t===PAVE;
 
 /* Atlas: 16×16 Zellen à 64 px, von oben gesehen (u,v = Feldkoordinaten 0..1). Muster wie im alten tile(). */
 const CELL=64;
@@ -51,6 +52,11 @@ function atlas(s){
   cell(33+m,()=>{circ(.5,.5,.2,'#0d4f80',.25);shore(m)});
   cell(49+m,()=>{for(let i=0;i<3;i++)circ(.2+.6*hs(7,i,1),.2+.6*hs(7,i,5),.08,'#b9b2a0');shore(m)});
  }
+  /* Pflasterstraße 96+m: graue Steinplatten mit Fugen, Arme wie beim Weg */
+ const pc=PAVEC[s]||PAVEC[0],pd=shade(pc,-.25);
+ for(let m=0;m<16;m++)cell(96+m,()=>{quad(.2,.2,.8,.8,pc);if(m&1)quad(.7,.2,1,.8,pc);if(m&2)quad(0,.2,.3,.8,pc);if(m&4)quad(.2,.7,.8,1,pc);if(m&8)quad(.2,0,.8,.3,pc);
+  const fug=(u0,v0,u1,v1)=>{for(let k=1;k<6;k++){const f=k/6;if(f>u0&&f<u1)ln(f,v0,f,v1,pd,.016,.7);if(f>v0&&f<v1)ln(u0,f,u1,f,pd,.016,.7)}};
+  fug(.2,.2,.8,.8);if(m&1)fug(.8,.2,1,.8);if(m&2)fug(0,.2,.2,.8);if(m&4)fug(.2,.8,.8,1);if(m&8)fug(.2,0,.8,.2)});
  for(const [k,ew] of [[65,1],[66,0]])cell(k,()=>{for(let i=0;i<5;i++){const f=.12+i*.19,col=i%2?'#9a6a3a':'#8a5a30';ew?quad(.05,f,.95,f+.15,col):quad(f,.05,f+.15,.95,col)}});
  cell(67,()=>{quad(.1,.1,.9,.9,shade('#8a7a52',.05));circ(.5,.5,.34,'#7e9a48');circ(.5,.48,.27,'#8fae52')});
  const tuft=shade(GRASSC[s],-.28),n=Math.round(4*GFX.detail);
@@ -69,8 +75,9 @@ function atlas(s){
 /* Muster-Nummer eines Feldes (0 = keins) */
 function decor(x,y,t,s,TT){
  const nb=(a,b,f)=>inb(x+a,y+b)&&f(TT[id(x+a,y+b)]);
- if(t===BRIDGE)return [[0,-1],[0,1]].some(([a,b])=>nb(a,b,isR))?66:65;
+ if(t===BRIDGE){const ns=[[0,-1],[0,1]].filter(([a,b])=>nb(a,b,isR)).length,ew=[[-1,0],[1,0]].filter(([a,b])=>nb(a,b,isR)).length;return ns>ew?66:65} /* auch lange Brücken über die Furt */
  if(isW(t)){const land=u=>!isW(u)&&u!==BRIDGE;const m=(nb(0,-1,land)?1:0)|(nb(-1,0,land)?2:0)|(nb(1,0,land)?4:0)|(nb(0,1,land)?8:0);return(t===WATER?33:t===FORD?49:17)+m}
+ if(t===PAVE)return 96+((nb(1,0,isR)?1:0)|(nb(-1,0,isR)?2:0)|(nb(0,1,isR)?4:0)|(nb(0,-1,isR)?8:0));
  if(isR(t))return 1+((nb(1,0,isR)?1:0)|(nb(-1,0,isR)?2:0)|(nb(0,1,isR)?4:0)|(nb(0,-1,isR)?8:0));
  if(t===DIKE)return 67;
  const v=(hs(x,y,99)*4)|0,deco=hs(x,y,40);
@@ -111,7 +118,7 @@ export function makeGround(canvas){
    if(ak!==atlasKey){atlasKey=ak;gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tA);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true); /* Atlas vormultipliert (auch für Mipmaps), Datentexturen nicht */
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,atlas(s));gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)}
    /* Feldfarben: alles neu bei neuer Jahreszeit oder neuer Karte, sonst nur geänderte Felder samt Nachbarn (Ufer, Wegarme) */
-   const one=(x,y)=>{const c=id(x,y),t=TT[c],bt=t===BRIDGE?BACH:t===ROAD||t===GATE?GRASS:t;
+   const one=(x,y)=>{const c=id(x,y),t=TT[c],bt=t===BRIDGE?BACH:t===ROAD||t===GATE||t===PAVE?GRASS:t;
     const col=rgb(shade(groundTop(x,y,bt,s,TT),(hs(x,y)-.5)*.08+(vnoise(x,y)-.5)*.24)),i=c*4;
     base[i]=col[0];base[i+1]=col[1];base[i+2]=col[2];base[i+3]=decor(x,y,t,s,TT)};
    if(s!==lastS||TT!==lastTT){lastS=s;lastTT=TT;for(let y=0;y<H;y++)for(let x=0;x<W;x++)one(x,y);prevTT.set(TT);up(1,tB,base)}

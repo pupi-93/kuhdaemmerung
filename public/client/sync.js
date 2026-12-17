@@ -20,7 +20,7 @@ export function onMsg(m){
  if(m.t==='s')onSnap(m);
 }
 export const bObj=a=>{const k=BK[a[1]];return{id:a[0],k,x:a[2],y:a[3],s:BUILD[k].s,hp:a[4],max:a[5],lv:a[6],res:a[7],wk:a[8],prog:a[9],st:a[10],ok:a[11]}};
-export const tObj=a=>({id:a[0],g:GOODS[a[1]],a:a[2],path:a[3],t0:a[4],dur:a[5]});
+export const tObj=a=>({id:a[0],g:GOODS[a[1]],a:a[2],path:a[3],t0:a[4],dur:a[5],v:a[6]||0});
 export function setBld(b){
  const o=C.BL.get(b.id);
  /* sofort gezeigter Bau (tmp) wird vom echten abgelöst – ohne zweiten Ton */
@@ -94,7 +94,7 @@ export function view(dt){
   const p=Math.min(1,(C.rt-t.t0)/t.dur)*(t.path.length-1),i=Math.floor(p),k=p-i,c0=t.path[i],c1=t.path[Math.min(t.path.length-1,i+1)];
   const x0=c0%W+.5,y0=(c0/W|0)+.5,x1=c1%W+.5,y1=(c1/W|0)+.5,x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;
   const flip=iso(x1,y1)[0]<iso(x0,y0)[0];
-  trips.push({id:t.id,g:t.g,x,y,flip});
+  trips.push({id:t.id,g:t.g,x,y,flip,v:t.v});
  }
  /* Arbeitsfunken: Holzfäller und Steinbruch, wenn sie arbeiten */
  for(const bb of C.BL.values()){if(!bb.wk||bb.st||!['wood','quarry','clay'].includes(bb.k))continue;if(Math.random()<dt*1.2)fxAt(bb.x+.5,bb.y+.5,8,3,{c:bb.k==='wood'?'#c08a4a':bb.k==='clay'?'#8a5a2a':'#c8cdd0',s:.8,up:.9,g:3,l:.5,r:2})}

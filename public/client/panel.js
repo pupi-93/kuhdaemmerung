@@ -109,7 +109,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   const role=myRole()||'bau',bl=[...C.BL.values()];
   if(C.menuOpen){
   grp='🏗️ Bauen';
-  for(const k of ['road','zone'])if(broleOf(k)===role)addP(k,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{C.mode=k;C.sel=null});
+  for(const k of ['road','pave','zone'])if(broleOf(k)===role)addP(k,costStr(PAINT[k].cost)+(k!=='zone'?' je Feld':''),()=>{C.mode=k;C.sel=null});
   if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Gebäude',BK.filter(k=>!BUILD[k].auto&&broleOf(k)===role).map(k=>BUILD[k].i).join(''),()=>C.menu='build');
   for(const k of ['wall','dike','clear'])if(broleOf(k)===role)addP(k,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{C.mode=k;C.sel=null});
   if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});

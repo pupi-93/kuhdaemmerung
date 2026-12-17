@@ -3,6 +3,8 @@
    werden jedes Bild nach Tiefe sortiert gezeichnet. */
 import {W,H,GRASS,AUE,FOREST,CLAY,STONE,WATER,BACH,FORD,ROAD,BRIDGE,WALL,GATE,DIKE,BUILD,MAUER,SITES,id,inb,ringCells} from './sim.js';
 import {GFX} from './gfx.js';
+import {PAVE} from './sim.js';
+import {BAU,BAU_H,drawVehicle,paveTile,rasterGuide} from './draw/strassen.js';
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff','#ff6a8a','#7dff8a','#c58aff'];
@@ -75,7 +77,7 @@ export let groundVer=0;
 export const groundDirty=()=>{groundVer++};
 export const GRASSC=['#7ccb55','#8acb4a','#b9b04a','#c9d6c4'];
 const isWater=t=>t===WATER||t===BACH||t===FORD;
-const isRoad=t=>t===ROAD||t===BRIDGE||t===GATE;
+const isRoad=t=>t===ROAD||t===BRIDGE||t===GATE||t===PAVE;
 export function groundTop(x,y,t,s,TT){
  if(t===WATER)return s===3?'#5e93b8':'#2f86c8';
  if(t===BACH)return'#3b90c4';
@@ -98,7 +100,7 @@ export function vnoise(x,y){
 function tile(x,y,TT,s){
  const t=TT[id(x,y)],water=isWater(t)||t===BRIDGE;
  const T=P(x,y),R=P(x+1,y),B=P(x+1,y+1),L=P(x,y+1),n=hs(x,y);
- const base=t===BRIDGE?BACH:t===ROAD||t===GATE?(hs(x,y,8)>.5?GRASS:GRASS):t;
+ const base=t===BRIDGE?BACH:t===ROAD||t===GATE||t===PAVE?GRASS:t;
  poly([T,R,B,L],shade(groundTop(x,y,base,s,TT),(n-.5)*.08+(vnoise(x,y)-.5)*.24));
  if(GFX.grid&&!water){g.strokeStyle='rgba(20,36,14,.22)';g.lineWidth=1;g.beginPath();g.moveTo(T[0],T[1]);g.lineTo(R[0],R[1]);g.lineTo(B[0],B[1]);g.lineTo(L[0],L[1]);g.closePath();g.stroke()}
  const at=(u,v)=>P(x+u,y+v);
@@ -114,6 +116,7 @@ function tile(x,y,TT,s){
   }
   return;
  }
+ if(t===PAVE){paveTile(TL,x,y,TT,s);return}
  if(isRoad(t)){ /* Weg: Mittelfleck plus Arme zu Nachbarwegen */
   const col=s===3?'#b8ab92':'#b8925c',edge=shade(col,-.2);
   const arm=(u0,v0,u1,v1)=>poly([at(u0,v0),at(u1,v0),at(u1,v1),at(u0,v1)],col);
@@ -417,6 +420,7 @@ export function drawBuilding(b,o){
   prism(x+.35,y+.3,x+1.65,y+1.85,30,4,'#e2d6be');gable(x+.35,y+.3,x+1.65,y+1.85,34,12,TILE,'#f4ecd8',false);
   for(let i=0;i<3;i++)prism(x+.7+i*.2,y+1.85,x+.9+i*.2,y+1.95,0,8-i*2.5,'#d6cab0');
   break}
+ default:if(BAU[b.k])BAU[b.k](TL,b,o);
  }
  damage(b,time);
 }
@@ -445,6 +449,7 @@ function humanA(col,skin,hat,a={}){
 }
 /* Träger: laufen entlang ihres Weges, tragen einen Sack in der Farbe der Ware */
 function drawCarrier(c,time){
+ if(c.v){drawVehicle(TL,c,time,GCOL[c.g]||'#a0703a');return}
  const [fx,fy]=P(c.x,c.y),t=time*10+c.id;
  ell(fx,fy,7,3,'rgba(0,0,0,.25)');
  g.save();g.translate(fx,fy);g.scale(.75,.75);if(c.flip)g.scale(-1,1);
@@ -561,7 +566,7 @@ export function render(ctx,st){
   if(t===WALL||t===GATE)list.push([D(x+.5,y+.5),()=>drawWall(x,y,TT,t===GATE)]);
   natureAt(x,y,t,season,list,far);
  }
- stadtbild(st);
+ stadtbild(st);rasterGuide(TL,st);
  /* geplant = gelb, gerade gezogen = grün/rot */
  if(paint)for(const [c,ok,pl] of paint){const x=c%W,y=c/W|0;diamond(x,y,pl?'#ff9a1e':ok?'#7dff8a':'#ff5a4a',pl?.62:.45,.04)}
  const selSet=new Set(sel),useSpr=cam.z<.7&&stillN>2;
@@ -649,3 +654,6 @@ export function thumb(k,lv=0){
  g=old;VIEW.a=va;VIEW.k=vk;
  const u=c.toDataURL();THUMB.set(key,u);return u;
 }
+/* ---------- Zusatz-Zeichnungen aus public/draw/: bekommen hier die Werkzeuge ---------- */
+const TL={get g(){return g},P,poly,line,circ,ell,rect,prism,gable,pyramid,faceY,faceX,fence,smoke,shade,mix,humanA,hs};
+Object.assign(BH,BAU_H);

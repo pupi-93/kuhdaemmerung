@@ -78,7 +78,7 @@ Eine Episode ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf d
 1. Oberfläche: Bildknöpfe, Pixel-Avatare, Rollenübersicht, Kampagne mit Etappen und Zuzug-Check, Rückblick
 2. ✅ Übergang: Karte 192×192 um den bestehenden Spielstand (Mitte Feld für Feld gleich, alte Stände werden beim Laden umgezogen). Epoche-2-Inhalte folgen
 3. Meilensteine und Hausstufen Domus/Insula, neue Waren (Wein, Öl, Glas, Fell, Kleidung)
-4. Straßen, Brücken, Esel/Karren, Reiterei
+4. ✅ Straßen, Brücken, Esel/Karren (Reiterei offen): 🧱 Pflaster (2 🪨/Feld, Träger ×1,8), Brücken über Bach und Rheinfurt, Raster (Cardo x 94, Decumanus y 91, alle 4 Felder in der Mauer; Haus an Rasterstraße +5 %, an Hauptachse +8 %, gepflastert +2 % Zufriedenheit, ab CCAA), 🫏 Eselstall (4 Esel, ×1,6, 1 🌾/30 s) und 🛒 Wagnerei (3 Karren, ×2,5, nur auf ≥80 % Pflaster, 1 🪵/30 s), Reichweite 12. Szene `strassen`
 5. Wassernetz und Jagd
 6. Ereignisse Bataveraufstand, Franken, Brand, Seuche
 

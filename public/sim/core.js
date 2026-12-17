@@ -10,6 +10,7 @@ import {newPriest,priestStep} from './priest.js';
 import {fameStep,tavern} from './koebes.js';
 import {quests} from './quests.js';
 import {paintCell} from './commands.js';
+import {strassen} from './path.js';
 
 /* ---------- Neues Spiel ---------- */
 export function newGame(){
@@ -44,7 +45,7 @@ export function tick(state){
  for(const r of [...G.regs])if(r.men>0)moveReg(r,dt);
  combat(dt);flood(dt);
  priestStep(dt);for(const b of G.blds)if(b.k==='tavern')tavern(b,dt);
- if((G.t1+=dt)>=1){G.t1=0;staff();houses(1);fameStep();milestones();quests()}
+ if((G.t1+=dt)>=1){G.t1=0;staff();houses(1);strassen(1);fameStep();milestones();quests()}
  if((G.t10+=dt)>=10){G.t10=0;eat()}
  if(Math.floor(G.time/2.5)!==Math.floor((G.time-dt)/2.5))immigrate();
  if(G.time>=G.evT)nextEvent();
