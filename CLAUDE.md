@@ -11,7 +11,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 
 | Datei | Inhalt |
 |---|---|
-| `data.js` | alle Daten: Waren, Rollen, Gebäude (`BUILD`), Flächen (`PAINT`), Hausstufen (`LV`), Texte (`HIST`, `KOEBES`), kleine Hilfen |
+| `data.js` | alle Daten: Waren, Rollen, Gebäude (`BUILD`), Flächen (`PAINT`), Hausstufen (`LV`), feste Bauplätze der Wahrzeichen (`SITES`, `MAUER`, siehe `docs/STADTBILD.md`), Texte (`HIST`, `KOEBES`), kleine Hilfen |
 | `state.js` | der Zustand `G` eines Kölns, `use()`, `addB/delB`, `say`, `pay`, `pop`, Aufgabenzähler `qadd` |
 | `map.js` | Karte 192×192 (Rhein, Insel, Furten, Bach, Wald, Lehm, Tuff). Das 96×96-Köln von Episode 1 liegt um `OFF`=48 verschoben in der Mitte; `net.js` `grow()` zieht alte Stände (v5) beim Laden um |
 | `core.js` | `newGame()`, `tick()` – Reihenfolge eines Schritts |

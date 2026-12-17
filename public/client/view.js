@@ -1,6 +1,6 @@
 /* Ewig Kölle – Client: Kamera, Zeichnen der Karte, Bau-Vorschau, Planung von Wegen/Zonen, Auflösung. */
 import {$,BT,C,bounds,iso,render,ssn,toWorld} from './common.js';
-import {BACH,BRIDGE,BUILD,DIKE,GATE,H,PAINT,ROAD,W,WALL,buildable,can,coverage,id,inb,siteErr} from '../sim.js';
+import {BACH,BRIDGE,BUILD,DIKE,GATE,H,PAINT,ROAD,SITES,W,WALL,buildable,can,coverage,id,inb,siteErr} from '../sim.js';
 import {GFX} from '../gfx.js';
 import {drawBirds} from './fly.js';
 import {makeGround} from '../gl/ground.js';
@@ -15,7 +15,10 @@ export const iso2scr=(ix,iy)=>[(ix-cam.x)*cam.z+C.vw/2,(iy-cam.y)*cam.z+C.vh/2];
 export const scrToWorld=(px,py)=>toWorld(...scr2iso(px,py));
 /* Bau-Vorschau: mit dem Finger liegt sie ein Stück über dem Finger, damit man sie sieht */
 export const LIFT=110; /* Vorschau schwebt so weit über dem Finger, dass man sie sieht */C.finger=null;
-export const ghostAt=(px,py,k,lift=0)=>{const [wx,wy]=scrToWorld(px,py-lift),s=BUILD[k].s;C.finger=lift?[px,py]:null;return{k,x:Math.round(wx-s/2),y:Math.round(wy-s/2)}};
+export const ghostAt=(px,py,k,lift=0)=>{const [wx,wy]=scrToWorld(px,py-lift),s=BUILD[k].s;C.finger=lift?[px,py]:null;
+ /* Wahrzeichen rasten auf ihrem festen Bauplatz ein, wenn der Finger in der Nähe ist */
+ const st=SITES[k];if(st&&Math.hypot(wx-st.x-s/2,wy-st.y-s/2)<8)return{k,x:st.x,y:st.y};
+ return{k,x:Math.round(wx-s/2),y:Math.round(wy-s/2)}};
 export function placeErr(k,x,y){
  const d=BUILD[k];
  const e=siteErr(C.TT,C.TB,C.FL,k,x,y);if(e)return e;

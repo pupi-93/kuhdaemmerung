@@ -1,11 +1,12 @@
 /* Ewig Kölle – Arbeit und Produktion der Betriebe. */
-import {AUE,BUILD,CLAY,FOREST,GRASS,STONE,can,id,inb,season} from './data.js';
+import {AUE,BUILD,CLAY,FOREST,GOODS,GRASS,STONE,can,id,inb,season} from './data.js';
 import {G,pay,pop,setT} from './state.js';
 import {lagers,nearestOf,trip} from './path.js';
 import {floodedB} from './houses.js';
 
 /* ---------- Arbeit ---------- */
 export function staff(){
+ for(const g of GOODS)G.st[g]??=0; /* neue Waren (Epoche 2) in alten Ständen */
  const P=pop(),force=Math.floor(P*.55);let left=force,jobs=0;
  for(const b of G.blds){const j=BUILD[b.k].jobs||0;if(!j)continue;jobs+=j;const w=Math.min(j,left);left-=w;if(b.wk!==w){b.wk=w;G._cov=null;G.bch.add(b.id)}}
  G.jobs=jobs;G.force=force;G.val.work=jobs?Math.min(1,(force-left)/jobs):1;
