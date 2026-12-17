@@ -2,6 +2,7 @@
 import {BRIDGE,BUILD,GATE,RK,ROAD,ROLES,WALL,costStr} from './data.js';
 import {G,pop,qv,say} from './state.js';
 import {tavern} from './koebes.js';
+import {kampagne} from './kampagne.js';
 
 /* ---------- Aufgaben je Rolle (gehören der Rolle, nicht dem Spieler) ---------- */
 export const cntB=k=>G.blds.filter(b=>b.k===k).length;
@@ -38,6 +39,7 @@ export const QUEST={
 export const QK=Object.keys(QUEST);
 export const qCur=q=>Math.max(0,Math.floor(QUEST[q.k].m(q)-q.b));
 export function quests(){
+ kampagne();
  for(const r of RK){
   const L=G.qs[r]=(G.qs[r]||[]).filter(q=>QUEST[q.k]);
   for(const q of [...L])if(qCur(q)>=q.n){

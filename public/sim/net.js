@@ -17,6 +17,7 @@ export function snapshot(state,full){
   st:Object.fromEntries(GOODS.map(k=>[k,Math.floor(G.st[k])])),val:G.val,dem:G.dem,hunger:G.hunger,ms:G.ms,era:G.era,roles:G.roles,wall:G.wallN||0,km:Math.round(G.km),fame:Math.round(G.fame),rep:G.rep,
   qs:Object.fromEntries(RK.map(r=>[r,(G.qs[r]||[]).map(q=>[QUEST[q.k].t(q),Math.min(q.n,qCur(q)),q.n])])),
   pr:[r2(G.pr.x),r2(G.pr.y),Math.ceil(G.pr.cd),G.pr.path.length?1:0,G.pr.fx],
+  kp:full||G.camp?._d?G.camp:undefined,
   ord:G.blds.filter(b=>b.k==='tavern'&&b.ord&&b.ord.length).map(b=>[b.id,b.ord.map(o=>[DK.indexOf(o.d),Math.ceil(o.t)])]),
   tv:G.blds.filter(b=>b.k==='tavern').map(b=>[b.id,Math.round(b.mood??50),b.combo||0,Math.max(0,Math.ceil(((b.cd||{}).verz||0)-G.time)),Math.max(0,Math.ceil(((b.cd||{}).lied||0)-G.time)),(b.kz||[]).map(q=>Math.round(q*9)).join('')]),
   evs:{flood:G.evs.flood>G.time?1:0,blight:G.evs.blight>G.time?Math.ceil(G.evs.blight-G.time):0,trader:G.evs.trader>G.time?Math.ceil(G.evs.trader-G.time):0,tradeAt:G.evs.tradeAt,raid:G.evs.raid?1:0,fert:G.evs.fert>G.time?1:0,fest:G.evs.fest>G.time?Math.ceil(G.evs.fest-G.time):0,festCool:G.evs.festCool>G.time?Math.ceil(G.evs.festCool-G.time):0,next:Math.ceil(G.evT-G.time)},
@@ -36,7 +37,7 @@ export const flList=()=>{const o=[];for(let c=0;c<W*H;c++)if(G.fl[c])o.push(c);r
 /* Felder als Zeichenkette: ein Zeichen je Feld */
 export const encT=a=>String.fromCharCode(...a.map(v=>48+v));
 export const decT=s=>Array.from(s,ch=>ch.charCodeAt(0)-48);
-export function flush(state){state.ev=[];state.tch=[];state.bdel=[];state.newTrips=[];state.bch=new Set();state.flCh=0}
+export function flush(state){if(state.camp)state.camp._d=0;state.ev=[];state.tch=[];state.bdel=[];state.newTrips=[];state.bch=new Set();state.flCh=0}
 /* Speicherform: ohne abgeleitete Felder; Sets werden zu Listen */
 export function pack(state){
  const o=JSON.parse(JSON.stringify(state,(k,v)=>k[0]==='_'||k==='tb'||k==='fl'?undefined:v instanceof Set?[...v]:v));

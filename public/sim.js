@@ -5,5 +5,6 @@ export {FORDS,ISLE,genMap,riverX} from './sim/map.js';
 export {STN} from './sim/economy.js';
 export {newGame,tick} from './sim/core.js';
 export {QK,QUEST} from './sim/quests.js';
+export {ETAPPEN,GOAL,zuzug} from './sim/kampagne.js';
 export {command} from './sim/commands.js';
 export {decT,encT,flush,pack,snapshot,unpack} from './sim/net.js';

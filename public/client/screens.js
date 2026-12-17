@@ -1,6 +1,7 @@
 /* Ewig Kölle – Client: Vollbild-Seiten: Start, Lobby, Ziele, Geschichte. */
 import {$,C,say} from './common.js';
-import {BUILD,HIST,MSK,MSN,VERSION,costStr,yearOf,yearStr} from '../sim.js';
+import {HIST,VERSION,yearOf,yearStr} from '../sim.js';
+import {etappeHtml,kampagneHtml} from './kampagne.js';
 import {Local,Online,SAVE} from './net.js';
 import {resize} from './view.js';
 export const ov=$('ov'),hideOv=()=>{ov.style.display='none';C.lastUI=''};
@@ -52,15 +53,14 @@ export function showLobby(){
  $('start').onclick=()=>C.net.send({t:'start'});
  $('back').onclick=()=>{C.net.dead=1;C.net.ws.close();C.net=null;history.replaceState(null,'','/');showStart()};
 }
-export function showGoals(){
- let h=`<div class="tree"><h1>🏛️ Epoche 1: Die Ubier</h1><p>${yearStr(yearOf(C.S.ts))}. Erreicht alle Meilensteine, dann wird aus dem Oppidum Ubiorum die römische Colonia.</p>`;
- for(const k of MSK)h+=`<h2>${C.S.ms[k]?'✅':'⬜'} ${MSN[k]}</h2><p><small>${k==='wall'?`${C.S.wall}/40 Wallfelder · `:k==='pop'?`${C.S.pop}/1000 Einwohner · `:k==='altar'?`${BUILD.altar.d} · ${costStr(BUILD.altar.cost)} · `:`${costStr(BUILD.harbor.cost)} · `}${HIST[k][1]}</small></p>`;
- h+=`<h2>${C.S.era?'👑':'🔒'} Danach: Colonia Claudia Ara Agrippinensium</h2><p><small>${C.S.era?HIST.agrippina[1]:'Wird freigeschaltet, wenn alle Meilensteine erreicht sind.'}</small></p>`;
- h+=`<h2>🔭 Fernziele</h2><p><small>⛪ Den Dom bauen (ab dem Mittelalter, über mehrere Epochen) · 🌍 Welthauptstadt werden</small></p>`;
- h+='<button id="closeTree">Zurück zur Stadt</button></div>';
- ov.style.display='flex';ov.innerHTML=h;$('closeTree').onclick=hideOv;
+export function showGoals(tab){
+ ov.style.display='flex';ov.innerHTML=kampagneHtml(tab);
+ for(const b of ov.querySelectorAll('[data-tab]'))b.onclick=()=>showGoals(b.dataset.tab);
+ $('closeTree').onclick=hideOv;
 }
 export function showHist(k){
+ if(k==='kpend')return showGoals('rueck');
+ if(/^kp\d$/.test(k)){ov.style.display='flex';ov.innerHTML=etappeHtml(k);$('histOk').onclick=hideOv;return}
  const h=HIST[k];if(!h)return;
  ov.style.display='flex';
  ov.innerHTML=`<div class="hist"><h1>📜 ${esc(h[0])}</h1><p>${esc(h[1])}</p><button id="histOk">Weiter</button></div>`;
