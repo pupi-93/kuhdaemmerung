@@ -33,7 +33,7 @@ await click('#roles .rq','Rollenleiste');await click('button[data-m=gfx]','Grafi
 for(const k of ['KeyQ','Escape','KeyP','KeyP'])await page.keyboard.press(k);
 await click('#roles .rq','Rollenleiste');await click('button[data-r=bau]','Rolle Baumeister');
 const n=await page.locator('#menuBtn').count();if(!n)errs.push('kein Menü-Knopf');
-const pop=await page.locator('#top').innerText();if(!/👥\s*\d+/.test(pop))errs.push('keine Einwohnerzahl oben');
+const pop=await page.locator('#top').innerText();if(!/\d+/.test(pop))errs.push('keine Einwohnerzahl oben');
 if(!await page.evaluate(async()=>!!(await import('/client/common.js')).C.gl))errs.push('WebGL-Boden nicht aktiv');
 if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
 }

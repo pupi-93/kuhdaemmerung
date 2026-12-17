@@ -90,9 +90,17 @@ const ICON={
  joy:['..WWWW....','.WWWWW....','AAAAAAA...','AaAAAAAAS.','AaAAAAAAS.','AaAAAAAAS.','AaAAAAAAS.','AAAAAAAAS.','.AAAAAAS..'],
  fame:['....YY....','....YY....','...YYYY...','YYYYYYYYYY','.YYYYYYYY.','..YYYYYY..','..YYYYYY..','.YY....YY.','.Y......Y.'],
  jobs:['..SSSSS...','.SSSSSSS..','.SSSSSSS..','....BB....','....BB....','....BB....','....BB....','....BB....','....BB....'],
+ wood:['..........','..GGGGGG..','.BBBBBBBB.','..BBBBBB..','.WWbbbbbb.','..WWbbbbb.','.bbbbbbWW.','..bBBBBb..','..........','..........'],
+ clay:['..........','..........','.aaaaaaaa.','aaAaaaaaAa','aAaaaaAaaa','aaaaAaaaaa','aaAaaaaaaa','.aaaaaaaa.','..........','..........'],
+ stone:['..........','...SSSS...','..SSsSSSs.','.SSSsSSSSs','.SsSSSSsSs','.SSsSSSSSs','..sSSSSss.','..........','..........','..........'],
+ grain:['....A.....','...AA.A...','..AAA.AA..','...AA.AA..','....A.AA..','.....AAA..','....AAA...','...AAA....','...A......','..........'],
+ fish:['..........','..LL......','.LLLLL..L.','LLWLLLLLLL','LLLLLLLLLL','.LLLLLLL.L','..LLL..L..','..........','..........','..........'],
+ pottery:['...aaaa...','...aAaa...','..aaaaa..','...aAa...','..aaaaa...','.aaAaaaa..','.aaaaaaaa.','..aaaaaa..','..........','..........'],
+ wine:['...RR.....','..RRRR....','..RRRR....','...RR.....','....B.....','....B.....','...BBB....','..........','..........','..........'],
+ people:['...BBB....','..WWWWW...','..WKWKW...','..WWWWW...','...WWW....','.WWWWWWW..','.WWWWWWW..','.WW...WW..','..........','..........'],
  house:['....RR....','...RRRR...','..RRRRRR..','.RRRRRRRR.','WWWWWWWWWW','.WbbbbbbW.','.WbbLLbbW.','.WbbLLbbW.','.WWWWWWWW.'],
 };
-const IPAL={K:'#1a120c',Y:'#f2c038',W:'#f4efe2',B:'#8a5a2b',b:'#c9965a',L:'#4a90d0',l:'#9fd4f5',R:'#c0392b',S:'#9aa4ad',A:'#e0a040',a:'#a06a20'};
+const IPAL={K:'#1a120c',Y:'#f2c038',W:'#f4efe2',B:'#8a5a2b',b:'#c9965a',L:'#4a90d0',l:'#9fd4f5',R:'#c0392b',S:'#9aa4ad',s:'#5c6670',A:'#e0a040',a:'#a06a20',G:'#5aa84a'};
 export function ico(n){
  const key='i'+n;if(MEMO.has(key))return MEMO.get(key);
  const [c,x]=mk(10,10);
