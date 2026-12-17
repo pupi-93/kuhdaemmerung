@@ -627,7 +627,7 @@ export function buildingAt(blds,px,py){
 function stadtbild(st){
  const TB=st.TB,TT=st.TT,a=.75+.25*Math.sin(st.time*2.5);
  if(st.S&&st.S.era>=1)for(const c of ringCells())if(!TB[c]&&TT[c]!==WALL&&TT[c]!==GATE){const x=c%W,y=c/W|0;diamond(x,y,'#e0902a',.6*a,.1)}
- for(const [k,s] of Object.entries(SITES)){const n=BUILD[k].s;let free=1;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(TB[id(s.x+i,s.y+j)])free=0;if(!free)continue;
+ for(const [k,s] of Object.entries(SITES)){const n=BUILD[k].s;if(st.R&&st.R.blds.some(b=>b.k===k))continue; /* Umriss, bis das Wahrzeichen steht – auch über alten Gebäuden */
   const pts=[[0,0],[n,0],[n,n],[0,n]].map(([i,j])=>P(s.x+i,s.y+j)),path=()=>{g.beginPath();pts.forEach(q=>g.lineTo(q[0],q[1]));g.closePath()};
   g.globalAlpha=.35*a;poly(pts,'#ffb02e');g.globalAlpha=1;
   path();g.lineWidth=5;g.strokeStyle='rgba(60,30,0,.55)';g.stroke();g.setLineDash([8,5]);path();g.lineWidth=2.5;g.strokeStyle='#ffc23a';g.lineDashOffset=-st.time*8;g.stroke();g.setLineDash([]);

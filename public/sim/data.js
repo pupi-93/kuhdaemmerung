@@ -155,8 +155,9 @@ export function siteErr(tt,tb,fl,k,x,y){
  const d=BUILD[k],s=d.s,st=SITES[k];
  if(st&&(x!==st.x||y!==st.y))return`${d.n}: nur am historischen Ort – ${st.n}.`;
  for(let j=0;j<s;j++)for(let i=0;i<s;i++){const X=x+i,Y=y+j;if(!inb(X,Y))return'Kein Platz hier.';const c=id(X,Y);
-  if(!(buildable(tt[c])||st&&st.wall&&tt[c]===WALL)||tb[c]||fl[c])return st?`${d.n}: Der Bauplatz ist belegt. Erst abreißen.`:'Kein Platz hier.';
-  const r=!st&&siteAt(X,Y);if(r)return`Hier ist der Bauplatz für ${BUILD[r].i} ${BUILD[r].n}. Bitte freihalten.`}
+  /* Wahrzeichen: was auf dem Platz steht, wird beim Bau abgerissen (commands.js clearSite), nur Wasser hält auf */
+  if(st){if(tt[c]===WATER||tt[c]===BACH||tt[c]===FORD||fl[c])return`${d.n}: Der Bauplatz steht unter Wasser.`;continue}
+  if(!buildable(tt[c])||tb[c]||fl[c])return'Kein Platz hier.'}
  const near=(r,f)=>{for(let j=-r;j<s+r;j++)for(let i=-r;i<s+r;i++){const X=x+i,Y=y+j;if(inb(X,Y)&&f(tt[id(X,Y)]))return true}return false};
  if(d.need==='water'&&!near(1,t=>t===WATER))return'Fischer: direkt ans Rheinufer bauen.';
  if(d.need==='shore'&&!near(1,t=>t===WATER))return`${d.n}: muss ans Rheinufer grenzen.`;

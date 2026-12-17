@@ -9,9 +9,9 @@ Ziel: Am Ende der Episoden steht Kölns historisches Stadtbild auf der Karte. Wa
 | Maßstab | 1 Feld ≈ 25 m |
 | Daten | `SITES` und `MAUER` in `public/sim/data.js` (Koordinaten der 192er-Karte = alte 96er + 48) |
 | Bauen | Wahrzeichen nur genau auf ihrem Platz (`siteErr`), beim Ziehen rasten sie dort ein (`view.js` `ghostAt`) |
-| Freihalten | Andere Gebäude dürfen nicht auf einen freien Wahrzeichen-Platz, Zuzug baut dort keine Häuser |
-| Belegt | Steht schon etwas auf dem Platz: abreißen, dann bauen |
-| Sichtbar | freie Plätze: orange gestrichelter Umriss mit Symbol (immer); Mauerlinie: orange Felder, wo noch keine Mauer steht (ab Epoche CCAA) |
+| Plätze nicht reserviert | Bis das Wahrzeichen dran ist, darf dort alles stehen (Häuser, Wege, Wald) |
+| Abriss beim Bau | Wird das Wahrzeichen gebaut, räumt das Spiel seinen Platz: Gebäude abgerissen, Wege und Wald weg (Mauer bleibt bei Nordtor/Römerturm). Nur ein anderes Wahrzeichen blockiert; Wasser auch |
+| Sichtbar | Plätze ohne ihr Wahrzeichen: orange gestrichelter Umriss mit Symbol (immer, auch über alten Gebäuden); Mauerlinie: orange Felder, wo noch keine Mauer steht (ab Epoche CCAA) |
 | Mauer-Meilenstein | 90 % der Mauerlinie sind Wall/Tor (Lücken für Wald, Lehm, alte Gebäude) **und** Nordtor und Römerturm stehen |
 
 ## Lage der Römerstadt auf unserer Karte
