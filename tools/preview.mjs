@@ -23,7 +23,7 @@ if(cmd==='deploy'){
  writeFileSync('wrangler.preview.toml',t);
  /* Workers Builds erzwingt sonst über WRANGLER_CI_OVERRIDE_NAME den Namen des verbundenen Workers – nie live überschreiben */
  const n=nameOf(b);if(!n.startsWith(PRE)||n===LIVE||n===HUB)throw new Error('Vorschau-Name unzulässig: '+n);
- const env={...process.env};delete env.WRANGLER_CI_OVERRIDE_NAME;
+ const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.startsWith("WRANGLER_CI_"))); /* auch WRANGLER_CI_MATCH_TAG: Namensprüfung gegen den verbundenen Worker */
  /* Build-Kennung als Nachricht am Deploy: daran erkennt „link“ über die API, dass genau dieser Stand läuft */
  execSync(`npx wrangler deploy -c wrangler.preview.toml --name ${n} --message build:${buildId()}`,{stdio:'inherit',env});
  console.log(`\n🔗 Vorschau: ${urlOf(b)}`);
