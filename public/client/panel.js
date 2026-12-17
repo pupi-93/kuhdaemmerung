@@ -8,7 +8,7 @@ import {esc,ov,showGoals,showHist} from './screens.js';
 import {focus,paintOk,placeErr,planCells,planCost,scrToWorld} from './view.js';
 import {music} from '../music.js';
 import {netMsg,showTmp} from './sync.js';
-import {avatar,tile} from '../art.js';
+import {avatar,ico,tile} from '../art.js';
 import {thumb} from '../render.js';
 import {flying} from './fly.js';
 import {openTheke} from './theke.js';
@@ -28,8 +28,6 @@ export function ui(){
  const others=C.lobby?C.lobby.seats.filter((s,i)=>i!==C.me&&s.on).map(s=>s.name):[];
  $('top').innerHTML=`<span class="role" data-act="roles"><img class="av" src="${avatar(myRole()||'bau',C.S.era)}" alt="${ROLES[myRole()||'bau'].n}">▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${C.S.pop}</span>`;
 const hu=C.S.hunger?' · 🍽️ Hunger!':'',ex=evs?' · '+evs:'',ot=others.length?' · 🤝 '+others.join(', '):'',pg=C.net instanceof Online?` · <span data-tip="${esc(pingTip())}">📶 ${C.ping} ms</span>`:'',sl=C.S.sp<.9?' · 🐢 Zeitlupe':'';
- const pc=x=>Math.round(x*100);
- $('stat').innerHTML=`<div data-tip="${esc(BARTIP)}"><b>${yr}</b> · ${SEAS[ssn()]}</div><div>😊 Stimmung ${pc(v.happy??1)} % · ⭐ Beliebt ${C.S.fame} %</div><div>🍞 ${pc(v.food)} · 💧 ${pc(v.health)} · 🛡️ ${pc(v.safety)} · 🍺 ${pc(v.joy??0)}</div><div>💼 ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs} Arbeit · ${['Zuzug aus','Wohnzone fehlt','Zuzug an'][C.S.dem]}</div>${hu||ex||ot||pg||sl?`<div>${hu.replace(' · ','')}${ex.replace(' · ','')}${ot.replace(' · ','')}${pg.replace(' · ','')}${sl.replace(' · ','')}</div>`:''}`;
  netMsg(C.S.paused?'⏸️ Pausiert':C.asleep?'💤 Köln schläft – antippen weckt es':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
  let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
@@ -133,12 +131,18 @@ const hu=C.S.hunger?' · 🍽️ Hunger!':'',ex=evs?' · '+evs:'',ot=others.leng
  {const pool=[...'1234567890XCVBN'];
   for(const b of B){b.hk=/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'Esc':/^✓/.test(b.label)?'↵':/Rückgängig/.test(b.label)?'Z':/Pause|Weiter/.test(b.label)?'P':/Ton/.test(b.label)?'T':/^☰/.test(b.label)?'Q':null}
   for(const b of B)if(!b.hk&&!b.off)b.hk=pool.shift()||null}
+  const pc=x=>Math.round(x*100),big=Date.now()<(C.statUntil||0),rg=p=>p>=.7?'g':p>=.4?'a':'r';
+ const si=(n,cls,tip)=>`<img class="si ${cls}" src="${ico(n)}" data-tip="${esc(tip)}" alt="">`;
+ const jp=C.S.jobs?Math.min(C.S.force,C.S.jobs)/C.S.jobs:1,zc=['a','r','g'][C.S.dem]??'a';
+ const sh=big?`<div data-tip="${esc(BARTIP)}"><b>${yr}</b> · ${SEAS[ssn()]}</div><div>😊 Stimmung ${pc(v.happy??1)} % · ⭐ Beliebt ${C.S.fame} %</div><div>🍞 ${pc(v.food)} · 💧 ${pc(v.health)} · 🛡️ ${pc(v.safety)} · 🍺 ${pc(v.joy??0)}</div><div>💼 ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs} Arbeit · ${['Zuzug aus','Wohnzone fehlt','Zuzug an'][C.S.dem]}</div>${hu||ex||ot||pg||sl?`<div>${hu.replace(' · ','')}${ex.replace(' · ','')}${ot.replace(' · ','')}${pg.replace(' · ','')}${sl.replace(' · ','')}</div>`:''}`
+  :si('time','',`${yr} · ${SEAS[ssn()]}`)+si(v.happy>=.6?'mood-h':v.happy>=.3?'mood-n':'mood-s',rg(v.happy??1),`Stimmung ${pc(v.happy??1)} %`)+si('food',rg(v.food),`Nahrung ${pc(v.food)} %`)+si('water',rg(v.health),`Wasser ${pc(v.health)} %`)+si('safety',rg(v.safety),`Sicherheit ${pc(v.safety)} %`)+si('joy',rg(v.joy??0),`Geselligkeit ${pc(v.joy??0)} %`)+si('fame',rg(C.S.fame/100),`Beliebtheit ${C.S.fame} %`)+si('jobs',rg(jp),`Arbeit ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs}`)+si('house',zc,['Kein Zuzug','Wohnzone fehlt','Zuzug'][C.S.dem])+(evs?`<div class="sev">${evs}</div>`:'');
  const radial=!C.mode&&!!(C.sel||C.spot)&&!C.menuOpen&&!C.menu;
  const showPanel=!!(C.menuOpen||C.menu||C.mode);
- const key=info+(radial?'R'+C.radAt:'-')+showPanel+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
+ const key=info+sh+(radial?'R'+C.radAt:'-')+showPanel+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===C.lastUI)return;C.lastUI=key;
  $('info').textContent=info;
  $('menuBtn').textContent=C.menuOpen?'✕':'☰';
+ $('stat').innerHTML=sh;$('stat').classList.toggle('big',big);
  $('panel').classList.toggle('on',showPanel);document.body.classList.toggle('pon',showPanel);
  const rad=$('rad');rad.textContent='';
  if(radial)placeRadial(rad,B);
@@ -176,6 +180,7 @@ export function pressAt(px,py){
  else if(!openSpot(x,y))say('Hier kannst du gerade nichts bauen.');
  C.lastUI='';ui();
 }
+$('stat').onclick=()=>{C.statUntil=Date.now()+3500;C.lastUI='';ui()};
 $('menuBtn').onclick=()=>{C.menuOpen=!C.menuOpen;C.menu=null;C.lastUI='';ui()};
 /* Knopf: großes Bild (Spielbild, Pixel-Kachel oder Emoji), darunter kleine Schrift */
 function face(b){

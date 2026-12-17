@@ -77,3 +77,25 @@ export function tile(k){
  if(k==='dike'){for(let j=0;j<16;j++)for(let i=0;i<16;i++){const d=i-j;if(d>2)px(i,j,(i+j*3)%7?'#3a80c0':'#7ab8e8');else if(d>-3)px(i,j,d===2?'#6a4a28':r()<.25?'#7a9a3a':'#8a6a3a')}}
  const u=c.toDataURL();MEMO.set(key,u);return u;
 }
+
+/* Symbol-Pixelart für die Statusleiste oben rechts (10×10). Farben: K Umriss, Y gelb, W weiß, B/b braun, L/l blau, R rot, S grau, A/a orange */
+const ICON={
+ time:['..........','.RRRRRRRR.','.WWWWWWWW.','.WKWWWWKW.','.WWWWWWWW.','.WWKKWWWW.','.WWWWWWWW.','.WWWWWWWW.','.WWWWWWWW.','..........'],
+ 'mood-h':['..YYYYYY..','.YYYYYYYY.','YYYYYYYYYY','YYKYYYYKYY','YYKYYYYKYY','YYYYYYYYYY','YKYYYYYYKY','.YKKKKKKY.','..YYYYYY..'],
+ 'mood-n':['..YYYYYY..','.YYYYYYYY.','YYYYYYYYYY','YYKYYYYKYY','YYKYYYYKYY','YYYYYYYYYY','YYYYYYYYYY','YYKKKKKKYY','..YYYYYY..'],
+ 'mood-s':['..YYYYYY..','.YYYYYYYY.','YYYYYYYYYY','YYKYYYYKYY','YYKYYYYKYY','YYYYYYYYYY','.YKKKKKKY.','YKYYYYYYKY','..YYYYYY..'],
+ food:['..........','...BBBB...','..BbbbbB..','.BbWbbbbB.','BbbbbbbbbB','BbbbbbbbbB','BBBBBBBBBB','..........','..........'],
+ water:['....L.....','...LL.....','...LLl....','..LLLl....','.LLLLl....','.LLLLLl...','.LLLLLl...','..LLLl....','...LL.....'],
+ safety:['..SSSSSS..','.SSLLLLSS.','.SLLLLLLS.','.SLLWWLLS.','.SLLWWLLS.','..SLLLLS..','..SLLLLS..','...SLLS...','....SS....'],
+ joy:['..WWWW....','.WWWWW....','AAAAAAA...','AaAAAAAAS.','AaAAAAAAS.','AaAAAAAAS.','AaAAAAAAS.','AAAAAAAAS.','.AAAAAAS..'],
+ fame:['....YY....','....YY....','...YYYY...','YYYYYYYYYY','.YYYYYYYY.','..YYYYYY..','..YYYYYY..','.YY....YY.','.Y......Y.'],
+ jobs:['..SSSSS...','.SSSSSSS..','.SSSSSSS..','....BB....','....BB....','....BB....','....BB....','....BB....','....BB....'],
+ house:['....RR....','...RRRR...','..RRRRRR..','.RRRRRRRR.','WWWWWWWWWW','.WbbbbbbW.','.WbbLLbbW.','.WbbLLbbW.','.WWWWWWWW.'],
+};
+const IPAL={K:'#1a120c',Y:'#f2c038',W:'#f4efe2',B:'#8a5a2b',b:'#c9965a',L:'#4a90d0',l:'#9fd4f5',R:'#c0392b',S:'#9aa4ad',A:'#e0a040',a:'#a06a20'};
+export function ico(n){
+ const key='i'+n;if(MEMO.has(key))return MEMO.get(key);
+ const [c,x]=mk(10,10);
+ (ICON[n]||ICON.time).forEach((row,j)=>[...row.padEnd(10,'.').slice(0,10)].forEach((ch,i)=>{if(ch!=='.'){x.fillStyle=IPAL[ch]||'#f0f';x.fillRect(i,j,1,1)}}));
+ const u=c.toDataURL();MEMO.set(key,u);return u;
+}
