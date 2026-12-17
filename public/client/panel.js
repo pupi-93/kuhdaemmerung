@@ -1,5 +1,5 @@
 /* Ewig Kölle – Client: Menü unten: Knöpfe je Lage (Bauen, Auswahl, Rollen-Aktionen) und obere Leiste. */
-import {$,C,OVL,OVN,RL,canCmdReg,fxAt,fxText,myRole,pct,selObj,ssn} from './common.js';
+import {$,C,OVL,OVN,RL,buildingAt,canCmdReg,fxAt,fxText,myRole,pct,say,selObj,ssn} from './common.js';
 import {BARTIP,GTIP,buildTip,suggest} from './explain.js';
 import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
 import {Online,cmd} from './net.js';
@@ -104,24 +104,7 @@ export function ui(){
  }else{
   info=suggest();
   const role=myRole()||'bau',bl=[...C.BL.values()];
-  if(!C.menuOpen){
-   /* zu: nur ein schmaler Knopf, dazu nur das, was gerade wichtig ist */
-   /* zu: nur, was die eigene Rolle gerade braucht – abgeleitet aus Tipp und offenen Aufgaben */
-   const need=info+' '+(C.S.qs[role]||[]).filter(([,c,n])=>c<n).map(([t])=>t).join(' ');
-   for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&(role==='bau'&&k!=='dike'||need.includes(PAINT[k].i))&&can(st,PAINT[k].cost))
-    addP(k,costStr(PAINT[k].cost)+(k==='zone'?'':' je Feld'),()=>{C.mode=k;C.sel=null});
-   for(const [k,d] of Object.entries(BUILD)){if(d.auto||broleOf(k)!==role||!need.includes(d.i)||d.ms&&bl.some(b=>b.k===k))continue;
-    addB(k,costStr(d.cost),()=>{C.mode=k;C.menu=null},!can(st,d.cost))}
-   if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
-   if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
-    if(tv.length)add('🍺 Theke',n?`${n} Gäste warten`:`⭐ ${C.S.fame} %`,()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv[0]).id),false,n>0);
-    if(tv.length&&can(st,FEST.cost)&&!C.S.evs.fest&&!C.S.evs.festCool)add('🍺 Runde',costStr(FEST.cost),()=>cmd({c:'runde'}),false,true)}
-   if(C.S.evs.trader&&(role==='handel'||role==='priester'))add('🍷 Händler',`noch ${C.S.evs.trader}s`,()=>C.menu='trade',false,true);
-   if(C.S.evs.raid||role==='feld'&&bl.some(b=>b.k==='watch'))add('⚔️ Militär',`${C.R?C.R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>C.menu='mil',false,!!C.S.evs.raid);
-   if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Bauen','alle Gebäude',()=>C.menu='build');
-   add('☰ Menü','alles andere',()=>C.menuOpen=true);
-   if(!localStorage.ek_spot)info+=' 👆 Tipp: Freie Fläche antippen – dort gleich bauen.';
-  }else{
+  if(C.menuOpen){
   grp='🏗️ Bauen';
   for(const k of ['road','zone'])if(broleOf(k)===role)addP(k,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{C.mode=k;C.sel=null});
   if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Gebäude',BK.filter(k=>!BUILD[k].auto&&broleOf(k)===role).map(k=>BUILD[k].i).join(''),()=>C.menu='build');
@@ -148,13 +131,50 @@ export function ui(){
  {const pool=[...'1234567890XCVBN'];
   for(const b of B){b.hk=/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'Esc':/^✓/.test(b.label)?'↵':/Rückgängig/.test(b.label)?'Z':/Pause|Weiter/.test(b.label)?'P':/Ton/.test(b.label)?'T':/^☰/.test(b.label)?'Q':null}
   for(const b of B)if(!b.hk&&!b.off)b.hk=pool.shift()||null}
- const key=info+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
+ const radial=!C.mode&&!!(C.sel||C.spot)&&!C.menuOpen&&!C.menu;
+ const showPanel=!!(C.menuOpen||C.menu||C.mode);
+ const key=info+(radial?'R'+C.radAt:'-')+showPanel+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===C.lastUI)return;C.lastUI=key;
- $('info').textContent=info;const box=$('btns');box.textContent='';
- /* zu: eine schmale Bildleiste, die Karte bleibt frei; offenes Menü: Raster mit Gruppen */
- const grid=!!(C.menuOpen||C.menu);box.className=grid?'grid':'strip';$('panel').className=grid?'open':'';
- let lg='';for(const b of B){if(grid&&b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;const e=document.createElement('button');e.innerHTML=face(b);e.disabled=!!b.off;if(b.hk&&!b.off){e.dataset.hk=b.hk;e.insertAdjacentHTML('beforeend',`<kbd>${b.hk}</kbd>`)}if(b.on)e.className='on';{const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t}e.onclick=()=>{if(C.dndDone){C.dndDone=false;return}snd.play(/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'back':'tap');b.fn();if(C.mode||C.sel)C.menuOpen=false;C.lastUI='';ui()};if(b.dnd&&!b.off&&!b.nodnd){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
+ $('info').textContent=info;
+ $('menuBtn').textContent=C.menuOpen?'✕':'☰';
+ $('panel').classList.toggle('on',showPanel);document.body.classList.toggle('pon',showPanel);
+ const rad=$('rad');rad.textContent='';
+ if(radial)placeRadial(rad,B);
+ const box=$('btns');box.textContent='';
+ if(showPanel){let lg='';for(const b of B){if(b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;box.appendChild(mkBtn(b,''))}}
 }
+/* Knopf im Menü unten (cls='') oder am Finger (cls='rd') */
+function mkBtn(b,cls){
+ const e=document.createElement('button');if(cls)e.className=cls;
+ e.innerHTML=face(b);e.disabled=!!b.off;
+ if(b.hk&&!b.off&&!cls){e.dataset.hk=b.hk;e.insertAdjacentHTML('beforeend',`<kbd>${b.hk}</kbd>`)}
+ if(b.on)e.classList.add('on');
+ const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t;
+ e.onclick=()=>{if(C.dndDone){C.dndDone=false;return}snd.play(/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'back':'tap');b.fn();if(C.mode||C.sel)C.menuOpen=false;C.lastUI='';ui()};
+ if(b.dnd&&!b.off&&!b.nodnd&&!cls){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}
+ return e;
+}
+/* Kreis um den Finger: Mitte ✕ zum Schließen, Knöpfe auf einem Ring (ab 9 Stück zweiter Ring) */
+function placeRadial(el,B){
+ B=B.filter(b=>!/Abwählen|Menü zu|Schließen/.test(b.label));/* das ✕ in der Mitte schließt */
+ const W=$('wrap'),ww=W.clientWidth,wh=W.clientHeight,[px,py]=C.radAt||[ww/2,wh/2];
+ const ax=Math.max(50,Math.min(ww-50,px)),ay=Math.max(120,Math.min(wh-120,py));
+ const at=(e,x,y,s)=>{e.style.left=Math.max(2,Math.min(ww-s-2,x-s/2))+'px';e.style.top=Math.max(2,Math.min(wh-s-2,y-s/2))+'px'};
+ const c=document.createElement('button');c.className='rd cx';c.textContent='✕';
+ c.onclick=()=>{C.sel=null;C.spot=null;C.lastUI='';ui()};at(c,ax,ay,44);el.appendChild(c);
+ B.forEach((b,i)=>{const r=i>>3,n=Math.min(8,B.length-(r<<3)),k=i&7,a=-Math.PI/2+2*Math.PI*k/n,R=88+r*66,e=mkBtn(b,'rd');at(e,ax+Math.cos(a)*R,ay+Math.sin(a)*R,60);el.appendChild(e)});
+}
+/* Finger hält auf der Karte: Gebäude → seine Aktionen, freie Fläche → Bauauswahl. Wird aus input.js gerufen. */
+export function pressAt(px,py){
+ if(!C.S||flying())return;
+ const [wx,wy]=scrToWorld(px,py),x=Math.floor(wx),y=Math.floor(wy);
+ C.held=true;C.radAt=[px,py];
+ const b=C.TB[id(x,y)]?C.BL.get(C.TB[id(x,y)]):buildingAt([...C.BL.values()],px,py);
+ if(b){C.sel={t:'b',id:b.id};C.spot=null;C.menu=null;C.menuOpen=false}
+ else if(!openSpot(x,y))say('Hier kannst du gerade nichts bauen.');
+ C.lastUI='';ui();
+}
+$('menuBtn').onclick=()=>{C.menuOpen=!C.menuOpen;C.menu=null;C.lastUI='';ui()};
 /* Knopf: großes Bild (Spielbild, Pixel-Kachel oder Emoji), darunter kleine Schrift */
 function face(b){
  const m=b.label.match(/^(\S+)\s+(.+)$/),ic=m&&!/^[\d\wÄÖÜäöü]/.test(m[1])?m[1]:'',t=ic?m[2]:b.label;
@@ -179,7 +199,7 @@ export function openSpot(x,y){
  const ok=spotKeys(role).some(k=>{const s=siteFor(k,x,y);return!s.err||s.err==='Nicht genug Rohstoffe.'})||['road','zone','wall','dike'].some(k=>broleOf(k)===role&&paintOk(k,c));
  const other=RK.filter(r=>r!==role).some(r=>spotKeys(r).some(k=>!siteFor(k,x,y).err));
  if(!ok&&!other)return false;
- C.spot={x,y};C.menuOpen=false;C.menu=null;C.lastUI='';fxText(x+.5,y+.5,4,'📍','#ffe066');return true;
+ C.spot={x,y};C.sel=null;C.menuOpen=false;C.menu=null;C.lastUI='';fxText(x+.5,y+.5,4,'📍','#ffe066');return true;
 }
 function spotButtons(add,addB,addP){
  const {x,y}=C.spot,role=myRole()||'bau',c=id(x,y),st=C.S.st;localStorage.ek_spot=1;

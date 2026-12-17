@@ -4,7 +4,7 @@ import {BK,BUILD,PAINT,RK,ROLES,broleOf} from '../sim.js';
 import {avatar,avatarName,tile} from '../art.js';
 import {thumb} from '../render.js';
 import {cmd} from './net.js';
-import {esc,hideOv,ov} from './screens.js';
+import {esc,hideOv,ov,showGoals} from './screens.js';
 import {suggest} from './explain.js';
 const DESC={bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'läuft durch die Stadt und in die Häuser, segnet und heilt. Brunnen, Ara Ubiorum',koebes:'bedient die Gäste in der Schänke (Minispiel), Feste, Zufriedenheit. Mit Sprüchen'};
 /* Was drängt gerade für Rolle r? */
@@ -37,13 +37,16 @@ export function showRoles(show){
  ov.style.display='flex';
  ov.innerHTML=`<div class="tree rv"><h1>📜 Rollen</h1><div class="rtabs">${RK.map(r=>{const u=urgent(r);return`<button class="rt${r===start?' on':''}" data-v="${r}"><img src="${avatar(r,era)}" alt=""><span>${ROLES[r].n}</span>${u?`<i>${u}</i>`:''}${r===cur?'<em>du</em>':''}</button>`}).join('')}</div>
  <div class="rcar">${RK.map(r=>card(r,era,cur)).join('')}</div>
+ <h3>Mehr</h3><div class="mehrb"><button data-m="fly">🗺️ Vogelflug an/aus</button><button data-m="bird">🕊️ Vogel wählen</button><button data-m="gfx">⚙️ Grafik &amp; Kamera</button><button data-m="comp">🧭 Ansicht zurück</button><button data-m="goals">🏛️ Ziele</button><button data-m="pause">⏸️ Pause</button></div>
  <button id="closeTree" class="alt">Zurück zur Stadt</button></div>`;
  const car=ov.querySelector('.rcar'),tabs=[...ov.querySelectorAll('.rt')];
  const mark=i=>tabs.forEach((t,j)=>t.classList.toggle('on',i===j));
  tabs.forEach((t,i)=>t.onclick=()=>{car.scrollTo({left:i*car.clientWidth,behavior:'smooth'});mark(i)});
  car.onscroll=()=>mark(Math.round(car.scrollLeft/(car.clientWidth||1)));
  requestAnimationFrame(()=>{car.scrollLeft=RK.indexOf(start)*car.clientWidth});
- ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{if(b.dataset.r!==cur){cmd({c:'role',r:b.dataset.r});C.mode=null;C.menu=null;C.sel=null;C.spot=null}hideOv()});$('closeTree').onclick=hideOv;
+ ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{if(b.dataset.r!==cur){cmd({c:'role',r:b.dataset.r});C.mode=null;C.menu=null;C.sel=null;C.spot=null}hideOv()});const M={fly:()=>$('flyBtn').click(),bird:()=>$('birdBtn').click(),gfx:()=>$('gfxBtn').click(),comp:()=>$('compass').click(),pause:()=>cmd({c:'pause'})};
+ ov.querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='goals'){showGoals();return}hideOv();M[b.dataset.m]()});
+ $('closeTree').onclick=hideOv;
 }
 /* ---------- Rollenleiste: eigene Aufgaben, rote Zahl = dort drängt etwas ---------- */
 export function urgent(r){

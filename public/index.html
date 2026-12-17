@@ -183,6 +183,41 @@ button,#top,#top *{-webkit-touch-callout:none;-webkit-user-select:none;user-sele
 .rv figure img.px{image-rendering:pixelated;height:36px;margin:4px 0}
 .rv figcaption{font-size:10px;color:#cfd8c4;line-height:1.1}
 .rv .desc{font-size:12px;color:#b9c4ad}
+
+/* ---- Karte voll sichtbar: Stadtwerte links oben, Rolle oben links, Menü nur auf Wunsch, Aktionen am Finger ---- */
+#app{position:relative}
+#wrap{position:absolute;inset:0}
+#top{position:absolute;left:0;top:0;z-index:2;flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:4px;max-width:50%;padding:calc(6px + env(safe-area-inset-top)) 6px 0;background:none;border:0;box-shadow:none;pointer-events:none}
+#top>*{pointer-events:auto}
+#top>span{background:#0006;white-space:nowrap}
+#top small{width:auto;max-width:150px;background:#0006;border-radius:8px;padding:3px 7px;font-size:10.5px;line-height:1.35}
+#roles{position:absolute;right:6px;top:calc(6px + env(safe-area-inset-top));max-width:46%;background:none;border:0;padding:0;z-index:2}
+#roles .rq{flex-wrap:wrap;justify-content:flex-end;overflow:visible;gap:3px}
+#roles .rq span{background:#0006}
+#roles .rq b{display:none}
+@media (min-width:700px){#top{flex-direction:row;flex-wrap:wrap;align-items:center;max-width:none;right:0}#top small{width:100%;max-width:none}#roles{left:6px;right:auto;top:auto;bottom:64px;max-width:60%}}
+#msg{top:auto;bottom:64px;left:8px;right:8px}
+#info{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:2;max-width:92%;text-align:center;margin:0;pointer-events:none;background:#000a}
+body.pon #info{bottom:calc(44vh + 8px)}
+#panel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:3;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#14201af0;border-radius:14px 14px 0 0}
+#panel.on{display:block}
+#btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px;max-height:44vh;overflow-y:auto;max-width:100%}
+#menuBtn{position:absolute;right:8px;bottom:8px;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#0009;font-size:22px;text-align:center;z-index:4;border:1px solid #ffffff30;box-shadow:0 3px 8px #0006}
+body.pon #menuBtn{bottom:calc(44vh + 14px)}
+#compass,#gfxBtn,#flyBtn,#birdBtn{display:none!important}
+#rad{position:absolute;inset:0;pointer-events:none;z-index:4}
+#rad .rd{position:absolute;pointer-events:auto;width:60px;height:60px;min-height:0;padding:2px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a7d60,#243a2a);border:1px solid #ffffff55;box-shadow:0 3px 10px #000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 9px/1.05 system-ui;color:#fff;text-align:center;overflow:hidden}
+#rad .rd.cx{width:44px;height:44px;font-size:18px;background:#000c}
+#rad .rd img{width:40px;height:28px;object-fit:cover;object-position:50% 62%;filter:drop-shadow(0 1px 1px #000a)}
+#rad .rd img.px{width:28px;height:28px;image-rendering:pixelated}
+#rad .rd .ic{width:40px;height:28px;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#rad .rd .ic img{width:44px;height:28px}
+#rad .rd small{display:none}
+#rad .rd b{font-size:9px;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#rad .rd.on{background:linear-gradient(#f0a447,#b9782a)}
+#rad .rd:disabled{opacity:.4}
+.mehrb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mehrb button{margin:0;text-align:center;font-size:13px;min-height:40px;justify-content:center}
 </style>
 </head>
 <body>
@@ -190,8 +225,8 @@ button,#top,#top *{-webkit-touch-callout:none;-webkit-user-select:none;user-sele
  <div id="top"></div>
  <div id="roles"></div>
 <div id="theke"></div>
- <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="net"></div><button id="compass" title="Ansicht zurücksetzen">🧭</button><button id="gfxBtn" title="Grafik &amp; Kamera">⚙️</button><div id="gfxp"></div><button id="flyBtn" title="Vogelflug an/aus">🗺️</button><button id="birdBtn" title="Vogel wählen">🕊️</button><div id="spd"><div class="f"></div><div class="k"></div><div class="t"></div></div><div id="hud"></div><div id="stk"><i></i></div></div>
- <div id="panel"><div id="info"></div><div id="btns"></div></div>
+ <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="info"></div><div id="net"></div><button id="compass" title="Ansicht zurücksetzen">🧭</button><button id="gfxBtn" title="Grafik &amp; Kamera">⚙️</button><div id="gfxp"></div><button id="flyBtn" title="Vogelflug an/aus">🗺️</button><button id="birdBtn" title="Vogel wählen">🕊️</button><button id="menuBtn" title="Alle Knöpfe">☰</button><div id="rad"></div><div id="spd"><div class="f"></div><div class="k"></div><div class="t"></div></div><div id="hud"></div><div id="stk"><i></i></div></div>
+ <div id="panel"><div id="btns"></div></div>
 </div>
 <div id="ov"></div>
 <script type="module" src="client.js"></script>
