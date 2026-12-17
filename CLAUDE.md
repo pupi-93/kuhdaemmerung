@@ -1,7 +1,7 @@
 # Ewig Kölle – Landkarte für Sessions
 
 Städtebau fürs Handy: das historische Köln, Ubier → CCAA → … Online bis 5 Spieler (Cloudflare Durable Object), Solo im Browser.
-Sprache im Spiel, in Kommentaren, Commits und Doku: **Deutsch**, kurz. Spielerkenntnisse und Pläne: `docs/`.
+Sprache im Spiel, in Kommentaren, Commits und Doku: **Deutsch**, kurz. Spielerkenntnisse und Pläne: `docs/`. Langfristiges Ziel (Wahrzeichen am echten Ort): `docs/STADTBILD.md`.
 
 ## Erst lesen, was du brauchst
 
