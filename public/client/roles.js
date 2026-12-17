@@ -1,19 +1,51 @@
-/* Ewig Kölle – Client: Rollen: Übersicht, Rollenleiste, rote Zahlen. */
+/* Ewig Kölle – Client: Rollen: Übersicht (Avatar, Jetzt wichtig, Aufgaben, baubare Gebäude), Rollenleiste, rote Zahlen. */
 import {$,C,myRole} from './common.js';
-import {RK,ROLES} from '../sim.js';
+import {BK,BUILD,PAINT,RK,ROLES,broleOf} from '../sim.js';
+import {avatar,avatarName,tile} from '../art.js';
+import {thumb} from '../render.js';
 import {cmd} from './net.js';
 import {esc,hideOv,ov} from './screens.js';
-export function showRoles(){
- const taken=C.S?C.S.roles:[];
- ov.style.display='flex';
- ov.innerHTML=`<div class="tree"><h1>📜 Rollen & Aufgaben</h1><p>Nur wer gerade eine Rolle spielt, darf ihre Arbeit tun. Wechsel jederzeit oben in der Leiste. Jede Rolle hat zwei Aufgaben; erledigte bringen Waren und Ansehen ⭐.</p>
- ${RK.map(k=>{const who=C.lobby?taken.map((r,i)=>r===k&&i!==C.me&&C.lobby.seats[i]?C.lobby.seats[i].name:null).filter(Boolean):[];
-  return`<button class="${myRole()===k?'':'alt'}" data-r="${k}">${ROLES[k].i} ${ROLES[k].n}<small>${{bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'läuft durch die Stadt und in die Häuser, segnet und heilt. Brunnen, Ara Ubiorum',koebes:'bedient die Gäste in der Schänke (Minispiel), Feste, Zufriedenheit. Mit Sprüchen'}[k]}${who.length?' · auch: '+who.join(', '):''} · ⭐ ${C.S&&C.S.rep[k]||0}</small></button>`+((C.S&&C.S.qs[k])||[]).map(([t,c,n])=>`<span class="chip ${c>=n?'done':'open'}">${t}<small>${c}/${n}</small></span>`).join('')}).join('')}
- <button id="closeTree" class="alt">Zurück zur Stadt</button>
- </div>`;
- ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{cmd({c:'role',r:b.dataset.r});C.mode=null;C.menu=null;C.sel=null;hideOv()});$('closeTree').onclick=hideOv;
+import {suggest} from './explain.js';
+const DESC={bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'läuft durch die Stadt und in die Häuser, segnet und heilt. Brunnen, Ara Ubiorum',koebes:'bedient die Gäste in der Schänke (Minispiel), Feste, Zufriedenheit. Mit Sprüchen'};
+/* Was drängt gerade für Rolle r? */
+function nowFor(r){
+ const S=C.S,v=S.val,L=[],bl=[...C.BL.values()];
+ if(r===myRole()){const s=suggest();if(s)L.push(s)}
+ if(r==='bau'){if(S.dem===1)L.push('🏠 Leute wollen zuziehen, aber es fehlt Wohnzone.');if(S.hunger)L.push('🍽️ Hunger in der Stadt!')}
+ if(r==='handel'){if(S.evs.trader)L.push(`🍷 Ein römischer Händler ist da (noch ${S.evs.trader}s).`);if(v.food<.6)L.push('🍞 Nahrung wird knapp.')}
+ if(r==='feld'){if(S.evs.raid)L.push('⚔️ Germanen greifen an!');else if(v.safety<.5)L.push('🛡️ Viele Häuser fühlen sich unsicher.')}
+ if(r==='priester'){const w=C.R?C.R.regs.filter(g=>g.side===0&&g.men<g.max).length:0;if(w)L.push(`❤️ ${w} Regiment${w>1?'er':''} verwundet.`);if(v.happy<.4)L.push('😞 Die Leute sind unzufrieden.');if(v.health<.5)L.push('💧 Vielen Häusern fehlt Wasser.')}
+ if(r==='koebes'){const n=urgent('koebes');if(n)L.push(`🍺 ${n} Gäste warten an der Theke.`);else if(!bl.some(b=>b.k==='tavern'))L.push('🍺 Noch keine Schänke: Bau eine!');if((v.joy??0)<.4)L.push('Wenig Geselligkeit in den Häusern.')}
+ const q=(S.qs[r]||[]).find(([,c,n])=>c<n);
+ if(!L.length)L.push(q?`Nächste Aufgabe: ${q[0]}`:'Alles ruhig.');
+ return[...new Set(L)].slice(0,3);
 }
-/* ---------- Rollenleiste: wechseln, eigene Aufgaben, rote Zahl = dort drängt etwas ---------- */
+function card(r,era,cur){
+ const who=C.lobby?C.S.roles.map((x,i)=>x===r&&i!==C.me&&C.lobby.seats[i]?C.lobby.seats[i].name:null).filter(Boolean):[];
+ const qs=C.S.qs[r]||[],bk=BK.filter(k=>!BUILD[k].auto&&broleOf(k)===r),pk=['road','zone','wall','dike'].filter(k=>broleOf(k)===r);
+ return`<section class="rc" data-c="${r}"><div class="rhead"><img class="big" src="${avatar(r,era)}" alt=""><div><b>${ROLES[r].i} ${ROLES[r].n}</b><small>${avatarName(r,era)}</small><small>⭐ Ansehen ${C.S.rep[r]||0}${who.length?' · spielt: '+esc(who.join(', ')):''}</small></div></div>
+ <h3>Jetzt wichtig</h3>${nowFor(r).map(t=>`<p class="now">${esc(t)}</p>`).join('')}
+ <h3>Aufgaben</h3>${qs.length?qs.map(([t,c,n])=>`<div class="qb${c>=n?' ok':''}"><span>${c>=n?'✅ ':''}${esc(t)}</span><em>${c}/${n}</em><i><u style="width:${Math.min(100,Math.round(c/n*100))}%"></u></i></div>`).join(''):'<p class="now">gerade keine</p>'}
+ <h3>Darf bauen</h3><div class="rb">${bk.map(k=>`<figure><img src="${thumb(k)}" alt=""><figcaption>${BUILD[k].n}</figcaption></figure>`).join('')}${pk.map(k=>`<figure><img class="px" src="${tile(k)}" alt=""><figcaption>${PAINT[k].n}</figcaption></figure>`).join('')}${!bk.length&&!pk.length?'<small>nichts – dafür andere Arbeit</small>':''}</div>
+ <p class="desc">${DESC[r]}</p>
+ <button data-r="${r}" class="${r===cur?'alt':''}">${r===cur?'✓ Deine Rolle – zurück zur Stadt':'Rolle übernehmen'}</button></section>`;
+}
+/* Übersicht: oben Avatare zum Wählen, darunter je Rolle eine Karte zum Wischen */
+export function showRoles(show){
+ if(!C.S)return;
+ const cur=myRole()||'bau',era=C.S.era||0,start=RK.includes(show)?show:cur;
+ ov.style.display='flex';
+ ov.innerHTML=`<div class="tree rv"><h1>📜 Rollen</h1><div class="rtabs">${RK.map(r=>{const u=urgent(r);return`<button class="rt${r===start?' on':''}" data-v="${r}"><img src="${avatar(r,era)}" alt=""><span>${ROLES[r].n}</span>${u?`<i>${u}</i>`:''}${r===cur?'<em>du</em>':''}</button>`}).join('')}</div>
+ <div class="rcar">${RK.map(r=>card(r,era,cur)).join('')}</div>
+ <button id="closeTree" class="alt">Zurück zur Stadt</button></div>`;
+ const car=ov.querySelector('.rcar'),tabs=[...ov.querySelectorAll('.rt')];
+ const mark=i=>tabs.forEach((t,j)=>t.classList.toggle('on',i===j));
+ tabs.forEach((t,i)=>t.onclick=()=>{car.scrollTo({left:i*car.clientWidth,behavior:'smooth'});mark(i)});
+ car.onscroll=()=>mark(Math.round(car.scrollLeft/(car.clientWidth||1)));
+ requestAnimationFrame(()=>{car.scrollLeft=RK.indexOf(start)*car.clientWidth});
+ ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{if(b.dataset.r!==cur){cmd({c:'role',r:b.dataset.r});C.mode=null;C.menu=null;C.sel=null;C.spot=null}hideOv()});$('closeTree').onclick=hideOv;
+}
+/* ---------- Rollenleiste: eigene Aufgaben, rote Zahl = dort drängt etwas ---------- */
 export function urgent(r){
  const bl=[...C.BL.values()],v=C.S.val;
  if(r==='bau')return C.S.dem===1?1:0;
@@ -26,9 +58,9 @@ export function urgent(r){
 C.lastRB='';
 export function roleBar(){
  const role=myRole()||'bau',qs=C.S.qs[role]||[],u=RK.map(urgent);
- const key=role+u.join()+JSON.stringify(qs)+(role==='koebes'?C.S.fame:'');if(key===C.lastRB)return;C.lastRB=key;
+ const key=role+C.S.era+u.join()+JSON.stringify(qs)+(role==='koebes'?C.S.fame:'');if(key===C.lastRB)return;C.lastRB=key;
  const el=$('roles');el.textContent='';
  const q=document.createElement('div');q.className='rq';
- q.innerHTML=`<b>${ROLES[role].i} ${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(t)} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>⭐ Beliebtheit ${C.S.fame} %</span>`:'');
- q.onclick=showRoles;el.appendChild(q);
+ q.innerHTML=`<img class="av" src="${avatar(role,C.S.era)}" alt=""><b>${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(t)} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>⭐ Beliebtheit ${C.S.fame} %</span>`:'');
+ q.onclick=()=>showRoles();el.appendChild(q);
 }

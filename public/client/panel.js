@@ -1,13 +1,16 @@
 /* Ewig Kölle – Client: Menü unten: Knöpfe je Lage (Bauen, Auswahl, Rollen-Aktionen) und obere Leiste. */
-import {$,C,OVL,OVN,RL,canCmdReg,myRole,pct,selObj,ssn} from './common.js';
+import {$,C,OVL,OVN,RL,canCmdReg,fxAt,fxText,myRole,pct,selObj,ssn} from './common.js';
 import {BARTIP,GTIP,buildTip,suggest} from './explain.js';
-import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,broleOf,can,costStr,yearOf,yearStr} from '../sim.js';
+import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
 import {Online,cmd} from './net.js';
 import {dndInfo,dndStart} from './dnd.js';
 import {esc,ov,showGoals,showHist} from './screens.js';
-import {focus,paintOk,placeErr,planCells,planCost} from './view.js';
+import {focus,paintOk,placeErr,planCells,planCost,scrToWorld} from './view.js';
 import {music} from '../music.js';
-import {netMsg} from './sync.js';
+import {netMsg,showTmp} from './sync.js';
+import {avatar,tile} from '../art.js';
+import {thumb} from '../render.js';
+import {flying} from './fly.js';
 import {openTheke} from './theke.js';
 import {roleBar,showRoles,urgent} from './roles.js';
 import {snd} from '../sfx.js';
@@ -23,14 +26,19 @@ export function ui(){
  const st=C.S.st,v=C.S.val;
  const yr=yearStr(yearOf(C.S.ts)),evs=[C.S.evs.flood&&'🌊 Hochwasser',C.S.evs.raid&&'⚔️ Überfall',C.S.evs.blight&&`🥀 Missernte ${C.S.evs.blight}s`,C.S.evs.trader&&`🍷 Händler ${C.S.evs.trader}s`,C.S.evs.fest&&`🍺 Fest ${C.S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=C.lobby?C.lobby.seats.filter((s,i)=>i!==C.me&&s.on).map(s=>s.name):[];
- $('top').innerHTML=`<span class="role" data-act="roles">${ROLES[myRole()||'bau'].i} ${ROLES[myRole()||'bau'].n} ▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.filter(k=>st[k]>0).map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${C.S.pop}</span>`+
+ $('top').innerHTML=`<span class="role" data-act="roles"><img class="av" src="${avatar(myRole()||'bau',C.S.era)}" alt="">${ROLES[myRole()||'bau'].n} ▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.filter(k=>st[k]>0).map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}">${ICON[k]} ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind.">👥 ${C.S.pop}</span>`+
   `<small data-tip="${esc(BARTIP)}">${yr} · ${SEAS[ssn()]} · ${v.happy>=.6?'😊':v.happy>=.3?'😐':'😞'} ${pct(v.happy??1)} · 🍞 ${pct(v.food)} 💧 ${pct(v.health)} 🛡️ ${pct(v.safety)} 🍺 ${pct(v.joy??0)} · <b data-tip="⭐ Beliebtheit Kölns: gute Kneipen und zufriedene Leute. Je beliebter, desto mehr und größere Familien ziehen her.">⭐ ${C.S.fame} %</b> · 💼 ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs} · ${['🏠 kein Zuzug','🏠 Wohnzone fehlt','🏠 Zuzug'][C.S.dem]}${C.S.hunger?' · 🍽️ Hunger!':''}${evs?' · '+evs:''}${others.length?' · 🤝 '+others.join(', '):''}${C.net instanceof Online?` · <span data-tip="${esc(pingTip())}">📶 ${C.ping} ms${C.fps<25?' 🐌':''}</span>`:''}${C.S.sp<.9?' · 🐢 Zeitlupe':''}</small>`;
  netMsg(C.S.paused?'⏸️ Pausiert':C.asleep?'💤 Köln schläft – antippen weckt es':$('net').textContent.startsWith('📡')?$('net').textContent:'');
  const B=[];let info='';
  let grp='';const add=(label,sub,fn,off,on)=>B.push({label,sub,fn,off,on,grp});
+ /* Gebäude mit echtem Spielbild, Flächen mit Pixel-Kachel */
+ const addB=(k,sub,fn,off,on,x)=>{add(`${BUILD[k].i} ${BUILD[k].n}`,sub,fn,off,on);Object.assign(B[B.length-1],{img:thumb(k),dnd:k},x)};
+ const addP=(k,sub,fn,off,on)=>{add(`${PAINT[k].i} ${PAINT[k].n}`,sub,fn,off,on);if(k!=='clear')Object.assign(B[B.length-1],{img:tile(k),px:1})};
+ spotTap();if(C.sel||C.mode||C.menu)C.spot=null;
  const o=selObj();if(C.sel&&!o)C.sel=null;
  roleBar();
- if(C.mode){
+ if(C.spot&&!C.mode&&!C.sel){info=spotButtons(add,addB,addP)}
+ else if(C.mode){
   const d=BUILD[C.mode]||PAINT[C.mode];
   if(BUILD[C.mode])info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
   else if(C.paint)info=`${d.i} ${C.paint.cells.filter(c=>paintOk(C.mode,c)).length} Felder${Object.keys(d.cost).length?' · je '+costStr(d.cost):''} – loslassen zum Planen`;
@@ -80,7 +88,7 @@ export function ui(){
   const others=RK.filter(r=>r!==(myRole()||'bau')&&BK.some(k=>!BUILD[k].auto&&broleOf(k)===r));
   info+=` Weitere Gebäude bauen: ${others.map(r=>ROLES[r].i+' '+ROLES[r].n).join(', ')}.`;
   for(const [k,d] of Object.entries(BUILD).sort((a,b)=>BGRP.indexOf(BGR[a[0]])-BGRP.indexOf(BGR[b[0]]))){if(d.auto||broleOf(k)!==(myRole()||'bau'))continue;const once=d.ms&&[...C.BL.values()].some(b=>b.k===k);
-   grp=BGR[k];add(`${d.i} ${d.n}`,once?'✅ gebaut':costStr(d.cost),()=>{C.mode=k;C.menu=null},once||!can(st,d.cost));B[B.length-1].dnd=k}
+   grp=BGR[k];addB(k,once?'✅ gebaut':costStr(d.cost),()=>{C.mode=k;C.menu=null},once||!can(st,d.cost))}
   grp='';add('↩ Zurück','',()=>C.menu=null);
  }else if(C.menu==='mil'){
   const own=C.R.regs.filter(r=>r.side===0),foe=C.R.regs.filter(r=>r.side===1);
@@ -101,21 +109,23 @@ export function ui(){
    /* zu: nur, was die eigene Rolle gerade braucht – abgeleitet aus Tipp und offenen Aufgaben */
    const need=info+' '+(C.S.qs[role]||[]).filter(([,c,n])=>c<n).map(([t])=>t).join(' ');
    for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&(role==='bau'&&k!=='dike'||need.includes(PAINT[k].i))&&can(st,PAINT[k].cost))
-    add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='zone'?'':' je Feld'),()=>{C.mode=k;C.sel=null});
+    addP(k,costStr(PAINT[k].cost)+(k==='zone'?'':' je Feld'),()=>{C.mode=k;C.sel=null});
    for(const [k,d] of Object.entries(BUILD)){if(d.auto||broleOf(k)!==role||!need.includes(d.i)||d.ms&&bl.some(b=>b.k===k))continue;
-    add(`${d.i} ${d.n}`,costStr(d.cost),()=>{C.mode=k;C.menu=null},!can(st,d.cost));B[B.length-1].dnd=k}
+    addB(k,costStr(d.cost),()=>{C.mode=k;C.menu=null},!can(st,d.cost))}
    if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
    if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
     if(tv.length)add('🍺 Theke',n?`${n} Gäste warten`:`⭐ ${C.S.fame} %`,()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv[0]).id),false,n>0);
     if(tv.length&&can(st,FEST.cost)&&!C.S.evs.fest&&!C.S.evs.festCool)add('🍺 Runde',costStr(FEST.cost),()=>cmd({c:'runde'}),false,true)}
    if(C.S.evs.trader&&(role==='handel'||role==='priester'))add('🍷 Händler',`noch ${C.S.evs.trader}s`,()=>C.menu='trade',false,true);
    if(C.S.evs.raid||role==='feld'&&bl.some(b=>b.k==='watch'))add('⚔️ Militär',`${C.R?C.R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>C.menu='mil',false,!!C.S.evs.raid);
+   if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Bauen','alle Gebäude',()=>C.menu='build');
    add('☰ Menü','alles andere',()=>C.menuOpen=true);
+   if(!localStorage.ek_spot)info+=' 👆 Tipp: Freie Fläche antippen – dort gleich bauen.';
   }else{
   grp='🏗️ Bauen';
-  for(const k of ['road','zone'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{C.mode=k;C.sel=null});
+  for(const k of ['road','zone'])if(broleOf(k)===role)addP(k,costStr(PAINT[k].cost)+(k==='road'?' je Feld':''),()=>{C.mode=k;C.sel=null});
   if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Gebäude',BK.filter(k=>!BUILD[k].auto&&broleOf(k)===role).map(k=>BUILD[k].i).join(''),()=>C.menu='build');
-  for(const k of ['wall','dike','clear'])if(broleOf(k)===role)add(`${PAINT[k].i} ${PAINT[k].n}`,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{C.mode=k;C.sel=null});
+  for(const k of ['wall','dike','clear'])if(broleOf(k)===role)addP(k,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{C.mode=k;C.sel=null});
   if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
   if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
    add('🍺 Theke',tv.length?`${n} Gäste warten`:'noch keine',()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv[0]).id),!tv.length,n>0)}
@@ -136,12 +146,51 @@ export function ui(){
  else if(C.net instanceof Online&&!myRole()&&!C.rolePrompted&&ov.style.display!=='flex'){C.rolePrompted=true;showRoles()}
  /* Hotkeys: feste Tasten für Standardknöpfe, sonst der Reihe nach 1–9, 0, X, C, V, B, N */
  {const pool=[...'1234567890XCVBN'];
-  for(const b of B){b.hk=/Zurück|Abwählen|Verwerfen|Menü zu/.test(b.label)?'Esc':/^✓/.test(b.label)?'↵':/Rückgängig/.test(b.label)?'Z':/Pause|Weiter/.test(b.label)?'P':/Ton/.test(b.label)?'T':/^☰/.test(b.label)?'Q':null}
+  for(const b of B){b.hk=/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'Esc':/^✓/.test(b.label)?'↵':/Rückgängig/.test(b.label)?'Z':/Pause|Weiter/.test(b.label)?'P':/Ton/.test(b.label)?'T':/^☰/.test(b.label)?'Q':null}
   for(const b of B)if(!b.hk&&!b.off)b.hk=pool.shift()||null}
  const key=info+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===C.lastUI)return;C.lastUI=key;
  $('info').textContent=info;const box=$('btns');box.textContent='';
- let lg='';for(const b of B){if(b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;const e=document.createElement('button');e.innerHTML=b.label+(b.sub?`<small>${b.sub}</small>`:'');e.disabled=!!b.off;if(b.hk&&!b.off){e.dataset.hk=b.hk;e.insertAdjacentHTML('beforeend',`<kbd>${b.hk}</kbd>`)}if(b.on)e.className='on';{const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t}e.onclick=()=>{if(C.dndDone){C.dndDone=false;return}snd.play(/Zurück|Abwählen|Verwerfen|Menü zu/.test(b.label)?'back':'tap');b.fn();if(C.mode||C.sel)C.menuOpen=false;C.lastUI='';ui()};if(b.dnd&&!b.off){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
+ /* zu: eine schmale Bildleiste, die Karte bleibt frei; offenes Menü: Raster mit Gruppen */
+ const grid=!!(C.menuOpen||C.menu);box.className=grid?'grid':'strip';$('panel').className=grid?'open':'';
+ let lg='';for(const b of B){if(grid&&b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;const e=document.createElement('button');e.innerHTML=face(b);e.disabled=!!b.off;if(b.hk&&!b.off){e.dataset.hk=b.hk;e.insertAdjacentHTML('beforeend',`<kbd>${b.hk}</kbd>`)}if(b.on)e.className='on';{const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t}e.onclick=()=>{if(C.dndDone){C.dndDone=false;return}snd.play(/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'back':'tap');b.fn();if(C.mode||C.sel)C.menuOpen=false;C.lastUI='';ui()};if(b.dnd&&!b.off&&!b.nodnd){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}box.appendChild(e)}
+}
+/* Knopf: großes Bild (Spielbild, Pixel-Kachel oder Emoji), darunter kleine Schrift */
+function face(b){
+ const m=b.label.match(/^(\S+)\s+(.+)$/),ic=m&&!/^[\d\wÄÖÜäöü]/.test(m[1])?m[1]:'',t=ic?m[2]:b.label;
+ const pic=b.img?`<img${b.px?' class="px"':''} src="${b.img}" alt="">`:ic;
+ return(pic?`<span class="ic${b.img?'':' em'}">${pic}</span>`:'')+`<b>${t}</b>`+(b.sub?`<small>${b.sub}</small>`:'');
+}
+/* ---------- Freie Fläche antippen: dort direkt bauen ---------- */
+/* input.js ruft nach dem Antippen ui() auf; vorher merkt sich dieser Zuhörer, ob schon etwas gewählt war */
+$('c').addEventListener('pointerup',e=>{C.tapPend={t:performance.now(),px:e.offsetX,py:e.offsetY,had:!!(C.sel||C.mode||C.paint||C.gh)}});
+function spotTap(){
+ const p=C.tapPend;if(!p)return;C.tapPend=null;
+ if(performance.now()-p.t>80||p.had||C.sel||C.mode||C.moved>8||C.tipShown||flying())return;
+ const [wx,wy]=scrToWorld(p.px,p.py);openSpot(Math.floor(wx),Math.floor(wy));
+}
+/* Gebäude k am Feld (x,y): erste passende Lage, bei 2×2 auch nach links/oben versetzt */
+const siteFor=(k,x,y)=>{let e0='';for(const [dx,dy] of BUILD[k].s>1?[[0,0],[-1,0],[0,-1],[-1,-1]]:[[0,0]]){const e=placeErr(k,x+dx,y+dy);if(!e)return{x:x+dx,y:y+dy};if(!e0||e==='Nicht genug Rohstoffe.')e0=e}return{err:e0}};
+const spotKeys=r=>BK.filter(k=>!BUILD[k].auto&&broleOf(k)===r&&!(BUILD[k].ms&&[...C.BL.values()].some(b=>b.k===k)));
+/* öffnet die Bau-Auswahl, wenn hier überhaupt etwas geht */
+export function openSpot(x,y){
+ if(!C.S||!inb(x,y)||C.TB[id(x,y)])return false;
+ const role=myRole()||'bau',c=id(x,y);
+ const ok=spotKeys(role).some(k=>{const s=siteFor(k,x,y);return!s.err||s.err==='Nicht genug Rohstoffe.'})||['road','zone','wall','dike'].some(k=>broleOf(k)===role&&paintOk(k,c));
+ const other=RK.filter(r=>r!==role).some(r=>spotKeys(r).some(k=>!siteFor(k,x,y).err));
+ if(!ok&&!other)return false;
+ C.spot={x,y};C.menuOpen=false;C.menu=null;C.lastUI='';fxText(x+.5,y+.5,4,'📍','#ffe066');return true;
+}
+function spotButtons(add,addB,addP){
+ const {x,y}=C.spot,role=myRole()||'bau',c=id(x,y),st=C.S.st;localStorage.ek_spot=1;
+ for(const k of spotKeys(role)){const s=siteFor(k,x,y);if(s.err&&s.err!=='Nicht genug Rohstoffe.')continue;
+  addB(k,costStr(BUILD[k].cost),()=>{const q=siteFor(k,x,y);if(q.err){snd.play('fail');return}
+   cmd({c:'build',k,x:q.x,y:q.y});if(C.net instanceof Online)showTmp(k,q.x,q.y);const z=BUILD[k].s;fxAt(q.x+z/2,q.y+z/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});C.spot=null},!!s.err||!can(st,BUILD[k].cost),false,{nodnd:1})}
+ for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&paintOk(k,c))addP(k,'ab hier ziehen',()=>{C.mode=k;C.spot=null});
+ add('✕ Schließen','',()=>C.spot=null);
+ const n=spotKeys(role).filter(k=>!siteFor(k,x,y).err).length;
+ const oth=RK.filter(r=>r!==role).map(r=>[r,spotKeys(r).filter(k=>!siteFor(k,x,y).err)]).filter(([,l])=>l.length);
+ return`📍 ${n?'Hier bauen: Bild antippen.':'Hier kannst du gerade nichts bauen.'}`+(oth.length?' Andere Rollen könnten hier: '+oth.map(([r,l])=>`${ROLES[r].n} ${l.map(k=>BUILD[k].i).join('')}`).join(' · '):'');
 }
 export function tradeButtons(add){
  const f=C.S.evs.tradeAt==='harbor'?1:.6;
