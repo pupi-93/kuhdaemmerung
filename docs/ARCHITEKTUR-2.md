@@ -53,7 +53,7 @@ Session ─► Branch ─► Workers Builds: Tests + Vorschau-Welt (eigener Work
 
 | Punkt | Umsetzung |
 |---|---|
-| Vorschau | ✅ umgesetzt: Workers-Builds-Auslöser „Vorschau je Branch“ (alle Branches außer `main`) führt `npm run preview` aus → eigener Worker `ewig-koelle-<branch>` mit eigenen Durable Objects. Prüfen: `npm run link`, aufräumen: `npm run prune` |
+| Vorschau | ✅ umgesetzt: Workers-Builds-Auslöser „Vorschau je Branch“ am Platzhalter-Worker `ewig-koelle-vorschau` (alle Branches außer `main`) führt `npm run preview` aus. Wichtig: Workers Builds zwingt Deploys per `WRANGLER_CI_OVERRIDE_NAME` auf den verbundenen Worker; `preview.mjs` entfernt das und verweigert den Live-Namen → eigener Worker `ewig-koelle-<branch>` mit eigenen Durable Objects. Prüfen: `npm run link`, aufräumen: `npm run prune` |
 | Kosten | Workers Builds (gratis, 3.000 Build-Minuten/Monat) statt GitHub Actions; Tests laufen im Build-Schritt, rot = kein Deploy (live und Vorschau) |
 | Spielstände | Vorschau-Welten haben eigene Durable Objects, das echte Köln bleibt unberührt |
 
