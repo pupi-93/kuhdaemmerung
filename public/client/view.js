@@ -3,6 +3,8 @@ import {$,BT,C,bounds,iso,render,ssn,toWorld} from './common.js';
 import {BACH,BRIDGE,BUILD,DIKE,GATE,H,PAINT,ROAD,W,WALL,buildable,can,coverage,id,inb,siteErr} from '../sim.js';
 import {GFX} from '../gfx.js';
 import {drawBirds} from './fly.js';
+import {makeGround} from '../gl/ground.js';
+import {groundVer} from '../render.js';
 /* ---------- Darstellung ---------- */
 export const cv=$('c'),ctx=cv.getContext('2d');
 export const cam={x:0,y:0,z:GFX.zoom};C.vw=0;C.vh=0;
@@ -68,7 +70,15 @@ export function adaptRes(dt){
 addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('wrap'));
 export function focus(x,y){[cam.x,cam.y]=iso(x,y)}
+/* Boden per WebGL2 auf eigener Leinwand unter #c (beim ersten Bild angelegt). ?gl=0 oder kein WebGL2: alter Canvas-Boden. */
+function initGL(){
+ C.gl=null;if(new URLSearchParams(location.search).get('gl')==='0')return;
+ const c=document.createElement('canvas');c.id='gl';c.style.background='linear-gradient(#1b4a6e,#123552)';c.style.pointerEvents='none';
+ try{const g=makeGround(c);if(!g)return;cv.before(c);C.gl=g;
+  c.addEventListener('webglcontextlost',()=>{C.gl=null;c.remove()})}catch(e){console.warn('WebGL-Boden aus:',e.message)}
+}
 export function draw(){
+ if(C.gl===undefined)initGL();
  const B=bounds();cam.x=Math.max(B[0],Math.min(B[1],cam.x));cam.y=Math.max(B[2],Math.min(B[3],cam.y));
  const dpr=C.RES;
  if(C.covDirty&&C.S){C.COV=coverage([...C.BL.values()]);C.covDirty=false}
@@ -76,7 +86,9 @@ export function draw(){
  const sb=C.sel&&C.sel.t==='b'&&C.BL.get(C.sel.id),sov=sb&&BUILD[sb.k]&&BUILD[sb.k].cov;
  /* gewähltes Gebäude mit Umkreis (Brunnen, Schänke, Wachposten …) zeigt seine Ansicht von selbst */
  const ov=(C.mode&&BUILD[C.mode]&&BUILD[C.mode].cov)||(C.mode==='dike'?'flood':null)||sov||C.overlay;
- render(ctx,{vw:C.vw,vh:C.vh,cam,TT:C.TT,ZN:C.ZN,FL:C.FL,TB:C.TB,BT,R:C.R,S:C.S,time:C.rt,sel:C.sel?[C.sel.id]:[],season:ssn(),dpr,BORN:C.BORN,ghost,overlay:ov,COV:C.COV,paint:paintShow()});
+ const st={gl:!!C.gl,vw:C.vw,vh:C.vh,cam,TT:C.TT,ZN:C.ZN,FL:C.FL,TB:C.TB,BT,R:C.R,S:C.S,time:C.rt,sel:C.sel?[C.sel.id]:[],season:ssn(),dpr,BORN:C.BORN,ghost,overlay:ov,COV:C.COV,paint:paintShow()};
+ if(C.gl)C.gl.draw(st,groundVer);
+ render(ctx,st);
  drawBirds(dpr);
  if(C.gh&&C.finger){const s=BUILD[C.gh.k].s,[cx,cy]=iso2scr(...iso(C.gh.x+s/2,C.gh.y+s/2));ctx.setTransform(dpr,0,0,dpr,0,0);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(C.finger[0],C.finger[1]);ctx.lineTo(cx,cy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(C.finger[0],C.finger[1],5,0,7);ctx.fill()}
  if(C.drag&&C.drag.to){ /* Regiment: Ziel und Blickrichtung ziehen */

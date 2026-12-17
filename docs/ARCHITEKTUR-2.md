@@ -83,7 +83,8 @@ Die Regel steht in `CLAUDE.md`, damit jede Session sie befolgt.
 
 | Maßnahme | Wirkung |
 |---|---|
-| WebGL-Renderer | Boden als eine Kachel-Textur, Gebäude als Sprites aus einem Atlas, alles in wenigen Draw-Calls |
+| WebGL-Renderer (umgesetzt, Stufe 1) | Boden in WebGL2 (`gl/ground.js`): ganze Karte = ein Viereck, Feldfarbe + Muster-Nummer als Datentextur, Muster-Atlas, Zonen/Hochwasser/Umkreise im Shader. Gebäude, Bäume, Figuren bleiben Canvas 2D darüber; Bäume und ferne Gebäude als vorgezeichnete Bildchen. Gemessen (CCAA, JS pro Sekunde): weit raus + drehen 962 → 297 ms, weit raus 552 → 266 ms, drehen 316 → 189 ms |
+| Stufe 2 (bei Bedarf) | Gebäude/Figuren als Sprites ebenfalls in WebGL; Solo-Simulation im Web Worker |
 | Nur Sichtbares | Kacheln und Gebäude außerhalb des Bildes werden nicht gezeichnet |
 | Detailstufen | weit weg: einfache Sprites, keine Träger, keine Rauchwolken |
 | Drehen | Drehung in 4 Schritten (90°) mit vorgerenderten Sprites; dazwischen weiche Animation |

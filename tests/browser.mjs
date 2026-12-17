@@ -7,7 +7,7 @@ const {chromium}=createRequire(import.meta.url)('playwright'); /* vorinstalliert
 import {readFileSync,readdirSync,mkdirSync} from 'node:fs';
 import {serve} from './serve.mjs';
 const save=JSON.parse(readFileSync(new URL('../saves/CCAA-2026-12-16.json',import.meta.url))).G;save.paused=0;
-const srv=await serve(),br=await chromium.launch(),errs=[];
+const srv=await serve(),br=await chromium.launch({args:['--enable-unsafe-swiftshader']}) /* WebGL2 auch ohne Grafikkarte */,errs=[];
 const page=await br.newPage({viewport:{width:400,height:800},deviceScaleFactor:1,hasTouch:true});
 page.on('pageerror',e=>errs.push('Seitenfehler: '+e.message));
 page.on('console',m=>{if(m.type()==='error')errs.push('Konsole: '+m.text())});
@@ -32,6 +32,7 @@ for(const k of ['KeyQ','Escape','KeyP','KeyP'])await page.keyboard.press(k);
 await click('#roles .rq','Rollenleiste');await click('button[data-r=bau]','Rolle Baumeister');
 const n=await page.locator('#btns button').count();if(!n)errs.push('keine Knöpfe unten');
 const pop=await page.locator('#top').innerText();if(!/👥\s*\d+/.test(pop))errs.push('keine Einwohnerzahl oben');
+if(!await page.evaluate(async()=>!!(await import('/client/common.js')).C.gl))errs.push('WebGL-Boden nicht aktiv');
 if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
 }
 /* Szenen: jede startet, wird „bereit“, ohne Fehler */
