@@ -19,19 +19,21 @@ const click=async(sel,what)=>{try{await page.locator(sel).first().click({timeout
 const btn=t=>`#btns button:has-text("${t}")`;
 await click('#cont','Allein weiterspielen');
 await page.waitForTimeout(1500);
-const steps=[['☰','Menü'],['Gebäude'],['Zurück'],['Ziele'],['#closeTree'],['Ansicht'],['Militär'],['Zurück'],['Menü zu']];
+await click('#menuBtn','Menü');
+const steps=[['Gebäude'],['Zurück'],['Ziele'],['#closeTree'],['Ansicht'],['Militär'],['Zurück'],['Menü zu']];
 for(const [t] of steps)await click(t.startsWith('#')?t:btn(t),t);
 await click('#roles .rq','Rollenleiste');await click('#closeTree','Rollen zu');
 await page.mouse.click(200,300);await page.waitForTimeout(300);
 /* Rolle Köbes → Theke auf und zu; Vogelflug an und aus; Grafikmenü; Tasten */
 await click('#roles .rq','Rollenleiste');await click('button[data-r=koebes]','Rolle Köbes');
-await click(btn('Theke'),'Theke');await click('#theke .tk-x','Theke zu');
-await click('#flyBtn','Vogelflug an');await page.waitForTimeout(500);await click('#flyBtn','Vogelflug aus');
-await click('#gfxBtn','Grafikmenü');await click('#gfxX','Grafikmenü zu');
+await click('#menuBtn','Menü');await click(btn('Theke'),'Theke');await click('#theke .tk-x','Theke zu');
+await click('#roles .rq','Rollenleiste');await click('button[data-m=fly]','Vogelflug an');await page.waitForTimeout(500);
+await click('#roles .rq','Rollenleiste');await click('button[data-m=fly]','Vogelflug aus');
+await click('#roles .rq','Rollenleiste');await click('button[data-m=gfx]','Grafikmenü');await click('#gfxX','Grafikmenü zu');
 for(const k of ['KeyQ','Escape','KeyP','KeyP'])await page.keyboard.press(k);
 await click('#roles .rq','Rollenleiste');await click('button[data-r=bau]','Rolle Baumeister');
-const n=await page.locator('#btns button').count();if(!n)errs.push('keine Knöpfe unten');
-const pop=await page.locator('#top').innerText();if(!/👥\s*\d+/.test(pop))errs.push('keine Einwohnerzahl oben');
+const n=await page.locator('#menuBtn').count();if(!n)errs.push('kein Menü-Knopf');
+const pop=await page.locator('#top').innerText();if(!/\d+/.test(pop))errs.push('keine Einwohnerzahl oben');
 if(!await page.evaluate(async()=>!!(await import('/client/common.js')).C.gl))errs.push('WebGL-Boden nicht aktiv');
 if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
 }

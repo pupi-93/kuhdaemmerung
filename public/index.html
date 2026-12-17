@@ -132,15 +132,128 @@ button.on{background:#b9782a}
 #szene{position:absolute;left:50%;top:6px;transform:translateX(-50%);z-index:2;background:#6a2a8acc;color:#fff;font:600 11px system-ui;border-radius:999px;padding:3px 10px;pointer-events:none;white-space:nowrap}
 #tip{position:fixed;z-index:50;display:none;max-width:min(320px,90vw);background:rgba(20,16,10,.94);color:#f3ead8;border:1px solid #c8a070;border-radius:10px;padding:9px 11px;font-size:14px;line-height:1.4;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5)}
 button,#top,#top *{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* ---- Episode 2: Bildknöpfe, schmale Leiste über der Karte, Avatare ---- */
+#app{position:relative}
+#panel{position:absolute;left:0;right:0;bottom:0;padding:5px 6px calc(6px + env(safe-area-inset-bottom));background:linear-gradient(#1f3024e6,#14201af2);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#panel.open{background:linear-gradient(#1f3024f5,#14201afa)}
+#net{bottom:96px}
+#stk{bottom:100px}#spd{bottom:100px}
+#info{font-size:11.5px;font-weight:600;padding:3px 10px;margin:0 0 5px;max-height:3.9em;overflow:hidden}
+#btns.strip{display:flex;gap:5px;overflow-x:auto;overflow-y:visible;scrollbar-width:none;padding:4px 1px 3px;max-height:none}
+#btns.strip::-webkit-scrollbar{display:none}
+#btns.strip button{flex:0 0 68px;width:68px}
+#btns.grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));max-height:42vh;padding-top:4px}
+#panel button{padding:3px 2px 4px;min-height:62px;justify-content:flex-start;gap:1px;font:600 10px/1.15 system-ui}
+#panel button .ic{display:flex;align-items:center;justify-content:center;width:100%;height:42px;flex:none;overflow:hidden}
+#panel button .ic img{width:66px;height:50px;object-fit:cover;object-position:50% 62%;filter:drop-shadow(0 2px 1px #0008)}
+#panel button .ic img.px{width:36px;height:36px;image-rendering:pixelated}
+#panel button .ic.em{font-size:27px;line-height:1}
+#panel button b{font-weight:700;font-size:10px;line-height:1.1;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#panel button small{font-size:9px;margin-top:0;line-height:1.1;color:#cfdac0;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#panel button:not(:has(.ic)) b{font-size:12px;margin-top:8px}
+#btns .gl{font-size:10px;margin-top:2px}
+#top img.av,#roles img.av{width:22px;height:22px;image-rendering:pixelated;vertical-align:middle;margin:-4px 4px -4px -4px;background:#0004;border-radius:50%}
+#roles .rq{cursor:pointer}
+/* Rollenübersicht */
+.rv{max-width:460px!important}
+.rv .rtabs{display:flex;gap:4px;margin:4px 0 8px}
+#ov .rv button.rt{flex:1;margin:0;padding:4px 2px 5px;min-height:0;position:relative;background:#2a3a2e;border-radius:10px;display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:600;color:#cfd8c4}
+#ov .rv button.rt.on{background:linear-gradient(#f0a447,#b9782a);color:#fff;box-shadow:0 0 0 2px #ffe68088}
+.rv .rt img{width:44px;height:44px;image-rendering:pixelated}
+.rv .rt i{position:absolute;top:-4px;right:-2px;background:#d8402e;color:#fff;font:700 10px system-ui;border-radius:999px;padding:1px 5px;font-style:normal}
+.rv .rt em{position:absolute;top:-4px;left:-2px;background:#2f6b3a;color:#fff;font:700 9px system-ui;border-radius:999px;padding:1px 5px;font-style:normal}
+.rv .rcar{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:0}
+.rv .rcar::-webkit-scrollbar{display:none}
+.rv .rc{flex:0 0 100%;scroll-snap-align:start;padding:0 2px}
+.rv .rhead{display:flex;gap:12px;align-items:center;background:radial-gradient(circle at 25% 50%,#ffe68033,#0000 60%),#1d2a20;border-radius:14px;padding:8px}
+.rv .rhead img.big{width:132px;height:132px;image-rendering:pixelated;flex:none;background:radial-gradient(#3b5240,#1a2a1e);border-radius:12px;border:2px solid #b9782a}
+.rv .rhead b{font-size:20px;display:block}
+.rv .rhead small{display:block;font-size:12px;color:#b9c4ad;margin-top:3px}
+.rv h3{font-size:12px!important;font-weight:700!important;color:#ffe680!important;margin:10px 0 3px!important;letter-spacing:.04em;text-transform:uppercase}
+.rv .now{background:#9a6a2455;border-left:3px solid #f0a447;border-radius:6px;padding:5px 8px;margin:3px 0!important;font-size:13px}
+.rv .qb{display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:#1d2a20;border-radius:8px;padding:5px 8px;margin:3px 0;font-size:13px}
+.rv .qb em{font-style:normal;font-weight:700;color:#ffe680}
+.rv .qb i{grid-column:1/-1;height:7px;background:#0007;border-radius:4px;overflow:hidden}
+.rv .qb u{display:block;height:100%;background:linear-gradient(90deg,#e0a040,#ffe066);text-decoration:none}
+.rv .qb.ok u{background:#5fbf5a}
+.rv .rb{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px}
+.rv figure{background:#1d2a20;border-radius:8px;padding:4px 2px;text-align:center}
+.rv figure img{width:72px;height:52px;object-fit:cover;object-position:50% 62%}
+.rv figure img.px{image-rendering:pixelated;height:36px;margin:4px 0}
+.rv figcaption{font-size:10px;color:#cfd8c4;line-height:1.1}
+.rv .desc{font-size:12px;color:#b9c4ad}
+
+/* ---- Karte voll sichtbar: Stadtwerte links oben, Rolle oben links, Menü nur auf Wunsch, Aktionen am Finger ---- */
+#app{position:relative}
+#wrap{position:absolute;inset:0}
+#top{position:absolute;left:0;top:0;z-index:2;flex-direction:column;align-items:flex-start;flex-wrap:nowrap;gap:4px;max-width:50%;padding:calc(6px + env(safe-area-inset-top)) 6px 0;background:none;border:0;box-shadow:none;pointer-events:none}
+#top>*{pointer-events:auto}
+#top>span{background:#0006;white-space:nowrap}
+#top small{width:auto;max-width:150px;background:#0006;border-radius:8px;padding:3px 7px;font-size:10.5px;line-height:1.35}
+#roles{position:absolute;right:6px;top:calc(6px + env(safe-area-inset-top));max-width:46%;background:none;border:0;padding:0;z-index:2}
+#roles .rq{flex-wrap:wrap;justify-content:flex-end;overflow:visible;gap:3px}
+#roles .rq span{background:#0006}
+#roles .rq b{display:none}
+@media (min-width:700px){#top{flex-direction:row;flex-wrap:wrap;align-items:center;max-width:none;right:0}#top small{width:100%;max-width:none}#roles{left:6px;right:auto;top:auto;bottom:64px;max-width:60%}}
+#msg{top:auto;bottom:64px;left:8px;right:8px}
+#top span.role{padding:2px 6px 2px 2px;border-radius:999px}
+#top span.role img.av{width:40px;height:40px;margin:0;border-radius:50%;background:#0004}
+#top span.role{padding:2px 6px 2px 2px;border-radius:999px}
+#top span.role img.av{width:40px;height:40px;margin:0;border-radius:50%;background:#0004}
+#info{position:absolute;left:50%;transform:translateX(-50%);bottom:10px;z-index:2;max-width:92%;text-align:center;margin:0;pointer-events:none;background:#000a}
+body.pon #info{bottom:calc(44vh + 8px)}
+#panel{display:none;position:absolute;left:0;right:0;bottom:0;z-index:3;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#14201af0;border-radius:14px 14px 0 0}
+#panel.on{display:block}
+#btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px;max-height:44vh;overflow-y:auto;max-width:100%}
+#menuBtn{position:absolute;right:8px;bottom:8px;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#0009;font-size:22px;text-align:center;z-index:4;border:1px solid #ffffff30;box-shadow:0 3px 8px #0006}
+body.pon #menuBtn{bottom:calc(44vh + 14px)}
+#compass,#gfxBtn,#flyBtn,#birdBtn{display:none!important}
+#rad{position:absolute;inset:0;pointer-events:none;z-index:4}
+#rad .rd{position:absolute;pointer-events:auto;width:60px;height:60px;min-height:0;padding:2px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a7d60,#243a2a);border:1px solid #ffffff55;box-shadow:0 3px 10px #000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 9px/1.05 system-ui;color:#fff;text-align:center;overflow:hidden}
+#rad .rd.cx{width:44px;height:44px;font-size:18px;background:#000c}
+#rad .rd img{width:40px;height:28px;object-fit:cover;object-position:50% 62%;filter:drop-shadow(0 1px 1px #000a)}
+#rad .rd img.px{width:28px;height:28px;image-rendering:pixelated}
+#rad .rd .ic{width:40px;height:28px;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#rad .rd .ic img{width:44px;height:28px}
+#rad .rd small{display:none}
+#rad .rd b{font-size:9px;font-weight:700;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#rad .rd.on{background:linear-gradient(#f0a447,#b9782a)}
+#rad .rd:disabled{opacity:.4}
+.mehrb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mehrb button{margin:0;text-align:center;font-size:13px;min-height:40px;justify-content:center}
+
+/* Oben rechts: Statuszeile, darunter die Aufgaben der Rolle */
+#right{position:absolute;right:6px;top:calc(6px + env(safe-area-inset-top));max-width:50%;z-index:2;display:flex;flex-direction:column;align-items:flex-end;gap:4px;pointer-events:none}
+#stat{font-size:11px;line-height:1.35;background:#0006;border-radius:10px;padding:4px 8px;text-align:right;pointer-events:auto}
+#stat b{font-size:12px}
+#roles{position:static!important;max-width:none!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;background:none;border:0;padding:0;pointer-events:auto}
+#roles .rq{justify-content:flex-end}
+@media (min-width:700px){#top{max-width:60%}#right{max-width:40%}}
+
+/* Statusleiste: nur Symbole, Ring zeigt gut/mittel/schlecht. Tipp: 3,5 s mit Wörtern */
+#stat{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:200px;padding:3px}
+#stat.big{display:block;max-width:230px;font-size:11.5px;line-height:1.35;padding:5px 9px;text-align:right}
+#stat .si{width:24px;height:24px;padding:3px;box-sizing:border-box;border-radius:50%;background:#000a;border:2px solid #888;image-rendering:pixelated}
+#stat .si.g{border-color:#5fbf5a}#stat .si.a{border-color:#e0a040}#stat .si.r{border-color:#d8402e}
+#stat:not(.big){background:none;padding:0}
+#stat .sev{width:auto;text-align:right;font-size:11px;background:#000a;border-radius:6px;padding:2px 6px}
+#top img.gi{width:24px;height:24px;vertical-align:middle;image-rendering:pixelated;margin:-3px 0 -3px -4px}
+#stat.big{display:block;max-width:250px;background:#0009;border-radius:12px;padding:8px 10px;text-align:left;font-size:12.5px;line-height:1.3}
+#stat .srows{display:flex;flex-direction:column;gap:4px}
+#stat .srow{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;font-weight:600}
+#stat .srow img.si{width:26px;height:26px;padding:3px}
+#stat .srow b{font-weight:800;color:#ffe680;white-space:nowrap}
+#stat .srows .sev{margin-top:4px;font-size:11.5px;color:#f6dc7a;background:none;padding:0;text-align:left}
 </style>
 </head>
 <body>
 <div id="app">
  <div id="top"></div>
- <div id="roles"></div>
+ <div id="right"><div id="stat"></div><div id="roles"></div></div>
 <div id="theke"></div>
- <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="net"></div><button id="compass" title="Ansicht zurücksetzen">🧭</button><button id="gfxBtn" title="Grafik &amp; Kamera">⚙️</button><div id="gfxp"></div><button id="flyBtn" title="Vogelflug an/aus">🗺️</button><button id="birdBtn" title="Vogel wählen">🕊️</button><div id="spd"><div class="f"></div><div class="k"></div><div class="t"></div></div><div id="hud"></div><div id="stk"><i></i></div></div>
- <div id="panel"><div id="info"></div><div id="btns"></div></div>
+ <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="info"></div><div id="net"></div><button id="compass" title="Ansicht zurücksetzen">🧭</button><button id="gfxBtn" title="Grafik &amp; Kamera">⚙️</button><div id="gfxp"></div><button id="flyBtn" title="Vogelflug an/aus">🗺️</button><button id="birdBtn" title="Vogel wählen">🕊️</button><button id="menuBtn" title="Alle Knöpfe">☰</button><div id="rad"></div><div id="spd"><div class="f"></div><div class="k"></div><div class="t"></div></div><div id="hud"></div><div id="stk"><i></i></div></div>
+ <div id="panel"><div id="btns"></div></div>
 </div>
 <div id="ov"></div>
 <script type="module" src="client.js"></script>
