@@ -17,20 +17,31 @@ export function mountZapf(host,api){
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.id='tkpix';
  const msg=document.createElement('div');msg.className='tk-zmsg';
  host.append(cv,msg);
- const g=cv.getContext('2d');
+ const oc=document.createElement('canvas');oc.width=24;oc.height=40;const octx=oc.getContext('2d');
+ const g0=cv.getContext('2d');let g=g0;g0.imageSmoothingEnabled=false;octx.imageSmoothingEnabled=false;
  const P=(x,y,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,1,1)},R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
- let hold=false,open=0,L=0,F=0,rate=.4,spill=0,idle=0,phase='ready',slide=0,last=performance.now(),t=0,bub=[],carry=0,land=0,carryKz=null,fly=null,text='',textT=0,run=true;
+ let hold=false,open=0,L=0,F=0,rate=.4,spill=0,idle=0,phase='ready',slide=0,last=performance.now(),t=0,bub=[],carry=0,target=0,manual=1,tilt=0,pr=0,gdx=0,drag=false,pend=0,vibT=0,pd=null,land=0,carryKz=null,fly=null,text='',textT=0,run=true;
  const fresh=()=>{L=0;F=0;spill=0;idle=0;phase='ready';rate=.27+Math.random()*.1;bub=[]};
  const say=(s,d=2.4)=>{text=s;textT=d};
  const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
- const down=e=>{e.preventDefault();cv.setPointerCapture?.(e.pointerId);press(true)};
- const up=()=>press(false);
+ /* Bedienung: Finger runterziehen = Hahn auf (Hebel folgt dem Finger), nach rechts = Glas aufrichten (mehr Schaum).
+    Fertige Stange mit dem Finger zum Kranz ziehen und dort loslassen. */
+ const down=e=>{e.preventDefault();cv.setPointerCapture?.(e.pointerId);const r=cv.getBoundingClientRect();
+  pd={x:e.clientX,y:e.clientY,sx:r.width/W,sy:r.height/H,t:0,moved:0,drag:false};
+  if(phase==='hold'){drag=true;gdx=0;return}
+  press(true)};
+ const move=e=>{if(!pd)return;const dx=(e.clientX-pd.x)/pd.sx,dy=(e.clientY-pd.y)/pd.sy;pd.moved=Math.max(pd.moved,Math.hypot(dx,dy));
+  if(phase==='hold'&&drag){gdx=dx;return}
+  if(hold&&pd.moved>1.5){pd.drag=true;target=Math.max(0,Math.min(1,dy/9));manual=Math.max(0,Math.min(1,1-dx/16))}};
+ const up=()=>{if(!pd)return;const was=pd;pd=null;
+  if(phase==='hold'&&drag){drag=false;if(pr>.35||was.moved<4)phase='slide';return}
+  press(false)};
  function press(on){
   if(on){const why=api.blocked();if(why){say(why);hold=false;return}
-   if(phase==='ready'||phase==='settle'){phase='pour';hold=true;api.sound('zapf');buzz(12)}}
+   if(phase==='ready'||phase==='settle'){phase='pour';hold=true;target=0;manual=1;api.sound('zapf');buzz(12)}}
   else hold=false;
  }
- cv.addEventListener('pointerdown',down);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
+ cv.addEventListener('pointerdown',down);cv.addEventListener('pointermove',move);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
  function score(){
   const b=Math.max(0,1-Math.abs(L-EICH)/.3),f=F<.03?.45:1-Math.min(1,Math.abs(F-.13)/.16)*.55;
   let q=b*f;if(spill)q*=.45;return Math.max(0,Math.min(1,q));
@@ -39,14 +50,18 @@ export function mountZapf(host,api){
   if(L<.25){say('Nix jezapp. Hahn länger offen halten!');fresh();return}
   const q=score();
   say(spill?'Övverjelaufe! Dat Bier es op d’r Theke.':q>=.85?'⭐⭐⭐ Perfekt jezapp! Schön Krönche.':q>=.6?'⭐⭐ Joot jezapp.':q>=.35?(L<EICH-.1?'⭐ Zo winnig! Bis zum Eichstrich.':F<.05?'⭐ Kein Schaum, dat es schal.':'⭐ Jeht so.'):'Dat es Spülwasser! Dat trink keiner.',2.8);
-  const n=api.state().kz.length;fly={n,q};if(q>=.85)buzz([15,30,15]);
-  api.done(q);phase='slide';slide=0;
+  if(q>=.85)buzz([15,30,15]);
+  pend=q;phase='hold';pr=0;drag=false;gdx=0;
  }
  function step(dt){
   t+=dt;if(textT>0)textT-=dt;
-  open=hold?Math.min(1,open+dt*3.5):Math.max(0,open-dt*9);
+  if(hold&&pd&&!pd.drag&&(pd.t+=dt)>.35)target=.65; /* Halten ohne Ziehen: Hahn halb auf */
+  const tg=hold?target:0;open=open<tg?Math.min(tg,open+dt*5):Math.max(tg,open-dt*9);
+  const tt=hold?Math.min(manual,1-L*.6):0;tilt+=(tt-tilt)*Math.min(1,dt*(hold?8:2.5));
+  if(open>.3&&(vibT-=dt)<0){buzz(8);vibT=.12}
+  if(phase==='hold'){if(drag){const s0=slot(Math.min(api.state().kz.length,KMAX-1),94,52);pr=Math.max(0,Math.min(1,gdx/Math.max(20,s0.x-35)))}else pr=Math.max(0,pr-dt*3)}
   if(phase==='pour'||phase==='settle'){
-   const L0=L;const fl=open*rate*dt;L+=fl*.78;F+=fl*(.12+.18*open);
+   const L0=L;const fl=open*rate*dt;L+=fl*.78;F+=fl*(.05+.22*(1-tilt)*open);
    /* Schaum setzt sich: fällt langsam zu etwas Bier zusammen */
    const d=Math.min(F,dt*.03);F-=d;L+=d*.4;
    if(L0<EICH&&L>=EICH&&hold)buzz([25]);
@@ -54,7 +69,7 @@ export function mountZapf(host,api){
    if(open>.02){if(Math.random()<open*.6)bub.push([Math.random()*5|0,0])}
    if(!hold&&open<.01){phase='settle';idle+=dt;if(idle>1.4)finish()}else idle=0;
   }
-  if(phase==='slide'){slide+=dt*1.7;if(slide>=1){api.sound('tap');buzz(20);land=.35;fresh();phase='wait';idle=0}}
+  if(phase==='slide'){pr+=dt*2.2;if(pr>=1){pr=1;api.done(pend);api.sound('tap');buzz(20);land=.35;fresh();phase='wait';idle=0}}
   if(land>0)land-=dt;
   if(carry>0){carry+=dt*.8;if(carry>=2){carry=0;carryKz=null}}
   if(phase==='wait'&&(idle+=dt)>.35)phase='ready';
@@ -89,7 +104,8 @@ export function mountZapf(host,api){
   /* Griff kippt beim Zapfen nach vorn */
   const a=Math.round(open*3);R(34,16,2,4,C.brassD);R(34+a,14+Math.round(open),2,3,C.brass);P(34+a,14+Math.round(open),C.brassL);
  }
- function stange(x,top,lv,fo,sp,small){
+ function stange(x,top,lv,fo,sp,small,ang){
+  if(ang>.02&&!small){const og=g;g=octx;octx.clearRect(0,0,24,40);stange(6,5,lv,fo,sp,small,0);g=og;g.save();g.translate(x+2,top);g.rotate(-ang);g.drawImage(oc,-8,-5);g.restore();return}
   const h=small?14:GH,w=small?3:5,lp=Math.round(lv*h),fp=Math.max(0,Math.round(fo*h));
   /* Glas: Seiten, Boden, Glanz */
   for(let y=0;y<h;y++){P(x-1,top+y,C.glassD);P(x+w,top+y,C.glass)}
@@ -105,15 +121,14 @@ export function mountZapf(host,api){
   if(sp){/* übergelaufen: Rinnsal außen am Glas */for(let y=0;y<Math.round(sp*h);y++)P(x+w,top+y,C.beerL);R(x-2,top+h+1,w+5,1,C.beerD)}
  }
  function zapfen(){
-  /* Tropfblech */
   R(31,53,13,2,C.trayD);R(31,53,13,1,C.trayL);
-  let x=35,top=28;
-  let small=false;
-  if(phase==='slide'){const s0=slot(fly?Math.min(fly.n,KMAX-1):0,94,52),k=slide*slide*(3-2*slide);
-   x=Math.round(35+(s0.x-35)*k);top=Math.round(28+(s0.y-15-28)*k-Math.sin(slide*Math.PI)*14);small=slide>.55}
-  if(phase!=='wait')stange(x,top,Math.min(L,1.02),F,spill,small);
+  let x=35,top=28,small=false,ang=0;
+  if(phase==='hold'||phase==='slide'){const s0=slot(Math.min(api.state().kz.length,KMAX-1),94,52);
+   x=Math.round(35+(s0.x-35)*pr);top=Math.round(28+(s0.y-15-28)*pr-Math.sin(pr*Math.PI)*14);small=pr>.55}
+  else ang=tilt*.5;
+  if(phase!=='wait')stange(x,top,Math.min(L,1.02),F,spill,small,ang);
   /* Strahl */
-  if(open>.08&&phase!=='slide'){const y1=top+GH-Math.round(Math.min(L+F,1.04)*GH);
+  if(open>.08&&phase!=='slide'&&phase!=='hold'){const y1=top+GH-Math.round(Math.min(L+F,1.04)*GH);
    for(let y=26;y<y1;y++){P(37,y,C.beer);if(open>.5)P(36+((y+t*30)|0)%2*2,y,C.beerL)}}
  }
  function koebes(){
@@ -156,8 +171,8 @@ export function mountZapf(host,api){
  function draw(){wall();lamp();bar();koebes();fass();deckel();kranz();zapfen();g.fillStyle=glow;g.fillRect(0,0,W,H)}
  function frame(now){
   if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);draw();
-  const st=api.state(),why=api.blocked();
-  msg.textContent=textT>0?text:why||(phase==='pour'||phase==='settle'?(hold?'Hahn auf … bis zum Eichstrich, dann loslassen':'Absetzen lassen … nochmal drücken = nachzapfen'):`Gedrückt halten zum Zapfen · Kranz ${st.kz.length}/${KMAX}`);
+  const st=api.state(),why=phase==='hold'?'':api.blocked();
+  msg.textContent=textT>0?text:phase==='hold'?'Stange mit dem Finger zum Kranz ziehen →':why||(phase==='pour'||phase==='settle'?(hold?'Unten halten · nach rechts ziehen = Glas aufrichten · am Eichstrich loslassen':'Absetzen lassen … nochmal drücken = nachzapfen'):`Finger runterziehen = Hahn auf · Kranz ${st.kz.length}/${KMAX}`);
   requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);
