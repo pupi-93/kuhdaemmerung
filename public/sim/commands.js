@@ -1,5 +1,5 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {BACH,BRIDGE,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
@@ -13,20 +13,23 @@ export function paintCell(k,x,y,free){
  if(k==='clear'){
   const b=E(G.tb[c]);if(b&&!b.k.match(/^(altar)$/)){delB(b);return true}
   if(G.zn[c]){G.zn[c]=0;G.tch.push(c);return true}
-  if(t===ROAD||t===WALL||t===DIKE){setT(c,G.bt[c]);return true}
-  if(t===BRIDGE){setT(c,BACH);return true}
-  if(t===GATE){setT(c,ROAD);return true}
+  if(t===ROAD||t===WALL||t===DIKE){if(t===ROAD)G.ta[c]=0;setT(c,G.bt[c]);return true}
+  if(t===BRIDGE){G.ta[c]=0;setT(c,G.bt[c]===FORD?FORD:BACH);return true}
+  if(t===GATE){G.ta[c]=0;setT(c,ROAD);return true}
   return false;
  }
  if(G.tb[c])return false;
  const d=PAINT[k];let nt=-1,ex={};
- if(k==='road'){if(buildable(t))nt=ROAD;else if(t===BACH){nt=BRIDGE;ex={wood:4}}}
+ if(k==='road'||k==='pave'){if(buildable(t))nt=ROAD;else if(t===BACH){nt=BRIDGE;ex=BRUECKE.bach}else if(t===FORD){nt=BRIDGE;ex=BRUECKE.furt}}
+ /* Pflaster: auch auf einen fertigen Weg oder eine Holzbrücke (dann nur der Stein) */
+ const pv=k==='pave'&&(t===ROAD||t===BRIDGE)&&G.ta[c]!==PFL;if(pv)nt=t;
  if(k==='wall'){if(buildable(t)||t===DIKE)nt=WALL;else if(t===ROAD)nt=GATE}
  if(k==='dike'&&buildable(t))nt=DIKE;
- if(nt<0||t===nt)return false;
+ if(nt<0||t===nt&&!pv)return false;
  const cs={...d.cost};for(const g in ex)cs[g]=(cs[g]||0)+ex[g];
  if(!free){if(!can(G.st,cs))return null;pay(cs)}
  setT(c,nt);G.zn[c]=0;if(nt===WALL||nt===GATE)G.ta[c]=60;
+ if(nt===ROAD||nt===BRIDGE){G.ta[c]=k==='pave'?PFL:0;if(pv){G.tch.push(c);G.mapV++}}
  return true;
 }
 export function command(state,p,m,online=[]){

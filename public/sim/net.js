@@ -1,5 +1,5 @@
 /* Ewig Kölle – Schnappschüsse fürs Netz, Speichern und Laden. */
-import {BK,DK,GOODS,H,RK,W,id} from './data.js';
+import {BK,DK,GOODS,H,PAVE,PFL,RK,ROAD,W,id} from './data.js';
 import {OFF,OLD,genMap} from './map.js';
 import {E,G,pop,setG,use} from './state.js';
 import {flood} from './events.js';
@@ -9,7 +9,9 @@ import {QUEST,qCur} from './quests.js';
 /* ---------- Netzwerk-Schnappschuss ---------- */
 export const r2=v=>Math.round(v*100)/100;
 export const bArr=b=>[b.id,BK.indexOf(b.k),b.x,b.y,Math.ceil(b.hp),b.max,b.lv,b.res,b.wk,Math.round(b.prog*10),b.st,b.ok];
-export const tArr=t=>[t.id,GOODS.indexOf(t.g),t.a,t.path,r2(t.t0),r2(t.dur)];
+export const tArr=t=>t.v?[t.id,GOODS.indexOf(t.g),t.a,t.path,r2(t.t0),r2(t.dur),t.v]:[t.id,GOODS.indexOf(t.g),t.a,t.path,r2(t.t0),r2(t.dur)];
+/* Feldart für den Client: gepflasterter Weg wird PAVE */
+const tv=c=>G.tt[c]===ROAD&&G.ta[c]===PFL?PAVE:G.tt[c];
 export function snapshot(state,full){
  setG(state);if(!G.qs||!G.pr)use(state);
  const P=G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0);
@@ -25,10 +27,10 @@ export function snapshot(state,full){
   ev:full?[]:G.ev};
  for(const r of G.regs)r.hit=0;
  if(full){
-  s.full=1;s.tt=encT(G.tt);s.zn=encT(G.zn);s.fl=flList();s.b=G.blds.map(bArr);s.tr=G.trips.map(tArr);
+  s.full=1;s.tt=encT(G.tt.map((t,c)=>t===ROAD?tv(c):t));s.zn=encT(G.zn);s.fl=flList();s.b=G.blds.map(bArr);s.tr=G.trips.map(tArr);
  }else{
   s.b=[...G.bch].map(E).filter(b=>b&&b.s).map(bArr);s.bd=G.bdel;s.tr=G.newTrips.map(tArr);
-  s.tc=[...new Set(G.tch)].map(c=>[c,G.tt[c],G.zn[c]]);
+  s.tc=[...new Set(G.tch)].map(c=>[c,tv(c),G.zn[c]]);
   if(G.flCh)s.fl=flList();
  }
  return s;

@@ -1,5 +1,5 @@
 /* Ewig Kölle – Client: Texte: Vorschläge je Rolle und Erklärungen beim Gedrückthalten. */
-import {AUE,BACH,BRIDGE,BUILD,DIKE,FEST,GATE,GNAME,GRASS,ICON,LV,NEEDN,PAINT,ROAD,ROLES,WALL,WATER,costStr,id,inb} from '../sim.js';
+import {AUE,BACH,BRIDGE,PAVE,BUILD,DIKE,FEST,GATE,GNAME,GRASS,ICON,LV,NEEDN,PAINT,ROAD,ROLES,WALL,WATER,costStr,id,inb} from '../sim.js';
 import {C,buildingAt,myRole,pct,toWorld} from './common.js';
 import {clamp,regAt} from './input.js';
 import {scr2iso} from './view.js';
@@ -61,7 +61,7 @@ export const GTIP={wood:'🪵 Holz – vom Holzfäller am Wald. Für fast alle G
 export const BARTIP='Obere Zeile: Jahr und Jahreszeit · 😊 Zufriedenheit · 🍞 💧 🛡️ 🍺 = wie viele Häuser mit Nahrung, Wasser, Sicherheit und Geselligkeit versorgt sind · 💼 Arbeiter/Arbeitsplätze · 🏠 ob Leute zuziehen.';
 export const TERN={[GRASS]:'🌿 Wiese – hier kann man alles bauen.',[AUE]:'🌱 Rheinaue – fruchtbar: Gehöfte bringen hier +50 %. Bei Hochwasser überflutet.',
  [WATER]:'🌊 Rhein – Fischer und Hafen müssen direkt ans Ufer.',[BACH]:'💧 Bach (Duffesbach) – ein Weg darüber wird zur Brücke.',
- [ROAD]:'🛣️ Weg – Häuser wachsen nur an Wegen, Träger laufen hier schneller.',[BRIDGE]:'🌉 Brücke',[WALL]:'🪵 Holz-Erd-Wall – hält Germanen auf.',
+ [PAVE]:'🧱 Pflasterstraße – Träger laufen fast doppelt so schnell, Karren fahren nur hier. Liegt sie auf Cardo, Decumanus oder dem Raster, sind Häuser daneben zufriedener.', [ROAD]:'🛣️ Weg – Häuser wachsen nur an Wegen, Träger laufen hier schneller.',[BRIDGE]:'🌉 Brücke',[WALL]:'🪵 Holz-Erd-Wall – hält Germanen auf.',
  [GATE]:'🚪 Tor im Wall – eure Leute kommen durch, Feinde nicht.',[DIKE]:'⛰️ Damm – hält das Hochwasser ab.',2:'🌲 Wald – Holzfäller brauchen ihn in der Nähe.',
  3:'🟤 Lehmboden – für die Lehmgrube.',4:'🪨 Tuffstein – für den Steinbruch.',7:'🪨 Furt – flache Stelle im Bach.'};
 export function buildTip(k){const d=BUILD[k]||PAINT[k];if(!d)return'';

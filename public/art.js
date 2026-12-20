@@ -69,6 +69,7 @@ export function tile(k){
  const [c,x]=mk(16,16),r=rnd(7),px=(i,j,col)=>{x.fillStyle=col;x.fillRect(i,j,1,1)};
  for(let j=0;j<16;j++)for(let i=0;i<16;i++)px(i,j,r()<.18?'#5aa83e':r()<.1?'#8ad060':'#6fbb4a');
  if(k==='road')for(let j=0;j<16;j++)for(let i=0;i<16;i++){const d=Math.abs(i+j-15);if(d<=3)px(i,j,d===3?'#8a6a3a':r()<.15?'#b89868':r()<.08?'#8c8478':'#a8844e')}
+ if(k==='pave')for(let j=0;j<16;j++)for(let i=0;i<16;i++){const d=Math.abs(i+j-15);if(d<=4)px(i,j,d===4?'#6a6458':(i*3+j)%4===0||(i+j*2)%5===0?'#7c776c':r()<.3?'#b8b2a4':'#a39d90')}
  if(k==='zone'){for(let i=1;i<15;i++)if(i%3)for(const [a,b] of [[i,1],[i,14],[1,i],[14,i]])px(a,b,'#ffe066');
   for(let j=8;j<12;j++)for(let i=5;i<11;i++)px(i,j,j===11?'#8a6a3a':'#d8c090');px(7,10,'#4a3020');px(7,11,'#4a3020');
   for(let j=0;j<4;j++)for(let i=4+j;i<12-j;i++)px(i,7-j,j?'#c0392b':'#8a2a1a')}

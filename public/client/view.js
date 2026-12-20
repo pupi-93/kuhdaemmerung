@@ -1,6 +1,6 @@
 /* Ewig Kölle – Client: Kamera, Zeichnen der Karte, Bau-Vorschau, Planung von Wegen/Zonen, Auflösung. */
 import {$,BT,C,bounds,iso,render,ssn,toWorld} from './common.js';
-import {BACH,BRIDGE,BUILD,DIKE,GATE,H,PAINT,ROAD,SITES,W,WALL,buildable,can,coverage,id,inb,siteErr} from '../sim.js';
+import {BACH,BRIDGE,BRUECKE,BUILD,DIKE,FORD,GATE,H,PAINT,PAVE,ROAD,SITES,W,WALL,buildable,can,coverage,id,inb,siteErr} from '../sim.js';
 import {GFX} from '../gfx.js';
 import {drawBirds} from './fly.js';
 import {makeGround} from '../gl/ground.js';
@@ -39,15 +39,17 @@ export function cellsOf(k,x0,y0,x1,y1){
 /* Planung: gezogene Felder sammeln, erst „Bauen“ schickt sie los */
 export function planCells(){if(!C.plan||C.plan.k!==C.mode)return[];const o=new Set();for(const sg of C.plan.segs)for(const c of sg)if(paintOk(C.plan.k,c))o.add(c);return[...o]}
 export function planCost(){const n=planCells().length,c={};for(const [g,v] of Object.entries(PAINT[C.mode].cost))c[g]=v*n;
- if(C.mode==='road')for(const x of planCells())if(C.TT[x]===BACH)c.wood=(c.wood||0)+4;return c}
+ /* Brücken: Aufpreis über Bach und Rheinfurt; Pflaster auf fertigem Weg kostet nur den Stein */
+ if(C.mode==='road'||C.mode==='pave')for(const x of planCells()){const e=C.TT[x]===BACH?BRUECKE.bach:C.TT[x]===FORD?BRUECKE.furt:null;if(e)for(const g in e)c[g]=(c[g]||0)+e[g]}return c}
 export function paintShow(){const o=[];if(C.plan&&C.plan.k===C.mode)for(const c of planCells())o.push([c,true,1]);if(C.paint)for(const c of C.paint.cells)o.push([c,paintOk(C.paint.k,c)]);return o.length?o:null}
 export function paintOk(k,c){
  const t=C.TT[c];
  if(k==='zone')return buildable(t)&&!C.TB[c];
- if(k==='clear')return!!C.TB[c]||!!C.ZN[c]||[ROAD,WALL,DIKE,BRIDGE,GATE].includes(t);
+ if(k==='clear')return!!C.TB[c]||!!C.ZN[c]||[ROAD,PAVE,WALL,DIKE,BRIDGE,GATE].includes(t);
  if(C.TB[c])return false;
- if(k==='road')return buildable(t)||t===BACH;
- if(k==='wall')return buildable(t)||t===ROAD||t===DIKE;
+ if(k==='road')return buildable(t)||t===BACH||t===FORD;
+ if(k==='pave')return buildable(t)||t===BACH||t===FORD||t===ROAD||t===BRIDGE;
+ if(k==='wall')return buildable(t)||t===ROAD||t===PAVE||t===DIKE;
  if(k==='dike')return buildable(t);
  return false;
 }
@@ -89,7 +91,7 @@ export function draw(){
  const sb=C.sel&&C.sel.t==='b'&&C.BL.get(C.sel.id),sov=sb&&BUILD[sb.k]&&BUILD[sb.k].cov;
  /* gewähltes Gebäude mit Umkreis (Brunnen, Schänke, Wachposten …) zeigt seine Ansicht von selbst */
  const ov=(C.mode&&BUILD[C.mode]&&BUILD[C.mode].cov)||(C.mode==='dike'?'flood':null)||sov||C.overlay;
- const st={gl:!!C.gl,vw:C.vw,vh:C.vh,cam,TT:C.TT,ZN:C.ZN,FL:C.FL,TB:C.TB,BT,R:C.R,S:C.S,time:C.rt,sel:C.sel?[C.sel.id]:[],season:ssn(),dpr,BORN:C.BORN,ghost,overlay:ov,COV:C.COV,paint:paintShow()};
+ const st={gl:!!C.gl,vw:C.vw,vh:C.vh,cam,TT:C.TT,ZN:C.ZN,FL:C.FL,TB:C.TB,BT,R:C.R,S:C.S,time:C.rt,sel:C.sel?[C.sel.id]:[],season:ssn(),dpr,BORN:C.BORN,ghost,overlay:ov,COV:C.COV,paint:paintShow(),mode:C.mode};
  if(C.gl)C.gl.draw(st,groundVer);
  render(ctx,st);
  drawBirds(dpr);

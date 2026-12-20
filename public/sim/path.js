@@ -1,5 +1,5 @@
 /* Ewig Kölle – Wegsuche (A*) und Träger, die Waren über die Wege bringen. */
-import {BACH,BRIDGE,CLAY,FORD,FOREST,GATE,N4,ROAD,STONE,W,WALL,WATER,id,inb} from './data.js';
+import {BACH,BRIDGE,BUILD,CLAY,FORD,FOREST,GATE,MAUER,N4,PFL,RASTER,ROAD,STONE,VEH,W,WALL,WATER,id,inb} from './data.js';
 import {G,pop} from './state.js';
 
 /* ---------- Wegsuche (A*) über das Gitter; Wege sind schnell ---------- */
@@ -8,7 +8,8 @@ export function cost(c,raider){
  if(t===WATER||t===BACH)return 0;
  if(t===WALL)return raider?14:0;
  if(t===GATE)return raider?14:1;
- if(t===ROAD||t===BRIDGE)return 1;
+ if(t===ROAD)return G.ta[c]===PFL?.55:1; /* Pflaster: fast doppelt so schnell */
+ if(t===BRIDGE)return 1;
  if(t===FOREST||t===CLAY||t===STONE)return 4;
  if(t===FORD)return 3;
  if(G.tb[c])return 3;
@@ -44,8 +45,48 @@ export function route(a,b){
 /* ---------- Träger (Siedler): Waren laufen sichtbar über die Wege ---------- */
 export const CARRY=2.2; /* Kosteneinheiten pro Sekunde */
 export function trip(from,to,g,a,kind){
- const r=route(from,to),t={id:G.nid++,g,a,to:to.id,kind,path:r.path,t0:G.time,dur:Math.max(1,r.cost/CARRY)};
+ const r=route(from,to),v=vehicle(from,r.path),t={id:G.nid++,g,a,to:to.id,kind,path:r.path,t0:G.time,dur:Math.max(1,r.cost/CARRY/(v?VEH[v.k].spd:1))};
+ if(v){t.v=VEH[v.k].v;t.vb=v.id}
  G.trips.push(t);G.newTrips.push(t);return t;
 }
 export const lagers=()=>G.blds.filter(b=>b.k==='lager'&&b.wk>0);
 export function nearestOf(b,list){let r=null,bd=1e9;for(const o of list){const d=Math.hypot(o.x-b.x,o.y-b.y);if(d<bd){bd=d;r=o}}return r}
+/* ---------- Esel und Karren: schnellere Träger aus Eselstall und Wagnerei in der Nähe ---------- */
+const paved=c=>G.tt[c]===BRIDGE||G.tt[c]===GATE||G.tt[c]===ROAD&&G.ta[c]===PFL;
+/* Karren nur, wenn der Weg fast ganz gepflastert ist (Anfang und Ende dürfen neben der Straße liegen) */
+const cartOk=p=>p.length>=4&&p.slice(1,-1).filter(paved).length>=(p.length-2)*.8;
+function vehicle(from,path){
+ let best=null;
+ for(const b of G.blds){const d=VEH[b.k];if(!d||!b.wk||b.hungry)continue;
+  if(Math.hypot(b.x-from.x,b.y-from.y)>BUILD[b.k].r)continue;
+  if(d.v===2&&!cartOk(path))continue;
+  if(best&&VEH[best.k].spd>=d.spd)continue;
+  if(G.trips.filter(t=>t.vb===b.id).length>=d.n)continue;
+  best=b}
+ return best;
+}
+/* ---------- Straßenraster: Cardo und Decumanus (überall), Raster alle n Felder innerhalb der Mauer ---------- */
+const inM=(x,y)=>x>=MAUER.x0&&x<=MAUER.x1&&y>=MAUER.y0&&y<=MAUER.y1;
+/* 2 = Hauptachse, 1 = Rasterlinie, 0 = nichts; vx/hy: liegt auf senkrechter/waagerechter Linie */
+export function onRaster(x,y){const R=RASTER,vx=x===R.cx,hy=y===R.cy;if(vx||hy)return{l:2,vx,hy};
+ if(!inM(x,y))return{l:0};const a=(x-R.cx)%R.n===0,b=(y-R.cy)%R.n===0;return{l:a||b?1:0,vx:a,hy:b}}
+/* Bonus eines Hauses auf (x,y): grenzt an eine Rasterstraße, die entlang ihrer Linie weiterläuft. rd/pv = Weg/Pflaster auf Feld c */
+export function gridBonus(x,y,rd,pv){
+ let best=0;
+ for(const [dx,dy] of N4){const X=x+dx,Y=y+dy;if(!inb(X,Y)||!rd(id(X,Y)))continue;const o=onRaster(X,Y);if(!o.l)continue;
+  const along=(o.vx&&(inb(X,Y-1)&&rd(id(X,Y-1))||inb(X,Y+1)&&rd(id(X,Y+1))))||(o.hy&&(inb(X-1,Y)&&rd(id(X-1,Y))||inb(X+1,Y)&&rd(id(X+1,Y))));
+  if(!along)continue;const v=(o.l===2?RASTER.axis:RASTER.grid)+(pv(id(X,Y))?RASTER.pave:0);if(v>best)best=v}
+ return best;
+}
+const isRd=c=>G.tt[c]===ROAD||G.tt[c]===BRIDGE||G.tt[c]===GATE;
+/* jede Sekunde nach houses(): Raster-Bonus auf die Zufriedenheit (ab der Römerzeit), Futter und Holz für Esel und Karren */
+export function strassen(dt){
+ const vb=G.blds.filter(b=>VEH[b.k]&&b.wk);
+ if(vb.length&&(G.strT=(G.strT||0)+dt)>=30){G.strT=0;
+  for(const b of vb){const g=VEH[b.k].eat;if(G.st[g]>=1){G.st[g]--;b.hungry=0}else b.hungry=1}}
+ if(!G.era)return;
+ let hp=0,n=0;
+ for(const b of G.blds){if(b.k!=='hut')continue;n++;
+  if(b.hap>0){const k=gridBonus(b.x,b.y,isRd,paved);if(k)b.hap=Math.min(1,b.hap+k)}hp+=b.hap||0}
+ if(n)G.val.happy=Math.round(hp/n*100)/100;
+}

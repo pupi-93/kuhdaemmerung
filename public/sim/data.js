@@ -52,7 +52,10 @@ export const BUILD={
  praet:{n:'Praetorium',i:'🏛️',s:3,hp:500,cost:{stone:250,wood:80,glass:20,roman:20},jobs:6,cov:'safety',r:16,ms:'praet',d:'Meilenstein. Palast des Statthalters am Rhein. Sicherheit im großen Umkreis'},
  nordtor:{n:'Nordtor',i:'🏰',s:2,hp:600,cost:{stone:150,wood:40},ms:'nordtor',d:'Meilenstein mit der Mauer. Steinernes Stadttor, ein Bogen steht heute am Dom'},
  roemerturm:{n:'Römerturm',i:'🗼',s:1,hp:400,cost:{stone:60,clay:20},ms:'roemerturm',d:'Meilenstein mit der Mauer. Runder Eckturm mit Steinmosaik, steht noch heute'},
- kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel'}
+ kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel'},
+ /* Epoche 2: Transport (Straßen-Session). r = Reichweite für Träger, die dort losgehen */
+ stall:{n:'Eselstall',i:'🫏',s:1,hp:60,cost:{wood:30,grain:10},jobs:1,r:12,d:'4 Esel: Träger im Umkreis laufen 1,6× so schnell. Frisst 1 🌾 alle 30 s'},
+ wagner:{n:'Wagnerei',i:'🛒',s:1,hp:80,cost:{wood:40,stone:15},jobs:2,r:12,d:'3 Karren, nur auf Pflaster und Brücken: 2,5× so schnell. Braucht 1 🪵 alle 30 s'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */
@@ -170,3 +173,11 @@ export function siteErr(tt,tb,fl,k,x,y){
  if(d.need==='stone'&&!near(3,t=>t===STONE))return'Steinbruch: kein Tuffstein in der Nähe.';
  return'';
 }
+/* ---------- Epoche 2: Straßen, Brücken, Transport (Straßen-Session) ---------- */
+export const PFL=900; /* G.ta eines gepflasterten Wegs; die Feldart bleibt ROAD, damit Häuser, Priester und Aufgaben ihn als Weg kennen */
+export const PAVE=13; /* nur im Schnappschuss für den Client: gepflasterter Weg */
+PAINT.pave={n:'Pflasterstraße',i:'🧱',cost:{stone:2},d:'Steinpflaster: Träger laufen fast doppelt so schnell, Karren fahren nur hier. Auch auf alte Wege'};
+export const BRUECKE={bach:{wood:4},furt:{wood:8,stone:4}}; /* Aufpreis für Brücken über Duffesbach und Rheinfurt */
+/* Straßenraster der Colonia: Cardo (Hohe Straße, Nord-Süd) und Decumanus (Schildergasse, Ost-West), Raster alle n Felder in der Mauer */
+export const RASTER={cx:46+O,cy:43+O,n:4,axis:.08,grid:.05,pave:.02};
+export const VEH={stall:{v:1,n:4,spd:1.6,eat:'grain'},wagner:{v:2,n:3,spd:2.5,eat:'wood'}}; /* v: 1 = Esel, 2 = Karren */

@@ -8,3 +8,6 @@ export {QK,QUEST} from './sim/quests.js';
 export {ETAPPEN,GOAL,zuzug} from './sim/kampagne.js';
 export {command} from './sim/commands.js';
 export {decT,encT,flush,pack,snapshot,unpack} from './sim/net.js';
+/* Straßen, Brücken, Transport */
+export {PAVE,PFL,BRUECKE,RASTER,VEH} from './sim/data.js';
+export {gridBonus,onRaster} from './sim/path.js';
