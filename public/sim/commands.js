@@ -1,5 +1,5 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
@@ -49,6 +49,15 @@ export function command(state,p,m,online=[]){
   let n=0;for(const b of G.blds)if(Math.hypot(b.x+.5-pr.x,b.y+.5-pr.y)<=4)n+=blessHut(b);
   for(const r of G.regs)if(r.side===0&&Math.hypot(r.x-pr.x,r.y-pr.y)<4)r.morale=100;
   pr.cd=25;say(n?`🔥 ${n} Häuser gesegnet: 150 s lang zufriedener.`:'🔥 Hier ist kein Haus, das noch Segen braucht.',p);return;
+ }
+ /* Baumstamm-Falle an der Mauer: Germanen in Reichweite verlieren Männer und Moral, dann lädt sie nach */
+ if(m.c==='falle'){
+  if(lock('feld'))return;const b=E(m.b);if(!b||b.k!=='falle')return;
+  if((b.fc||0)>G.time){say(`🪵 Die Falle lädt noch ${Math.ceil(b.fc-G.time)} s nach.`,p);return}
+  const cx=b.x+.5,cy=b.y+.5,hit=G.regs.filter(r=>r.side===1&&r.men>0&&Math.hypot(r.x-cx,r.y-cy)<TRAP.r);
+  if(!hit.length){say('🪵 Kein Germane in Reichweite der Falle.',p);return}
+  for(const t of hit){t.men=Math.max(0,t.men-TRAP.men);t.morale-=TRAP.morale;t.hit=1;(G._ar??=[]).push([cx,cy,t.x,t.y])}
+  b.fc=G.time+TRAP.cd;say(`🪵 Baumstämme rollen die Mauer hinab! ${hit.length} Haufen getroffen.`,p);return;
  }
  if(m.c==='serve'){
   if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk||!DRINK[m.d])return;

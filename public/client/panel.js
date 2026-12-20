@@ -15,7 +15,7 @@ import {thumb} from '../render.js';
 import {flying} from './fly.js';
 import {openTheke} from './theke.js';
 import {besteHuette,openJagd} from './jagd.js';
-import {roleBar,showRoles,urgent} from './roles.js';
+import {pickRole,roleBar,showRoles,urgent} from './roles.js';
 import {snd} from '../sfx.js';
 /* Gebäude-Gruppen im Baumenü */
 export const BGRP=['🍞 Essen & Trinken','🪵 Rohstoffe','🏘️ Versorgung','🛡️ Schutz & Kult'];
@@ -23,6 +23,10 @@ export const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],wood
 
 /* ---------- Oberfläche ---------- */
 C.lastUI='';
+const BACKRE=/Zurück|Abwählen|Verwerfen|Schließen/; /* diese Knöpfe stehen immer ganz vorn */
+/* Angebot: wer einen Gegenstand antippt, den eine andere Rolle bedient, bekommt den Knopf, diese Rolle zu übernehmen */
+const offerRole=(add,r)=>{if(r&&r!=='bau'&&r!==myRole()&&RL(r))add(`${ROLES[r].i} ${ROLES[r].n} werden`,'Rolle übernehmen',()=>pickRole(r))};
+const roleOfObj=o=>o.t==='r'?'feld':o.t==='p'?'priester':broleOf(o.k);
 export function ui(){
  if(!C.S)return;
  if(C.dnd&&C.dnd.on){$('info').textContent=dndInfo();return}
@@ -54,20 +58,22 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
    add('✕ Verwerfen','nichts bauen',()=>{C.plan=null;C.mode=null;C.paint=null});
   }else add('✓ Fertig','',()=>{C.mode=null;C.paint=null;C.gh=null;C.plan=null});
  }else if(o&&C.sel.t==='p'){
-  info=RL('priester')?`🔥 Der Priester. ${RL('priester')}`:'🔥 Priester · Boden oder Haus antippen: er geht hin, auch in Häuser hinein, und segnet die Familie. Soldaten in seiner Nähe heilt er.';
-  if(!RL('priester')){
-   add('🔥 Segnen',o.cd?`wieder in ${o.cd}s`:'Häuser im Umkreis 4',()=>cmd({c:'segen'}),!!o.cd);
-   const h=[...C.BL.values()].filter(b=>b.k==='hut'&&!(b.ok&32)).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];
-   if(h)add('🏠 Hausbesuch','nächstes ungesegnetes Haus',()=>cmd({c:'pgo',x:h.x+.5,y:h.y+.5}));
-   const rg=C.R.regs.find(r=>r.side===0&&r.men<r.max);if(rg)add('❤️ Zu den Verwundeten',`${rg.men}/${rg.max} Mann`,()=>cmd({c:'pgo',x:rg.x,y:rg.y}));
-  }
+  const L=RL('priester');
+  info=L?`🔥 Der Priester. ${L}`:'🔥 Priester · Boden oder Haus antippen: er geht hin, auch in Häuser hinein, und segnet die Familie. Soldaten in seiner Nähe heilt er.';
+  const h=[...C.BL.values()].filter(b=>b.k==='hut'&&!(b.ok&32)).sort((a,b)=>Math.hypot(a.x-o.x,a.y-o.y)-Math.hypot(b.x-o.x,b.y-o.y))[0];
+  const rg=C.R.regs.find(r=>r.side===0&&r.men<r.max);
+  add('🔥 Segnen',o.cd?`wieder in ${o.cd}s`:'Häuser im Umkreis 4',()=>cmd({c:'segen'}),!!o.cd||!!L);
+  add('🏠 Hausbesuch',h?'nächstes ungesegnetes Haus':'alle gesegnet',()=>h&&cmd({c:'pgo',x:h.x+.5,y:h.y+.5}),!!L||!h);
+  add('❤️ Zu den Verwundeten',rg?`${rg.men}/${rg.max} Mann`:'niemand verwundet',()=>rg&&cmd({c:'pgo',x:rg.x,y:rg.y}),!!L||!rg);
+  offerRole(add,'priester');
   add('✕ Abwählen','',()=>C.sel=null);
  }else if(o&&C.sel.t==='r'){
   const mine=canCmdReg(o);
-  info=`${o.side?'Germanen':'Regiment'} · ${o.men}/${o.max} Mann · Moral ${o.morale} %${o.rout?' · flieht':''}${mine?' · Boden antippen oder vom Regiment wegziehen (Ziel + Blickrichtung)':''}`;
-  if(mine){for(const [k,f] of Object.entries(FORMS))add(`${k==='line'?'▬':'▲'} ${f.n}`,k==='line'?'hält stand':'stürmt stark',()=>cmd({c:'form',id:o.id,f:k}),false,o.form===k);
-   for(const [k,s] of Object.entries(STANCE))add(`${s.i} ${s.n}`,s.d,()=>cmd({c:'stance',id:o.id,s:k}),false,(o.st||'def')===k);
-   add('🏠 Auflösen','Männer kehren heim',()=>{cmd({c:'disband',id:o.id});C.sel=null})}
+  info=`${o.side?'Germanen':'Regiment'} · ${o.men}/${o.max} Mann · Moral ${o.morale} %${o.rout?' · flieht':''}${mine?' · Boden antippen oder vom Regiment wegziehen (Ziel + Blickrichtung)':o.side?'':RL('feld')?' · nur ansehen: befehlen kann der Feldherr':''}`;
+  if(o.side===0){for(const [k,f] of Object.entries(FORMS))add(`${k==='line'?'▬':'▲'} ${f.n}`,k==='line'?'hält stand':'stürmt stark',()=>cmd({c:'form',id:o.id,f:k}),!mine,o.form===k);
+   for(const [k,s] of Object.entries(STANCE))add(`${s.i} ${s.n}`,s.d,()=>cmd({c:'stance',id:o.id,s:k}),!mine,(o.st||'def')===k);
+   add('🏠 Auflösen','Männer kehren heim',()=>{cmd({c:'disband',id:o.id});C.sel=null},!mine);
+   offerRole(add,'feld')}
   add('✕ Abwählen','',()=>C.sel=null);
  }else if(o){
   const d=BUILD[o.k];
@@ -80,14 +86,16 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   if(o.k==='tavern'){
    const od=C.S.ord.get(o.id)||[];
    info=`🍺 Schänke · Stimmung ${C.S.km} % · `+(!o.wk?'keine Arbeiter, keine Gäste':od.length?'Gäste wollen: '+od.map(([d,t])=>`${DRINK[d][0]} ${t}s`).join(' · '):'gerade kein Gast');
-   if(RL('koebes'))info+=` · ${RL('koebes')}`;
-   else if(o.wk){add('🍺 An die Theke','Gäste bedienen',()=>openTheke(o.id),false,true);for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),false,want)}}
+   const LK=RL('koebes');if(LK)info+=` · ${LK}`;
+   if(o.wk){add('🍺 An die Theke','Gäste bedienen',()=>openTheke(o.id),!!LK,!LK);for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),!!LK,want&&!LK)}}
+   add('🍺 Runde schmeißen',C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!!LK||!can(st,FEST.cost)||!!C.S.evs.festCool||!o.wk);
   }
-  if(o.k==='tavern'&&!RL('koebes'))add('🍺 Runde schmeißen',C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool||!o.wk);
-  if(o.k==='jaeger'&&!RL('jaeger'))add('🏹 Auf die Pirsch',`Jagd-Minigame · Wild im Revier: ${(C.S.jg.w||{})[o.id]??'?'}`,()=>openJagd(o.id),false,true);
-  if(o.k==='watch'&&!RL('feld'))add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||C.S.pop<REG.pop+20||!o.wk);
+  if(o.k==='jaeger')add('🏹 Auf die Pirsch',`Jagd-Minigame · Wild im Revier: ${(C.S.jg.w||{})[o.id]??'?'}`,()=>openJagd(o.id),!!RL('jaeger'),!RL('jaeger'));
+  if(o.k==='watch')add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!!RL('feld')||!can(st,REG.cost)||C.S.pop<REG.pop+20||!o.wk);
+  if(o.k==='falle')add('🪵 Auslösen','Stämme rollen die Germanen um',()=>cmd({c:'falle',b:o.id}),!!RL('feld'),!RL('feld'));
   if((o.k==='market'||o.k==='harbor')&&C.S.evs.trader&&!RL('handel'))tradeButtons(add);
-  if(o.k!=='altar'&&!RL('bau'))add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});C.sel=null});
+  if(o.k!=='altar')add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});C.sel=null},!!RL('bau'));
+  offerRole(add,broleOf(o.k));
   add('✕ Abwählen','',()=>C.sel=null);
  }else if(C.menu==='build'){
   info='Gebäude auf die Karte ziehen oder antippen. Kreise zeigen, wie weit es versorgt.';
@@ -98,7 +106,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   grp='';add('↩ Zurück','',()=>C.menu=null);
  }else if(C.menu==='mil'){
   const own=C.R.regs.filter(r=>r.side===0),foe=C.R.regs.filter(r=>r.side===1);
-  info=foe.length?`⚔️ ${foe.length} Kriegerhaufen der Germanen auf der Karte!`:'Regimenter stellst du am 🛡️ Wachposten auf.';
+  info=(foe.length?`⚔️ ${foe.length} Kriegerhaufen der Germanen auf der Karte!`:'Regimenter stellst du am 🛡️ Wachposten auf.')+(RL('feld')?` Befehlen kann nur der ${ROLES.feld.i} ${ROLES.feld.n}; hier siehst du nur.`:'');
   own.forEach((r,i)=>add(`🚩 Regiment ${i+1}`,`${r.men} Mann · ${FORMS[r.form].n}${C.lobby&&C.lobby.seats[r.owner]?' · '+C.lobby.seats[r.owner].name:''}`,()=>{C.sel={t:'r',id:r.id};C.menu=null;focus(r.x,r.y)}));
   foe.forEach(r=>add('🪓 Germanen',`${r.men} Krieger`,()=>{focus(r.x,r.y);C.menu=null}));
   const w=[...C.BL.values()].find(b=>b.k==='watch');if(w)add('🛡️ Wachposten','',()=>{C.sel={t:'b',id:w.id};C.menu=null;focus(w.x,w.y)});
@@ -123,17 +131,20 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   if(C.S.evs.trader)add('🍷 Händler',`noch ${C.S.evs.trader}s`,()=>C.menu='trade',false,role==='handel');
   if(role==='koebes'&&bl.some(b=>b.k==='tavern'))add('🍺 Runde',C.S.evs.fest?`Fest läuft ${C.S.evs.fest}s`:C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool,!!C.S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!C.S.evs.festCool);
   add('⚔️ Militär',`${C.R?C.R.regs.filter(r=>r.side===0).length:0} Regimenter`,()=>C.menu='mil',false,!!C.S.evs.raid);
-  grp='🏛️ Stadt';
+  }else if(C.cityOpen){
+  info='🏛️ Stadt: Ansicht, Ziele, Pause, Ton und Musik. Rollenbefehle unten rechts (☰).';
+  grp='';
   add(`🗺️ ${C.overlay?OVN[C.overlay]:'Ansicht'}`,'Versorgung, Wasser …',()=>{C.overlay=OVL[(OVL.indexOf(C.overlay)+1)%OVL.length]},false,!!C.overlay);
   add('🏛️ Ziele',`${MSK.filter(k=>C.S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
   add(C.S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
   add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
   add(music.on?'🎵 Musik':'🎵 Musik aus',music.on?'antippen = aus':'antippen = an',()=>{music.on=!music.on},false,false);
-  grp='';add('✕ Menü zu','',()=>C.menuOpen=false);
   }
  }
  if(C.histQ.length&&ov.style.display!=='flex')showHist(C.histQ.shift());
  else if(C.net instanceof Online&&!myRole()&&!C.rolePrompted&&ov.style.display!=='flex'){C.rolePrompted=true;showRoles()}
+ /* Zurück-Knöpfe ganz vorn, immer an derselben Stelle */
+ B.sort((a,b)=>+BACKRE.test(b.label)-+BACKRE.test(a.label));
  /* Hotkeys: feste Tasten für Standardknöpfe, sonst der Reihe nach 1–9, 0, X, C, V, B, N */
  {const pool=[...'1234567890XCVBN'];
   for(const b of B){b.hk=/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'Esc':/^✓/.test(b.label)?'↵':/Rückgängig/.test(b.label)?'Z':/Pause|Weiter/.test(b.label)?'P':/Ton/.test(b.label)?'T':/^☰/.test(b.label)?'Q':null}
@@ -146,17 +157,17 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
  const extra=[evsS,C.S.hunger&&'Hunger',C.S.sp<.9&&'Zeitlupe',C.net instanceof Online&&`Netz ${C.ping} ms`].filter(Boolean).join(' · ').replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'').trim();
  const sh=big?`<div class="srows">`+rw('time','',"Zeit",`${yr} · ${SEAS[ssn()]}`)+rw(mood,rg(v.happy??1),'Stimmung',pc(v.happy??1)+' %')+rw('fame',rg(C.S.fame/100),'Beliebt',C.S.fame+' %')+rw('food',rg(v.food),'Nahrung',pc(v.food)+' %')+rw('water',rg(v.health),'Wasser',pc(v.health)+' %')+rw('safety',rg(v.safety),'Sicherheit',pc(v.safety)+' %')+rw('joy',rg(v.joy??0),'Geselligkeit',pc(v.joy??0)+' %')+rw('jobs',rg(jp),'Arbeit',`${C.S.jobs?Math.min(C.S.force,C.S.jobs):0} / ${C.S.jobs}`)+rw('house',zc,'Zuzug',['kein Zuzug','Wohnzone fehlt','Zuzug'][C.S.dem])+(extra?`<div class="sev">${extra}</div>`:'')+`</div>`
   :si('time','',`${yr} · ${SEAS[ssn()]}`)+si(mood,rg(v.happy??1),`Stimmung ${pc(v.happy??1)} %`)+si('food',rg(v.food),`Nahrung ${pc(v.food)} %`)+si('water',rg(v.health),`Wasser ${pc(v.health)} %`)+si('safety',rg(v.safety),`Sicherheit ${pc(v.safety)} %`)+si('joy',rg(v.joy??0),`Geselligkeit ${pc(v.joy??0)} %`)+si('fame',rg(C.S.fame/100),`Beliebtheit ${C.S.fame} %`)+si('jobs',rg(jp),`Arbeit ${C.S.jobs?Math.min(C.S.force,C.S.jobs):0}/${C.S.jobs}`)+si('house',zc,['Kein Zuzug','Wohnzone fehlt','Zuzug'][C.S.dem])+(evsS?`<div class="sev">${evsS}</div>`:'');
- const radial=!C.mode&&!!(C.sel||C.spot)&&!C.menuOpen&&!C.menu;
- const showPanel=!!(C.menuOpen||C.menu||C.mode);
+ const radial=!C.mode&&!!(C.sel||C.spot)&&!C.menuOpen&&!C.cityOpen&&!C.menu;
+ const showPanel=!!(C.menuOpen||C.cityOpen||C.menu||C.mode);
  const key=info+sh+(radial?'R'+C.radAt:'-')+showPanel+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===C.lastUI)return;C.lastUI=key;
  $('info').textContent=info;
- $('menuBtn').textContent=C.menuOpen?'✕':'☰';
+ $('menuBtn').textContent=C.menuOpen?'✕':'☰';$('cityBtn').textContent=C.cityOpen?'✕':'🏛️';
  $('stat').innerHTML=sh;$('stat').classList.toggle('big',big);
  $('panel').classList.toggle('on',showPanel);document.body.classList.toggle('pon',showPanel);
  const rad=$('rad');rad.textContent='';
  if(radial)placeRadial(rad,B);
- const box=$('btns');box.textContent='';
+ const box=$('btns');box.textContent='';box.className=C.cityOpen&&!C.menuOpen&&!C.menu&&!C.mode&&!C.sel&&!C.spot?'strip':'';
  if(showPanel){let lg='';for(const b of B){if(b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;box.appendChild(mkBtn(b,''))}}
 }
 /* Knopf im Menü unten (cls='') oder am Finger (cls='rd') */
@@ -191,7 +202,8 @@ export function pressAt(px,py){
  C.lastUI='';ui();
 }
 $('stat').onclick=()=>{C.statUntil=Date.now()+3500;C.lastUI='';ui()};
-$('menuBtn').onclick=()=>{C.menuOpen=!C.menuOpen;C.menu=null;C.lastUI='';ui()};
+$('menuBtn').onclick=()=>{C.menuOpen=!C.menuOpen;C.cityOpen=false;C.menu=null;C.lastUI='';ui()};
+$('cityBtn').onclick=()=>{C.cityOpen=!C.cityOpen;C.menuOpen=false;C.menu=null;C.sel=null;C.spot=null;C.mode=null;C.lastUI='';ui()};
 /* Knopf: großes Bild (Spielbild, Pixel-Kachel oder Emoji), darunter kleine Schrift */
 function face(b){
  const m=b.label.match(/^(\S+)\s+(.+)$/),ic=m&&!/^[\d\wÄÖÜäöü]/.test(m[1])?m[1]:'',t=ic?m[2]:b.label;
@@ -224,9 +236,10 @@ function spotButtons(add,addB,addP){
   addB(k,costStr(BUILD[k].cost),()=>{const q=siteFor(k,x,y);if(q.err){snd.play('fail');return}
    cmd({c:'build',k,x:q.x,y:q.y});if(C.net instanceof Online)showTmp(k,q.x,q.y);const z=BUILD[k].s;fxAt(q.x+z/2,q.y+z/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});C.spot=null},!!s.err||!can(st,BUILD[k].cost),false,{nodnd:1})}
  for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&paintOk(k,c))addP(k,'ab hier ziehen',()=>{C.mode=k;C.spot=null});
- add('✕ Schließen','',()=>C.spot=null);
  const n=spotKeys(role).filter(k=>!siteFor(k,x,y).err).length;
  const oth=RK.filter(r=>r!==role).map(r=>[r,spotKeys(r).filter(k=>!siteFor(k,x,y).err)]).filter(([,l])=>l.length);
+ for(const [r] of oth)add(`${ROLES[r].i} ${ROLES[r].n} werden`,'dann hier bauen',()=>pickRole(r));
+ add('✕ Schließen','',()=>C.spot=null);
  return`📍 ${n?'Hier bauen: Bild antippen.':'Hier kannst du gerade nichts bauen.'}`+(oth.length?' Andere Rollen könnten hier: '+oth.map(([r,l])=>`${ROLES[r].n} ${l.map(k=>BUILD[k].i).join('')}`).join(' · '):'');
 }
 export function tradeButtons(add){

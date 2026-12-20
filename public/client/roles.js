@@ -24,12 +24,12 @@ function nowFor(r){
 function card(r,era,cur){
  const who=C.lobby?C.S.roles.map((x,i)=>x===r&&i!==C.me&&C.lobby.seats[i]?C.lobby.seats[i].name:null).filter(Boolean):[];
  const qs=C.S.qs[r]||[],bk=BK.filter(k=>!BUILD[k].auto&&broleOf(k)===r),pk=['road','zone','wall','dike'].filter(k=>broleOf(k)===r);
- return`<section class="rc" data-c="${r}"><div class="rhead"><img class="big" src="${avatar(r,era)}" alt=""><div><b>${ROLES[r].i} ${ROLES[r].n}</b><small>${avatarName(r,era)}</small><small>⭐ Ansehen ${C.S.rep[r]||0}${who.length?' · spielt: '+esc(who.join(', ')):''}</small></div></div>
+ return`<section class="rc" data-c="${r}"><div class="rhead"><div><b>${ROLES[r].i} ${ROLES[r].n}</b><small>${avatarName(r,era)}</small><small>⭐ Ansehen ${C.S.rep[r]||0}${who.length?' · spielt: '+esc(who.join(', ')):''}</small></div></div>
  <h3>Jetzt wichtig</h3>${nowFor(r).map(t=>`<p class="now">${esc(t)}</p>`).join('')}
  <h3>Aufgaben</h3>${qs.length?qs.map(([t,c,n])=>`<div class="qb${c>=n?' ok':''}"><span>${c>=n?'✅ ':''}${esc(t)}</span><em>${c}/${n}</em><i><u style="width:${Math.min(100,Math.round(c/n*100))}%"></u></i></div>`).join(''):'<p class="now">gerade keine</p>'}
  <h3>Darf bauen</h3><div class="rb">${bk.map(k=>`<figure><img src="${thumb(k)}" alt=""><figcaption>${BUILD[k].n}</figcaption></figure>`).join('')}${pk.map(k=>`<figure><img class="px" src="${tile(k)}" alt=""><figcaption>${PAINT[k].n}</figcaption></figure>`).join('')}${!bk.length&&!pk.length?'<small>nichts – dafür andere Arbeit</small>':''}</div>
  <p class="desc">${DESC[r]}</p>
- <button data-r="${r}" class="${r===cur?'alt':''}">${r===cur?'✓ Deine Rolle – zurück zur Stadt':'Rolle übernehmen'}</button></section>`;
+ <button data-r="${r}" class="${r===cur?'alt':''}"${r===cur?' disabled':''}>${r===cur?'✓ Deine Rolle':'Rolle übernehmen'}</button></section>`;
 }
 /* Übersicht: oben Avatare zum Wählen, darunter je Rolle eine Karte zum Wischen */
 export function showRoles(show){
@@ -42,13 +42,16 @@ export function showRoles(show){
  <button id="closeTree" class="alt">Zurück zur Stadt</button></div>`;
  const car=ov.querySelector('.rcar'),tabs=[...ov.querySelectorAll('.rt')];
  const mark=i=>tabs.forEach((t,j)=>t.classList.toggle('on',i===j));
- tabs.forEach((t,i)=>t.onclick=()=>{car.scrollTo({left:i*car.clientWidth,behavior:'smooth'});mark(i)});
+ /* erster Tipp blättert zur Rolle, zweiter Tipp auf die gewählte Rolle übernimmt sie und schließt */
+ tabs.forEach((t,i)=>t.onclick=()=>{if(t.classList.contains('on')){pickRole(RK[i]);C.sel=null;C.spot=null;hideOv();return}car.scrollTo({left:i*car.clientWidth,behavior:'smooth'});mark(i)});
  car.onscroll=()=>mark(Math.round(car.scrollLeft/(car.clientWidth||1)));
  requestAnimationFrame(()=>{car.scrollLeft=RK.indexOf(start)*car.clientWidth});
- ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{if(b.dataset.r!==cur){cmd({c:'role',r:b.dataset.r});C.mode=null;C.menu=null;C.sel=null;C.spot=null}hideOv()});const M={fly:()=>$('flyBtn').click(),bird:()=>$('birdBtn').click(),gfx:()=>$('gfxBtn').click(),comp:()=>$('compass').click(),pause:()=>cmd({c:'pause'})};
+ ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{pickRole(b.dataset.r);C.sel=null;C.spot=null;hideOv()});const M={fly:()=>$('flyBtn').click(),bird:()=>$('birdBtn').click(),gfx:()=>$('gfxBtn').click(),comp:()=>$('compass').click(),pause:()=>cmd({c:'pause'})};
  ov.querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='goals'){showGoals();return}hideOv();M[b.dataset.m]()});
  $('closeTree').onclick=hideOv;
 }
+/* Rolle übernehmen (von der Rollenübersicht, von einem Gebäude- oder Regimentsknopf). Gleiche Rolle = nichts */
+export function pickRole(r){if(r&&r!==myRole())cmd({c:'role',r});C.mode=null;C.menu=null}
 /* ---------- Rollenleiste: eigene Aufgaben, rote Zahl = dort drängt etwas ---------- */
 export function urgent(r){
  const bl=[...C.BL.values()],v=C.S.val;
@@ -67,6 +70,6 @@ export function roleBar(){
  const key=role+C.S.era+u.join()+JSON.stringify(qs)+(role==='koebes'?C.S.fame:'');if(key===C.lastRB)return;C.lastRB=key;
  const el=$('roles');el.textContent='';
  const q=document.createElement('div');q.className='rq';
- q.innerHTML=`<img class="av" src="${avatar(role,C.S.era)}" alt=""><b>${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(kurz(t))} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>⭐ Beliebtheit ${C.S.fame} %</span>`:'');
+ q.innerHTML=`<b>${ROLES[role].n}</b>`+(qs.length?qs.map(([t,c,n])=>`<span class="${c>=n?'ok':''}">${esc(kurz(t))} <em>${c}/${n}</em></span>`).join(''):'<span>gerade keine Aufgabe</span>')+(role==='koebes'?`<span>⭐ Beliebtheit ${C.S.fame} %</span>`:'');
  q.onclick=()=>showRoles();el.appendChild(q);
 }

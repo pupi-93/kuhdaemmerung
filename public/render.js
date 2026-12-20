@@ -6,6 +6,7 @@ import {GFX} from './gfx.js';
 import {PAVE} from './sim.js';
 import {BAU,BAU_H,drawVehicle,paveTile,rasterGuide} from './draw/strassen.js';
 import {DRAW_WASSER,GCOL_WASSER} from './draw/wasser.js';
+import {DRAW_VERT} from './draw/verteidigung.js';
 import {drawRider,drawStall} from './draw/reiter.js';
 import {drawPost} from './draw/posten.js';
 import {STANCE} from './sim.js';
@@ -247,7 +248,7 @@ const PLASTER='#efe6d2',TILE='#b5533a',TUFF='#c8bca2';
 function column(x,y,z,h,c='#fbf7ee'){prism(x-.06,y-.06,x+.06,y+.06,z,h,c);prism(x-.09,y-.09,x+.09,y+.09,z+h,2,shade(c,-.08))}
 function amphora(x,y,z,col='#c8643a'){const p=P(x,y,z);ell(p[0],p[1]-5,3,5,col);rect(p[0]-1,p[1]-12,2,3,shade(col,-.2))}
 /* Zeichnungen aus public/draw/<feature>.js: k → fn(b,o,h). Neue Features hier nur registrieren */
-const DRAW={...DRAW_WASSER};
+const DRAW={...DRAW_WASSER,...DRAW_VERT};
 const DH={get g(){return g},P,poly,line,circ,ell,rect,prism,gable,pyramid,faceX,faceY,smoke,shade,mix};
 export function drawBuilding(b,o){
  const {time,season}=o,x=b.x,y=b.y,s=b.s,v=hs(b.id,3);

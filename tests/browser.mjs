@@ -20,7 +20,7 @@ const btn=t=>`#btns button:has-text("${t}")`;
 await click('#cont','Allein weiterspielen');
 await page.waitForTimeout(1500);
 await click('#menuBtn','Menü');
-const steps=[['Gebäude'],['Zurück'],['Ziele'],['#closeTree'],['Ansicht'],['Militär'],['Zurück'],['Menü zu']];
+const steps=[['Gebäude'],['Zurück'],['Militär'],['Zurück'],['#cityBtn'],['Ziele'],['#closeTree'],['#cityBtn'],['#cityBtn'],['Ansicht'],['#cityBtn']];
 for(const [t] of steps)await click(t.startsWith('#')?t:btn(t),t);
 await click('#roles .rq','Rollenleiste');await click('#closeTree','Rollen zu');
 await page.mouse.click(200,300);await page.waitForTimeout(300);

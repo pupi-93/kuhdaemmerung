@@ -13,7 +13,7 @@ export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:
 export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'},jaeger:{n:'Jäger',i:'🏹'}};
 export const RK=Object.keys(ROLES);
 /* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
-export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger',pferdestall:'feld'};
+export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger',pferdestall:'feld',mauerturm:'feld',falle:'feld'};
 export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
 export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
 export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';
@@ -61,7 +61,10 @@ export const BUILD={
  jaeger:{n:'Jägerhütte',i:'🏹',s:1,hp:60,cost:{wood:25},jobs:2,out:'wild',amt:3,t:18,need:'forest',jagd:1,d:'am Wald. Wild ist Nahrung, selten gibt es Felle. Das Wild wächst nur langsam nach'},
  schneider:{n:'Schneiderei',i:'🧵',s:1,hp:60,cost:{wood:30,clay:10},jobs:2,inp:{fell:2},out:'kleid',amt:2,t:24,d:'2 🦊 → 2 👕 Kleidung. Häuser ab Langhaus werden zufriedener, Händler zahlen gut'},
  /* Reiterei (Epoche 2) */
- pferdestall:{n:'Pferdestall',i:'🐎',s:2,hp:120,cost:{wood:50,stone:10},jobs:2,d:'Besetzt: zieht aus 3 🌾 je ein Pferd (bis 8). Bei 4 Pferden wird das nächste Regiment am Wachposten ein schnelles Reiter-Regiment'}
+ pferdestall:{n:'Pferdestall',i:'🐎',s:2,hp:120,cost:{wood:50,stone:10},jobs:2,d:'Besetzt: zieht aus 3 🌾 je ein Pferd (bis 8). Bei 4 Pferden wird das nächste Regiment am Wachposten ein schnelles Reiter-Regiment'},
+ /* Verteidigung an der Mauer: muss an Mauer oder Tor grenzen (Feld mauer) */
+ mauerturm:{n:'Mauerturm',i:'🗼',s:1,hp:260,cost:{stone:40,wood:10},mauer:1,d:'mit der Mauer verbunden. Schießt Pfeile auf Germanen in Reichweite, auch ohne Besatzung. Ohne Mauer schießt er nicht'},
+ falle:{n:'Baumstamm-Falle',i:'🪵',s:1,hp:90,cost:{wood:30,stone:5},mauer:1,d:'hängt an der Mauer. Auslösen: Baumstämme rollen die Germanen im Umkreis um. Dann lädt sie nach'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */
@@ -177,6 +180,7 @@ export function siteErr(tt,tb,fl,k,x,y){
  if(d.need==='water'&&!near(1,t=>t===WATER))return'Fischer: direkt ans Rheinufer bauen.';
  if(d.need==='shore'&&!near(1,t=>t===WATER))return`${d.n}: muss ans Rheinufer grenzen.`;
  if(d.need==='forest'&&!near(4,t=>t===FOREST))return`${d.n}: kein Wald in der Nähe.`;
+ if(d.mauer&&!near(1,t=>t===WALL||t===GATE))return`${d.n}: nur an der Mauer oder am Tor.`;
  if(d.need==='clay'&&!near(3,t=>t===CLAY))return'Lehmgrube: kein Lehmboden in der Nähe.';
  if(d.need==='stone'&&!near(3,t=>t===STONE))return'Steinbruch: kein Tuffstein in der Nähe.';
  return'';
@@ -205,7 +209,11 @@ HIST.fire=['Brand in der Colonia','Mehrstöckige Mietshäuser aus Holz und Lehmf
 
 /* ---------- Türme schießen, Regimenter halten ihren Posten ---------- */
 /* r = Reichweite in Feldern, cd = Sekunden zwischen Pfeilen, dmg = Mann je Treffer (Wachposten × besetzte Plätze / 3) */
-export const TURM={watch:{r:7,cd:1.4,dmg:.55,staff:1},roemerturm:{r:9,cd:1.2,dmg:.7},nordtor:{r:8,cd:1.4,dmg:.6}};
+export const TURM={watch:{r:7,cd:1.4,dmg:.55,staff:1},roemerturm:{r:9,cd:1.2,dmg:.7},nordtor:{r:8,cd:1.4,dmg:.6},mauerturm:{r:7.5,cd:1.3,dmg:.6,wall:1}};
+/* Baumstamm-Falle: Reichweite, Verlust je Haufen, Moral, Nachladezeit (Sekunden) */
+export const TRAP={r:3.2,men:4,morale:22,cd:75};
+/* Mauerkontakt: ein Feld am Gebäude oder daneben ist Mauer oder Tor */
+export const anMauer=(tt,b)=>{for(let j=-1;j<=b.s;j++)for(let i=-1;i<=b.s;i++){const X=b.x+i,Y=b.y+j;if(inb(X,Y)&&(tt[id(X,Y)]===WALL||tt[id(X,Y)]===GATE))return true}return false};
 /* Posten = der Zielpunkt des Regiments. Ein Feind näher als r am Posten zieht es an, es folgt höchstens leash vom Posten weg, dann zurück */
 export const AGGRO={r:6,leash:10,pull:5};
 /* Haltung eines Regiments (wie in Age of Empires): r = Aggro-Radius um den Posten, leash = wie weit es dem Feind folgt */

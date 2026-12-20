@@ -1,5 +1,5 @@
 /* Ewig Kölle – Regimenter und Kampf (Formation, Moral, Flanken). */
-import {AGGRO,STANCE,BUILD,FORMS,TURM,GATE,GOODS,H,LVA,RAIDK,REITER,ROAD,W,WALL,id} from './data.js';
+import {AGGRO,STANCE,BUILD,FORMS,TURM,GATE,GOODS,H,LVA,RAIDK,REITER,ROAD,W,WALL,anMauer,id} from './data.js';
 import {G,IDX,delB,pop,qadd,rnd,say,setT} from './state.js';
 import {FORDS,riverX} from './map.js';
 import {astar,nearestOf} from './path.js';
@@ -137,7 +137,7 @@ export function aggro(foe){
 export function towers(dt,foe){
  if(!foe.length)return;
  for(const b of G.blds){
-  const T=TURM[b.k];if(!T||(T.staff&&!b.wk))continue;
+  const T=TURM[b.k];if(!T||(T.staff&&!b.wk)||(T.wall&&!anMauer(G.tt,b)))continue;
   if((b.ca=(b.ca||0)-dt)>0)continue;
   const cx=b.x+b.s/2,cy=b.y+b.s/2;let t=null,bd=T.r;
   for(const f of foe){const d=Math.hypot(f.x-cx,f.y-cy);if(d<bd){bd=d;t=f}}

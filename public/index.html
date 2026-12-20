@@ -239,6 +239,8 @@ body.pon #info{bottom:calc(44vh + 8px)}
 #btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:5px;max-height:44vh;overflow-y:auto;max-width:100%}
 #menuBtn{position:absolute;right:8px;bottom:8px;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#0009;font-size:22px;text-align:center;z-index:4;border:1px solid #ffffff30;box-shadow:0 3px 8px #0006}
 body.pon #menuBtn{bottom:calc(44vh + 14px)}
+#cityBtn{position:absolute;left:8px;bottom:8px;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#0009;font-size:22px;text-align:center;z-index:4;border:1px solid #ffffff30;box-shadow:0 3px 8px #0006}
+body.pon #cityBtn{bottom:calc(44vh + 14px)}
 #compass,#gfxBtn,#flyBtn,#birdBtn{display:none!important}
 #rad{position:absolute;inset:0;pointer-events:none;z-index:4}
 #rad .rd{position:absolute;pointer-events:auto;width:60px;height:60px;min-height:0;padding:2px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#5a7d60,#243a2a);border:1px solid #ffffff55;box-shadow:0 3px 10px #000b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:700 9px/1.05 system-ui;color:#fff;text-align:center;overflow:hidden}
@@ -284,7 +286,7 @@ body.pon #menuBtn{bottom:calc(44vh + 14px)}
  <div id="right"><div id="stat"></div><div id="roles"></div></div>
 <div id="theke"></div>
 <div id="jagd"></div>
- <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="info"></div><div id="net"></div><button id="compass" title="Ansicht zurücksetzen">🧭</button><button id="gfxBtn" title="Grafik &amp; Kamera">⚙️</button><div id="gfxp"></div><button id="flyBtn" title="Vogelflug an/aus">🗺️</button><button id="birdBtn" title="Vogel wählen">🕊️</button><button id="menuBtn" title="Alle Knöpfe">☰</button><div id="rad"></div><div id="spd"><div class="f"></div><div class="k"></div><div class="t"></div></div><div id="hud"></div><div id="stk"><i></i></div></div>
+ <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="info"></div><div id="net"></div><button id="compass" title="Ansicht zurücksetzen">🧭</button><button id="gfxBtn" title="Grafik &amp; Kamera">⚙️</button><div id="gfxp"></div><button id="flyBtn" title="Vogelflug an/aus">🗺️</button><button id="birdBtn" title="Vogel wählen">🕊️</button><button id="menuBtn" title="Rollen-Befehle">☰</button><button id="cityBtn" title="Stadt: Ansicht, Ziele, Pause, Ton">🏛️</button><div id="rad"></div><div id="spd"><div class="f"></div><div class="k"></div><div class="t"></div></div><div id="hud"></div><div id="stk"><i></i></div></div>
  <div id="panel"><div id="btns"></div></div>
 </div>
 <div id="ov"></div>

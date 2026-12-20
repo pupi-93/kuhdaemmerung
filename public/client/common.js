@@ -17,7 +17,7 @@ C.TT=[];C.ZN=new Uint8Array(W*H);C.FL=new Uint8Array(W*H);C.TB=new Int32Array(W*
 export const BT=genMap().tt;
 C.BL=new Map();C.TRIPS=[];C.COV=null;C.covDirty=true;C.BORN=new Map();
 /* Bedienung: mode = Bauart (Gebäude) oder Malart (PAINT); menu = Untermenü; sel = {t:'b'|'r',id} */
-C.menuOpen=false;C.mode=null;C.menu=null;C.sel=null;C.overlay=null;C.histQ=[];C.introShown=false;C.rolePrompted=false;
+C.menuOpen=false;C.cityOpen=false;C.mode=null;C.menu=null;C.sel=null;C.overlay=null;C.histQ=[];C.introShown=false;C.rolePrompted=false;
 export const OVL=[null,'supply','health','safety','joy','flood'],OVN={supply:'⚖️ Versorgung',health:'💧 Wasser',safety:'🛡️ Sicherheit',joy:'🍺 Geselligkeit',flood:'🌊 Flutgebiet'}; /* zuletzt befohlene Ziele eigener Regimenter (nur Anzeige) */
 
 /* ---------- Hilfen ---------- */
