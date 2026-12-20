@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import * as SIM from '../public/sim.js';
 import {use} from '../public/sim/state.js';
 import {addReg,combat,towers,aggro,regTarget} from '../public/sim/combat.js';
-import {TURM,AGGRO} from '../public/sim/data.js';
+import {TURM,AGGRO,STANCE} from '../public/sim/data.js';
 import {seed,loadSave} from './run.mjs';
 
 const leer=G=>{G.regs=[];G._ar=[]};
@@ -53,4 +53,16 @@ test('Posten im Gefecht: Regiment schlägt den Angreifer ohne Befehl',()=>{
  const r=addReg(0,0,100,100,12,1,0);r.tx=100;r.ty=100;const f=addReg(1,-1,104,100,6,-1,0);
  for(let i=0;i<400&&f.men>0;i++){SIM.tick(G)}
  assert.ok(G.regs.every(x=>x.side!==1||x.men<=0)||f.men<6,'Feind wurde bekämpft');
+});
+
+test('Haltungen: Angreifen jagt weit, Stellung halten bleibt stehen',()=>{
+ seed(7);const G=loadSave();use(G);leer(G);G.evs.raid=G.time+100;SIM.command(G,0,{c:'role',r:'feld'},[true]);
+ const r=addReg(0,0,100,100,12,1,0);r.tx=100;r.ty=100;const f=addReg(1,-1,109,100,12,-1,0);
+ aggro([f]);assert.ok(!r.at,'Verteidigen: 9 Felder sind zu weit');
+ SIM.command(G,0,{c:'stance',id:r.id,s:'agg'},[true]);assert.equal(r.st,'agg');aggro([f]);assert.equal(r.at,f.id,'Angreifen: greift an');
+ f.x=100+STANCE.agg.leash+1;aggro([f]);assert.equal(r.at,0);
+ SIM.command(G,0,{c:'stance',id:r.id,s:'hold'},[true]);f.x=102;aggro([f]);assert.ok(!r.at,'Halten: rührt sich nicht');
+ SIM.command(G,0,{c:'stance',id:r.id,s:'def'},[true]);assert.equal(r.st,undefined);
+ SIM.command(G,0,{c:'stance',id:r.id,s:'quatsch'},[true]);assert.equal(r.st,undefined);
+ SIM.command(G,0,{c:'stance',id:r.id,s:'hold'},[true]);const u=SIM.snapshot(G,false).u.find(a=>a[0]===r.id);assert.equal(u[9]>>1,2);
 });

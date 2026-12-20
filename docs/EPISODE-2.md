@@ -110,3 +110,7 @@ Bekannt: Flammen sind nicht gezeichnet (nur Lebensbalken und Meldung). `net.js`/
 | Posten | Der Zielpunkt eines Regiments ist sein Posten. Ein Feind näher als 6 Felder am Posten wird automatisch angegriffen, Verfolgung höchstens 10 Felder vom Posten weg, danach geht es selbst zurück. Neuer Befehl verschiebt den Posten. Fliehende greifen nicht an |
 | Aggro | Feinde im Überfall laufen auf ein eigenes Regiment in 5 Feldern zu, statt nur aufs nächste Gebäude |
 | Szene | `?szene=posten` |
+
+### Haltungen (wie Age of Empires)
+
+Je Regiment im Radialmenü wählbar (`STANCE` in `data.js`, Befehl `stance`): 🛡️ **Verteidigen** (Standard, Aggro 6 / Leine 10), ⚔️ **Angreifen** (11 / 20), ⛰️ **Stellung halten** (greift nie von sich aus an, bleibt stehen). Der Posten ist der Zielpunkt; beim gewählten Regiment zeigt eine Fahne und ein gestrichelter Kreis den Aggro-Radius.

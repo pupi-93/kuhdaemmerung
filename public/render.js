@@ -4,6 +4,8 @@
 import {W,H,GRASS,AUE,FOREST,CLAY,STONE,WATER,BACH,FORD,ROAD,BRIDGE,WALL,GATE,DIKE,BUILD,MAUER,SITES,id,inb,ringCells} from './sim.js';
 import {GFX} from './gfx.js';
 import {drawRider,drawStall} from './draw/reiter.js';
+import {drawPost} from './draw/posten.js';
+import {STANCE} from './sim.js';
 import {drawArrows,stepArrows,addArrows} from './draw/pfeile.js';
 export {addArrows};
 export const BS=12;
@@ -601,7 +603,8 @@ export function render(ctx,st){
   const pc=r.side?null:PCOL[r.owner]||PCOL[0];
   if(selSet.has(r.id)){
    g.strokeStyle='#ffe066';g.lineWidth=2.5;g.beginPath();g.ellipse(sx,sy,46,23,0,0,7);g.stroke();
-   if(Math.hypot(r.tx-r.x,r.ty-r.y)>.6){const q=P(r.tx,r.ty);g.setLineDash([6,5]);line([sx,sy],q,'#ffe066',2);g.setLineDash([]);circ(q[0],q[1],4,'#ffe066')}
+   if(Math.hypot(r.tx-r.x,r.ty-r.y)>.6){const q=P(r.tx,r.ty);g.setLineDash([6,5]);line([sx,sy],q,'#ffe066',2);g.setLineDash([])}
+   if(!r.side)drawPost(g,P,r,STANCE[r.st]||STANCE.def);
    const a=P(r.x+r.fx*1.4,r.y+r.fy*1.4);line([sx,sy],a,'rgba(255,224,102,.8)',3);
   }
   formation(r).forEach(([mx,my],i)=>list.push([D(mx,my),()=>drawMan(mx,my,r,time,i,pc)]));

@@ -1,5 +1,5 @@
 /* Ewig Kölle – Regimenter und Kampf (Formation, Moral, Flanken). */
-import {AGGRO,BUILD,FORMS,TURM,GATE,GOODS,H,LVA,RAIDK,REITER,ROAD,W,WALL,id} from './data.js';
+import {AGGRO,STANCE,BUILD,FORMS,TURM,GATE,GOODS,H,LVA,RAIDK,REITER,ROAD,W,WALL,id} from './data.js';
 import {G,IDX,delB,pop,qadd,rnd,say,setT} from './state.js';
 import {FORDS,riverX} from './map.js';
 import {astar,nearestOf} from './path.js';
@@ -125,9 +125,10 @@ export function aggro(foe){
   if(r.side!==0||r.men<=0)continue;
   if(r.rout){r.at=0;continue}
   const cur=r.at&&IDX.get(r.at);
-  if(cur&&(cur.men<=0||cur.rout||Math.hypot(cur.x-r.tx,cur.y-r.ty)>AGGRO.leash)){r.at=0;r.path=null}
-  if(r.at)continue;
-  let t=null,bd=AGGRO.r;
+  const S=STANCE[r.st]||STANCE.def;
+  if(cur&&(cur.men<=0||cur.rout||!S.r||Math.hypot(cur.x-r.tx,cur.y-r.ty)>S.leash)){r.at=0;r.path=null}
+  if(r.at||!S.r)continue;
+  let t=null,bd=S.r;
   for(const f of foe){if(f.rout||f.men<=0)continue;const d=Math.hypot(f.x-r.tx,f.y-r.ty);if(d<bd){bd=d;t=f}}
   if(t){r.at=t.id;r.path=null;r.charge=r.form==='wedge'?3:1.5}
  }

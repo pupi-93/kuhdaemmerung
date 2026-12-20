@@ -1,5 +1,5 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {BACH,BRIDGE,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {STANCE,BACH,BRIDGE,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
@@ -132,6 +132,7 @@ export function command(state,p,m,online=[]){
   if(!ok){say('Dieses Regiment führt gerade ein anderer Feldherr.',p);return}
   if(m.c==='reg'&&!r.rout){r.tx=Math.max(.5,Math.min(W-.5,+m.x));r.ty=Math.max(.5,Math.min(H-.5,+m.y));r.path=null;r.charge=0;if(Number.isFinite(+m.fx)&&(m.fx||m.fy)){const l=Math.hypot(m.fx,m.fy);r.fx=m.fx/l;r.fy=m.fy/l}}
   if(m.c==='form'&&FORMS[m.f])r.form=m.f;
+  if(m.c==='stance'&&STANCE[m.s]){if(m.s==='def')delete r.st;else r.st=m.s;r.at=0;r.path=null}
   if(m.c==='disband'){
    let back=r.men;for(const h of G.blds.filter(h=>h.k==='hut')){const v=Math.min(back,LV[h.lv].cap-h.res);if(v>0){h.res+=v;back-=v;G.bch.add(h.id)}if(!back)break}
    G.regs.splice(G.regs.indexOf(r),1);IDX.delete(r.id);say('🏠 Das Regiment kehrt nach Hause zurück.',p);

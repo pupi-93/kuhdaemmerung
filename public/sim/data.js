@@ -191,3 +191,8 @@ HIST.fire=['Brand in der Colonia','Mehrstöckige Mietshäuser aus Holz und Lehmf
 export const TURM={watch:{r:7,cd:1.4,dmg:.55,staff:1},roemerturm:{r:9,cd:1.2,dmg:.7},nordtor:{r:8,cd:1.4,dmg:.6}};
 /* Posten = der Zielpunkt des Regiments. Ein Feind näher als r am Posten zieht es an, es folgt höchstens leash vom Posten weg, dann zurück */
 export const AGGRO={r:6,leash:10,pull:5};
+/* Haltung eines Regiments (wie in Age of Empires): r = Aggro-Radius um den Posten, leash = wie weit es dem Feind folgt */
+export const STANCE={def:{n:'Verteidigen',i:'🛡️',r:6,leash:10,d:'greift Feinde nahe am Posten an, kehrt zurück'},
+ agg:{n:'Angreifen',i:'⚔️',r:11,leash:20,d:'jagt Feinde weit und folgt ihnen'},
+ hold:{n:'Stellung halten',i:'⛰️',r:0,leash:0,d:'bleibt stehen, kämpft nur, wer herankommt'}};
+export const STK=Object.keys(STANCE);

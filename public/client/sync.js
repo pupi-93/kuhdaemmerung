@@ -54,7 +54,7 @@ export function onSnap(m){
  }
  const regs=new Map();
  if(m.ar)addArrows(m.ar);
- for(const a of m.u)regs.set(a[0],{id:a[0],side:a[1],owner:a[2],x:a[3],y:a[4],men:a[5],max:a[6],fx:a[7],fy:a[8],form:a[9]?'wedge':'line',morale:a[10],rout:a[11],eng:a[12],hit:a[13],reit:a[14]});
+ for(const a of m.u)regs.set(a[0],{id:a[0],side:a[1],owner:a[2],x:a[3],y:a[4],men:a[5],max:a[6],fx:a[7],fy:a[8],form:a[9]&1?'wedge':'line',st:['def','agg','hold'][a[9]>>1],morale:a[10],rout:a[11],eng:a[12],hit:a[13],reit:a[14]});
  if(C.S)for(const [i,r] of regs){const o=C.S.regs.get(i);if(o&&r.men<o.men)fxAt(r.x,r.y,10,4*(o.men-r.men),{c:'#ffb0a0',s:.8,up:.6,l:.4,r:2})}
  for(const [to,t,h] of m.ev){if(to>=0&&to!==C.me)continue;if(t){say(names(t));evSound(t)}if(h){C.histQ.push(h);snd.play('goal')}}
  const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs,kp:m.kp||(C.S&&C.S.kp)||null,km:m.km??50,rep:m.rep||{},qs:m.qs||{},
