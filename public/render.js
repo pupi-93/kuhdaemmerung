@@ -4,6 +4,8 @@
 import {W,H,GRASS,AUE,FOREST,CLAY,STONE,WATER,BACH,FORD,ROAD,BRIDGE,WALL,GATE,DIKE,BUILD,MAUER,SITES,id,inb,ringCells} from './sim.js';
 import {GFX} from './gfx.js';
 import {drawRider,drawStall} from './draw/reiter.js';
+import {drawArrows,stepArrows,addArrows} from './draw/pfeile.js';
+export {addArrows};
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff','#ff6a8a','#7dff8a','#c58aff'];
@@ -491,6 +493,7 @@ export function fxAt(x,y,z,n,o={}){
 }
 export function fxText(x,y,z,t,c){FXL.push({txt:t,x,y,z,vx:0,vy:0,vz:18,g:0,l:1.4,m:1.4,c:c||'#fff'})}
 export function fxStep(dt){
+ stepArrows(dt);
  for(const p of FXL){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=p.g*20*dt}
  for(let i=FXL.length-1;i>=0;i--)if(FXL[i].l<=0)FXL.splice(i,1);
 }
@@ -611,7 +614,7 @@ export function render(ctx,st){
  }
  list.sort((a,b)=>a[0]-b[0]);
  for(const [,f] of list)f();
- drawFX();
+ drawFX();drawArrows(g,P);
  const bar=(x,y,w,f,c)=>{rect(x-w/2-1,y-1,w+2,5,'#000a');rect(x-w/2,y,w*Math.max(0,f),3,c)};
  for(const b of R.blds)if(b.hp<b.max){const [sx,sy]=P(b.x+b.s/2,b.y+b.s/2,(BH[b.k]||20)+8);if(vis(sx,sy))bar(sx,sy,18+b.s*10,b.hp/b.max,'#7ee55a')}
 }

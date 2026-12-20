@@ -1,5 +1,5 @@
 /* Ewig Kölle – Regimenter und Kampf (Formation, Moral, Flanken). */
-import {BUILD,FORMS,GATE,GOODS,H,LVA,RAIDK,REITER,ROAD,W,WALL,id} from './data.js';
+import {AGGRO,BUILD,FORMS,TURM,GATE,GOODS,H,LVA,RAIDK,REITER,ROAD,W,WALL,id} from './data.js';
 import {G,IDX,delB,pop,qadd,rnd,say,setT} from './state.js';
 import {FORDS,riverX} from './map.js';
 import {astar,nearestOf} from './path.js';
@@ -39,7 +39,9 @@ export function startRaid(){
  say(`⚔️ ${n} Kriegerhaufen der Sugambrer kommen über die ${fy<40?'nördliche':'südliche'} Furt!`,-1,'raid');
 }
 export function regTarget(r){
- if(r.side===0)return[r.tx,r.ty];
+ if(r.side===0){const f=r.at&&IDX.get(r.at);return f&&f.men>0?[f.x,f.y]:[r.tx,r.ty]}
+ /* Aggro: ein eigenes Regiment in der Nähe zieht die Feinde auf sich */
+ if(!r.rout&&G.evs.raid>=G.time){let o=null,od=AGGRO.pull;for(const q of G.regs)if(q.side===0&&q.men>0&&!q.rout){const d=Math.hypot(q.x-r.x,q.y-r.y);if(d<od){od=d;o=q}}if(o)return[o.x,o.y]}
  /* Germanen: über die Furt, dann zum nächsten Gebäude */
  const fy=FORDS.reduce((a,f)=>Math.abs(f-r.y)<Math.abs(a-r.y)?f:a,FORDS[0]);
  if(r.rout||G.evs.raid<G.time)return[Math.min(W-1,riverX(r.y)+30),r.y];
@@ -74,7 +76,7 @@ export function flank(att,def){const dx=att.x-def.x,dy=att.y-def.y,d=Math.hypot(
 export function combat(dt){
  const own=G.regs.filter(r=>r.side===0&&r.men>0),foe=G.regs.filter(r=>r.side===1&&r.men>0);
  let fighting=0;
- stallStep(dt);
+ stallStep(dt);aggro(foe);
  for(const r of G.regs){r.eng=0;r.age+=dt}
  for(const a of [...own,...foe]){
   if(a.rout)continue;
@@ -88,7 +90,6 @@ export function combat(dt){
      if(b.k==='lager')for(const g of GOODS)G.st[g]=Math.max(0,G.st[g]-G.st[g]*.02*dt);
      if(b.hp<=0){say(`🔥 Die Germanen haben ${b.k==='hut'?LVA[b.lv]:BUILD[b.k].n} zerstört!`);delB(b)}}}
    /* eigene Regimenter stürmen auf nahe Feinde zu */
-   if(a.side===0){let n=null,nd=3;for(const o of foe){const d=Math.hypot(o.x-a.x,o.y-a.y);if(d<nd&&!o.rout){nd=d;n=o}}if(n&&!a.path){a.tx=n.x;a.ty=n.y;a.charge=a.form==='wedge'?3:1.5}}
    continue;
   }
   fighting=1;a.eng=t.id;turn(a,Math.atan2(t.y-a.y,t.x-a.x),dt*.7);
@@ -106,8 +107,7 @@ export function combat(dt){
   if(r.morale<20&&!r.rout){r.rout=1;say(r.side?'🏃 Ein Kriegerhaufen der Germanen flieht!':'😱 Ein Regiment flieht!')}
   if(r.rout&&r.side===0){r.morale+=dt*3;const l=nearestOf(r,G.blds.filter(b=>b.k==='watch'||b.k==='lager'));if(l){r.tx=l.x+.5;r.ty=l.y+l.s+.5}if(r.morale>=50){r.rout=0;say('🚩 Das Regiment sammelt sich wieder.')}}
  }
- /* besetzte Wachposten setzen nahen Germanen zu */
- for(const b of G.blds)if(b.k==='watch'&&b.wk)for(const f of foe)if(Math.hypot(f.x-b.x-.5,f.y-b.y-.5)<3.5){f.loss+=.35*b.wk/3*dt;if(f.loss>=1){f.loss-=1;f.men--;f.morale-=100/f.max}}
+ towers(dt,foe);
  /* Regimenter derselben Seite schieben sich auseinander */
  for(let i=0;i<G.regs.length;i++)for(let j=i+1;j<G.regs.length;j++){const a=G.regs[i],b=G.regs[j];if(a.side!==b.side)continue;
   let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>1.1)continue;if(d<.01){dx=.1;dy=.05;d=.11}const k=(1.1-d)*.15/d;a.x-=dx*k;a.y-=dy*k;b.x+=dx*k;b.y+=dy*k}
@@ -116,4 +116,33 @@ export function combat(dt){
  if(G.evs.raid&&!G.regs.some(r=>r.side===1)){G.evs.raid=0;const nm=RAIDK[G.evs.kind||'sug'].n;say(G.evs.plunder?`💰 Die ${nm} ziehen mit ihrer Beute zurück über den Rhein.`:`🏆 Der Überfall der ${nm} ist abgewehrt!${G.evs.kind==='batav'?' Der Bataveraufstand scheitert an der Colonia.':''}`);G.evs.plunder=0;G.evs.kind=0}
  /* Zeitlupe während der Schlacht */
  G.sp+=((fighting?.5:1)-G.sp)*Math.min(1,dt*2);
+}
+
+/* Posten halten (Age-of-Empires-Art): Der Zielpunkt des Regiments ist sein Posten. Ein Feind nahe am Posten wird automatisch angegriffen,
+   das Regiment folgt ihm höchstens AGGRO.leash vom Posten weg und kehrt danach selbst zurück. Befehl des Spielers (neuer Zielpunkt) gilt sofort. */
+export function aggro(foe){
+ for(const r of G.regs){
+  if(r.side!==0||r.men<=0)continue;
+  if(r.rout){r.at=0;continue}
+  const cur=r.at&&IDX.get(r.at);
+  if(cur&&(cur.men<=0||cur.rout||Math.hypot(cur.x-r.tx,cur.y-r.ty)>AGGRO.leash)){r.at=0;r.path=null}
+  if(r.at)continue;
+  let t=null,bd=AGGRO.r;
+  for(const f of foe){if(f.rout||f.men<=0)continue;const d=Math.hypot(f.x-r.tx,f.y-r.ty);if(d<bd){bd=d;t=f}}
+  if(t){r.at=t.id;r.path=null;r.charge=r.form==='wedge'?3:1.5}
+ }
+}
+/* Türme: besetzter Wachposten, Römerturm, Nordtor schießen Pfeile auf Feinde in Reichweite (G._ar wird mit dem Schnappschuss versendet) */
+export function towers(dt,foe){
+ if(!foe.length)return;
+ for(const b of G.blds){
+  const T=TURM[b.k];if(!T||(T.staff&&!b.wk))continue;
+  if((b.ca=(b.ca||0)-dt)>0)continue;
+  const cx=b.x+b.s/2,cy=b.y+b.s/2;let t=null,bd=T.r;
+  for(const f of foe){const d=Math.hypot(f.x-cx,f.y-cy);if(d<bd){bd=d;t=f}}
+  if(!t){b.ca=0;continue}
+  b.ca=T.cd;(G._ar??=[]).push([+cx.toFixed(2),+cy.toFixed(2),+t.x.toFixed(2),+t.y.toFixed(2)]);
+  t.loss+=T.dmg*(T.staff?b.wk/3:1);t.hit=1;
+  while(t.loss>=1&&t.men>0){t.loss-=1;t.men--;t.morale-=100/t.max}
+ }
 }

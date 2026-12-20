@@ -185,3 +185,9 @@ EVN.batav='🐎 Bataveraufstand';EVN.franken='🪓 Frankeneinfall';EVN.fire='�
 HIST.batav=['69/70 n. Chr. – Bataveraufstand','Unter Iulius Civilis erheben sich die Bataver gegen Rom. Ihre Reiterei zieht den Rhein hinauf, auch die romtreuen Ubier werden bedrängt. Eine Mauer um die Stadt hält Reiter auf, in der offenen Ebene sind sie kaum zu stoppen.'];
 HIST.franken=['Frankeneinfälle','Ab dem 3. Jahrhundert setzen fränkische Verbände immer wieder über den Rhein. 259 n. Chr. fallen sie weit ins Reich ein. Die Colonia muss ihre Mauern halten und ihre Reserven vorhalten.'];
 HIST.fire=['Brand in der Colonia','Mehrstöckige Mietshäuser aus Holz und Lehmfachwerk brannten schnell. Die Römer hielten Löschtrupps (vigiles) und Wasservorräte bereit. In Köln fand man Brandschichten unter dem Straßenpflaster.'];
+
+/* ---------- Türme schießen, Regimenter halten ihren Posten ---------- */
+/* r = Reichweite in Feldern, cd = Sekunden zwischen Pfeilen, dmg = Mann je Treffer (Wachposten × besetzte Plätze / 3) */
+export const TURM={watch:{r:7,cd:1.4,dmg:.55,staff:1},roemerturm:{r:9,cd:1.2,dmg:.7},nordtor:{r:8,cd:1.4,dmg:.6}};
+/* Posten = der Zielpunkt des Regiments. Ein Feind näher als r am Posten zieht es an, es folgt höchstens leash vom Posten weg, dann zurück */
+export const AGGRO={r:6,leash:10,pull:5};
