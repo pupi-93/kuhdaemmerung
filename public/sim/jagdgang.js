@@ -1,68 +1,83 @@
-/* Ewig Kölle – Jagdgang (Minigame des Jägers). Der Server würfelt die Tiere aus dem Revier einer Jägerhütte,
-   der Client meldet Schüsse, der Server prüft (Pfeile, Tier war da, lebt noch) und verteilt die Beute. Gleicher Wildbestand wie die Hütte. */
-import {G,qadd,say} from './state.js';
+/* Ewig Kölle – Jagdgang (Action-Minigame des Jägers, Client in public/jagd/). Der Lauf ist endlos, bis die Pfeile weg sind.
+   Der Client meldet höchstens 1×/s einen Zwischenstand (Schüsse, aufgesammelte Pfeile, erlegte Tiere). Der Server prüft, ob das sein kann
+   (Pfeile, Treffer je Pfeil, Tempo, Fell-Glück) und nimmt das Wild aus demselben Revier wie die Hütte. Ausrüstung kauft man mit Fellen. */
+import {G,qadd,say,pay} from './state.js';
+import {can} from './data.js';
 import {lagers,nearestOf,trip} from './path.js';
 import {reviere,wild} from './jagd.js';
 
-/* Tiere. w = Häufigkeit, stock = so viel Wild nimmt es aus dem Revier, fell = Fell-Chance (Kopfschuss: sicher, wenn > 0) */
+/* Tiere. w = Häufigkeit, d = ab welcher Tiefe, stock = so viel Wild nimmt es aus dem Revier, fell = Fell-Chance (Volltreffer: sicher, wenn > 0) */
 export const TIER={
- hase:{n:'Hase',i:'🐇',hp:1,wild:1,fell:0,stock:.3,w:30},
- reh:{n:'Reh',i:'🦌',hp:1,wild:3,fell:.15,stock:1,w:28},
- hirsch:{n:'Hirsch',i:'🦌',hp:2,wild:5,fell:.35,stock:1.5,w:14},
- schwein:{n:'Wildschwein',i:'🐗',hp:2,wild:5,fell:.1,stock:1.5,w:14,wut:1},
- ur:{n:'Auerochse',i:'🐂',hp:3,wild:15,fell:1,stock:4,w:2,gold:1},
- wolf:{n:'Wolf',i:'🐺',hp:1,wild:0,fell:1,stock:0,w:6,gefahr:1},
- baer:{n:'Bär',i:'🐻',hp:3,wild:4,fell:2,stock:0,w:2,gefahr:1}
+ hase:{n:'Hase',i:'🐇',hp:1,wild:1,fell:0,stock:.3,w:30,d:0},
+ reh:{n:'Reh',i:'🦌',hp:1,wild:3,fell:.15,stock:1,w:26,d:0},
+ hirsch:{n:'Hirsch',i:'🦌',hp:2,wild:5,fell:.35,stock:1.5,w:14,d:1},
+ schwein:{n:'Wildschwein',i:'🐗',hp:2,wild:5,fell:.1,stock:1.5,w:14,d:1,wut:1},
+ ur:{n:'Auerochse',i:'🐂',hp:5,wild:15,fell:1,stock:4,w:3,d:4,wut:1},
+ wolf:{n:'Wolf',i:'🐺',hp:1,wild:0,fell:1,stock:0,w:9,d:2,gefahr:1},
+ baer:{n:'Bär',i:'🐻',hp:5,wild:4,fell:2,stock:0,w:3,d:4,gefahr:1},
+ weiss:{n:'Weißer Hirsch',i:'🦌',hp:3,wild:12,fell:3,stock:2,w:0,d:5,legende:1}
 };
 export const TK=Object.keys(TIER);
-export const KOECHER={pfeile:10,cost:{wood:5},tiere:14,dauer:120};
+export const KOECHER={pfeile:12,cost:{wood:5},ruhe:60};
+/* Ausrüstung an der Hütte, kostet Felle aus dem Speicher, gilt für die ganze Stadt */
+export const AUSR={
+ bogen:{n:'Eibenbogen',i:'🏹',t:'spannt schneller',cost:[2,5,9]},
+ koecher:{n:'Großer Köcher',i:'🎯',t:'+4 Pfeile',cost:[2,4,8]},
+ wams:{n:'Lederwams',i:'🦺',t:'+1 Herz',cost:[3,7]},
+ hund:{n:'Jagdhund',i:'🐕',t:'beißt mit, holt Pfeile',cost:[6]}
+};
+export const ausr=()=>G.jaus||{};
 const gangs=()=>G.jg||(G.jg={});
-/* Wild im Revier einer Hütte */
 const bestand=b=>reviere(b).reduce((n,k)=>n+wild(k),0);
-/* aus dem vollsten Waldstück nehmen */
-function nimm(b,v){let rest=v;for(const k of reviere(b).sort((x,y)=>wild(y)-wild(x))){if(rest<=0)break;const d=Math.min(rest,G.wild[k][0]);G.wild[k][0]-=d;rest-=d}}
-/* neuer Jagdgang: Tierliste [Art, erscheint nach s, Spur 0–2 (fern–nah), Richtung ±1, Zufallszahl] */
+/* aus dem vollsten Waldstück nehmen, gibt zurück, wie viel da war */
+function nimm(b,v){let rest=v;for(const k of reviere(b).sort((x,y)=>wild(y)-wild(x))){if(rest<=0)break;const d=Math.min(rest,G.wild[k][0]);G.wild[k][0]-=d;rest-=d}return v-rest}
 export function jagdStart(p,b){
  if(gangs()[p])jagdEnde(p,0);
- let budget=bestand(b),t=1.5;const a=[];
- for(let i=0;i<KOECHER.tiere;i++){
-  const ok=TK.filter(k=>TIER[k].stock<=budget),sum=ok.reduce((n,k)=>n+TIER[k].w,0);let r=Math.random()*sum,k=ok[0];
-  for(const x of ok){r-=TIER[x].w;if(r<=0){k=x;break}}
-  if(!k)break;budget-=TIER[k].stock*.6; /* nicht jedes Tier wird getroffen */
-  a.push([TK.indexOf(k),Math.round(t*10)/10,TIER[k].gefahr?0:Math.random()*3|0,Math.random()<.5?1:-1,Math.round(Math.random()*1000)/1000]);
-  t+=2+Math.random()*3.5;
+ const pf=KOECHER.pfeile+4*(ausr().koecher||0);
+ return gangs()[p]={b:b.id,t0:G.time,tl:G.time,pf,sh:0,pk:0,x:0,hp:0,k:0,fe:0,fx:0,wild:0,fell:0,best:0};
+}
+/* Zwischenstand vom Client: s Schüsse, a aufgesammelte Pfeile, x gefundene Pfeile (Truhen), k erlegte Tiere [Art, Volltreffer, golden, Serie, Fell] */
+export function jagdZug(p,m,hut){
+ const g=gangs()[p];if(!g)return;g.tl=G.time;const el=G.time-g.t0,n=v=>Math.max(0,Math.floor(+v||0));
+ const s=Math.min(n(m.s),g.pf);g.pf-=s;g.sh+=s;
+ const x=Math.min(n(m.x),Math.floor(8+el/4)-g.x);if(x>0){g.x+=x;g.pf+=x}
+ const a=Math.min(n(m.a),g.sh-g.pk);if(a>0){g.pk+=a;g.pf+=a}
+ for(const q of Array.isArray(m.k)?m.k.slice(0,8):[]){
+  const T=TIER[TK[q[0]]];if(!T)continue;
+  /* Plausibel? jeder Pfeil macht höchstens 3 Schaden (Brandpfeil, Doppelpfeil), nicht mehr als 1,5 Tiere je Sekunde */
+  const kopf=!!q[1],need=kopf?1:Math.ceil(T.hp/3);if(g.hp+need>g.sh*1+g.x||g.k+1>2+el*1.5)continue;
+  if(T.legende&&el<30)continue;
+  g.hp+=need;g.k++;
+  const gold=!!q[2]&&!T.gefahr,combo=Math.min(n(q[3]),g.k),bonus=1+Math.min(.5,combo*.1);
+  const da=T.stock&&hut?nimm(hut,T.stock*(gold?1.5:1))/(T.stock*(gold?1.5:1)):1;
+  const w=Math.round(T.wild*bonus*(gold?2:1)*da);
+  /* Fell: sicher bei fell ≥ 1, Volltreffer oder golden; sonst nur so oft, wie das Glück hergibt */
+  const sicher=Math.floor(T.fell)+(gold?1:0)+(kopf&&T.fell>0&&T.fell<1?1:0);g.fx+=T.fell%1;
+  let f=Math.min(n(q[4]),sicher+3);if(f>sicher){const extra=Math.min(f-sicher,Math.floor(g.fx*1.5+1)-g.fe);f=sicher+Math.max(0,extra);g.fe+=Math.max(0,extra)}
+  g.wild+=w;g.fell+=f;g.best=Math.max(g.best,combo);qadd('jagd_'+TK[q[0]]);qadd('jagd');
+  if(gold||T.legende||TK[q[0]]==='baer'||TK[q[0]]==='ur')say(`🏹 Spieler ${p+1} hat ${gold?'einen goldenen ':T.legende?'den ':'einen '}${T.n} erlegt! +${w} 🍖${f?` +${f} 🦊`:''}`);
  }
- gangs()[p]={b:b.id,t0:G.time,a,hp:a.map(x=>TIER[TK[x[0]]].hp),pf:KOECHER.pfeile,wild:0,fell:0,combo:0,best:0};
- return gangs()[p];
 }
-/* Schuss: i = Tier (−1 = daneben), q = Güte (≥ .85 = Kopfschuss). Gibt Ergebnis für die Meldung zurück */
-export function schuss(p,i,q,hut){
- const g=gangs()[p];if(!g||g.pf<=0)return null;g.pf--;
- const x=g.a[i];
- if(!x||g.hp[i]<=0||G.time-g.t0<x[1]-3){g.combo=0;return{miss:1}}
- const T=TIER[TK[x[0]]],kopf=q>=.85;
- g.hp[i]=kopf?0:g.hp[i]-1;
- if(g.hp[i]>0)return{wund:1};
- const bonus=1+Math.min(.5,g.combo*.1);g.combo++;g.best=Math.max(g.best,g.combo);
- const w=Math.round(T.wild*bonus),f=T.fell>=1?Math.floor(T.fell):kopf&&T.fell>0?1:Math.random()<T.fell?1:0;
- g.wild+=w;g.fell+=f;if(T.stock&&hut)nimm(hut,T.stock);qadd('jagd_'+TK[x[0]]);qadd('jagd');
- if(T.gold||TK[x[0]]==='baer')say(`🏹 Spieler ${p+1} hat einen ${T.n} erlegt! +${w} 🍖${f?` +${f} 🦊`:''}`);
- return{tot:1,w,f,kopf};
-}
-/* Ende: Beute zum Speicher. biss = von Wolf oder Bär erwischt: die Hälfte ist weg */
-export function jagdEnde(p,biss){
- const g=gangs()[p];if(!g)return;delete G.jg[p];G._jgW=3; /* Ende noch ein paar Schnappschüsse lang melden */
+/* Ende: Beute zum Speicher. biss = alle Herzen weg: die Hälfte ist weg. d = erreichte Tiefe */
+export function jagdEnde(p,biss,d=0){
+ const g=gangs()[p];if(!g)return;delete G.jg[p];G._jgW=3;
  if(biss){g.wild=Math.floor(g.wild/2);g.fell=Math.floor(g.fell/2)}
- const R=G.jrek||(G.jrek={});
+ const R=G.jrek||(G.jrek={}),tiefe=Math.min(Math.floor(+d||0),Math.floor((G.time-g.t0)/4));
  if(g.best>(R.serie||[0])[0])R.serie=[g.best,p];
  if(g.wild>(R.beute||[0])[0])R.beute=[g.wild,p];
+ if(tiefe>(R.tiefe||[0])[0])R.tiefe=[tiefe,p];
  const b=G.blds.find(o=>o.id===g.b),l=b&&nearestOf(b,lagers());
  for(const [k,v] of [['wild',g.wild],['fell',g.fell]])if(v>0){if(l)trip(b,l,k,v,'out');else G.st[k]=(G.st[k]||0)+v}
  say(biss?`🐺 Erwischt! Der Jäger flieht, die Hälfte der Beute ist weg. Heim kommen ${g.wild} 🍖 ${g.fell} 🦊.`:`🏹 Jagd vorbei: ${g.wild} 🍖${g.fell?` ${g.fell} 🦊`:''} gehen zum Speicher.`,p);
 }
-/* vergessene Jagdgänge (Spieler weg) nach KOECHER.dauer s beenden. Aufruf aus jagd() je Hütte */
-export function jagdZeit(b){const J=G.jg;if(!J)return;for(const p in J)if(J[p].b===b.id&&G.time-J[p].t0>KOECHER.dauer)jagdEnde(+p,0)}
-/* für den Schnappschuss: {Spieler:[Hütte, Start, Tiere, Treffer übrig, Pfeile, Wild, Fell, Serie]} */
-export const jgSnap=()=>(G._jgW&&G._jgW--,{g:Object.fromEntries(Object.entries(G.jg||{}).map(([p,g])=>[p,[g.b,Math.round(g.t0*10)/10,g.a,g.hp,g.pf,g.wild,g.fell,g.combo]])),r:G.jrek||{},
- w:Object.fromEntries(G.blds.filter(b=>b.k==='jaeger').map(b=>[b.id,Math.floor(bestand(b))]))});
+/* Ausrüstung kaufen */
+export function ausrKauf(k){
+ const A=AUSR[k];if(!A)return;const L=G.jaus||(G.jaus={}),lv=L[k]||0;if(lv>=A.cost.length)return;
+ const c={fell:A.cost[lv]};if(!can(G.st,c))return;pay(c);L[k]=lv+1;say(`🏹 Neue Ausrüstung: ${A.i} ${A.n} ${lv+1}`);
+}
+/* vergessene Jagdgänge (Spieler weg, nichts gemeldet) beenden. Aufruf aus jagd() je Hütte */
+export function jagdZeit(b){const J=G.jg;if(!J)return;for(const p in J)if(J[p].b===b.id&&G.time-J[p].tl>KOECHER.ruhe)jagdEnde(+p,0)}
+/* für den Schnappschuss: {g:{Spieler:[Hütte, Start, Pfeile, Wild, Fell]}, r: Rekorde, w: Wild je Hütte, a: Ausrüstung} */
+export const jgSnap=()=>(G._jgW&&G._jgW--,{g:Object.fromEntries(Object.entries(G.jg||{}).map(([p,g])=>[p,[g.b,Math.round(g.t0*10)/10,g.pf,g.wild,g.fell]])),r:G.jrek||{},
+ w:Object.fromEntries(G.blds.filter(b=>b.k==='jaeger').map(b=>[b.id,Math.floor(bestand(b))])),a:ausr()});
 export const revierWild=b=>Math.floor(bestand(b));

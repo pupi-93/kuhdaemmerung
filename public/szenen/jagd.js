@@ -1,23 +1,26 @@
-/* Jagd-Minigame: Jägerhütte tief im Wald, Rolle Jäger, ein Jagdgang mit festen Tieren (Hirsch, Reh, Auerochse, Wolf …) läuft schon.
-   Die Szene stellt den Hirsch in die Mitte und hält den Finger: Zielfernrohr mit gespanntem Bogen. */
+/* Jagd-Minigame: Jägerhütte tief im Wald, Rolle Jäger, ein Jagdgang läuft schon (Action-Jagd von oben).
+   Die Szene stellt einen Hirsch vor den Jäger, ein goldenes Reh daneben, einen Wolf im Anmarsch und hält den Bogen im goldenen Fenster. */
 import {use,addB} from '../sim/state.js';
 import {siteErr} from '../sim/data.js';
-import {jagdStart,TK} from '../sim/jagdgang.js';
+import {jagdStart} from '../sim/jagdgang.js';
 import {openJagd} from '../client/jagd.js';
+import {neu} from '../jagd/tiere.js';
 let hut=0;
-export default {titel:'Jagd: Pirsch am Waldrand',stand:'episode-1-ende',rolle:'jaeger',
+export default {titel:'Jagd: Action-Jagd im Wald',stand:'episode-1-ende',rolle:'jaeger',
  vorher(G){
-  use(G);Object.assign(G.st,{wood:200});
+  use(G);Object.assign(G.st,{wood:200,fell:12});
   let best=null,bv=-1;for(let y=20;y<172;y+=3)for(let x=20;x<172;x+=3){if(siteErr(G.tt,G.tb,G.fl,'jaeger',x,y))continue;let f=0;for(let j=-5;j<=5;j++)for(let i=-5;i<=5;i++)if(G.tt[(y+j)*192+x+i]===2)f++;if(f>bv){bv=f;best=[x,y]}}
-  const b=addB('jaeger',...best);b.wk=2;hut=b.id;
-  const g=jagdStart(0,b),k=n=>TK.indexOf(n);
-  g.a=[[k('hirsch'),.3,1,1,.8],[k('reh'),1.2,2,-1,.7],[k('hase'),2.5,2,1,.2],[k('ur'),4,0,-1,.5],[k('schwein'),6,1,1,.3],[k('wolf'),8,0,1,.6],[k('reh'),10,1,-1,.9],[k('baer'),13,0,-1,.4]];
-  g.hp=g.a.map(x=>[1,1,2,2,3,1,3][x[0]]);
+  const b=addB('jaeger',...best);b.wk=2;hut=b.id;jagdStart(0,b);
  },
  async los(a){
-  /* Hirsch in die Bildmitte, dann halten (Zielfernrohr), kurz ruhig zielen und loslassen */
-  openJagd(hut);await a.warte(1600);const J=a.C.jg;if(!J)return;
-  const h=J.tiere.find(t=>t.k==='hirsch');if(h&&h.st!=='wait'){h.st='graze';h.t=6;h.neck=-1;h.X=(J.cam.x*(810-360))+180+20}
-  const cv=document.querySelector('.jg-cv'),r=cv.getBoundingClientRect(),ev=(t,x,y)=>cv.dispatchEvent(new PointerEvent(t,{bubbles:true,clientX:r.left+x*r.width,clientY:r.top+y*r.height,pointerId:1}));
-  ev('pointerdown',.5,.5);await a.warte(900);
+  openJagd(hut);await a.warte(1200);const J=a.C.jg;if(!J)return;const W=J.W,P=W.P;
+  P.y=-300;P.x=0;W.cam.x=P.x-W.Wd/2;W.cam.y=P.y-W.Hd*.6;W.tiere=[];W.spT=99;
+  const h=neu(W,'hirsch',P.x+10,P.y-46),r=neu(W,'reh',P.x-30,P.y-30,1),w=neu(W,'wolf',P.x+130,P.y-20);
+  h.h=-Math.PI/2;r.h=Math.PI;w.aw=1.1;w.st='kreis';w.t=99;W.tiere.push(h,r,w);
+  W.combo=6;W.comboT=4.5;W.best=6;W.wild=23;W.fell=2;W.lvl=3;W.xp=12;W.upg.brand=1;
+  W.loot.push({k:'fleisch',v:2,x:P.x-14,y:P.y-20,z:8,vz:0,vx:0,vy:0,t:.2},{k:'fell',v:1,x:P.x-22,y:P.y-26,z:4,vz:0,vx:0,vy:0,t:.2});
+  W.boden.push({x:P.x+20,y:P.y+14,a:-.4,t:0});
+  await a.warte(400);W.pop(r.x,r.y-12,'VOLLTREFFER!','#ffd030',1.4);
+  /* Bogen im goldenen Fenster halten (fürs Bild) */
+  setInterval(()=>{if(a.C.jg&&!a.C.jBot){P.zug=.8;P.ziel=h;h.st='idle';h.t=9}},20);
  }};

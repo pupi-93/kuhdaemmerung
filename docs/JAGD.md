@@ -43,3 +43,17 @@ Meldung an alle im Online-Spiel.
 | Tiere, Beute, Rekorde | `sim/jagdgang.js` (`TIER`, `KOECHER`) |
 | Schnappschuss `jg` | `sim/net.js`: laufende Jagdgänge, Rekorde, Wild je Hütte (alle 5 s) |
 | Spiel | `public/jagd/`: `welt.js` (Panorama-Ebenen), `tiere.js` (Aussehen, Verhalten, Trefferzonen), `spiel.js` (wischen = umsehen, halten = zielen, loslassen = Schuss; Zeitlupe, Lockruf, Unruhe) · Töne in `sfx.js` |
+
+## Version 3: Action-Jagd von oben (Grill-Runde 3)
+
+Panorama mit Zielfernrohr war zu träge. Neu, endlos bis die Pfeile weg sind:
+
+| Teil | Umsetzung | Datei |
+|---|---|---|
+| Sicht | Pixel-Wald von oben, Handy hochkant, nach oben = tiefer (Tiefe 0–6, dunkler, wilder) | `jagd/welt.js`, `jagd/bild.js` |
+| Steuerung | Daumen = Joystick (wenig = schleichen). Stehen = Bogen spannt und schießt von selbst (Salve) | `jagd/spiel.js` |
+| Volltreffer | im goldenen Fenster des Rings tippen, oder unbemerkt treffen (Sichtkegel) | `jagd/spiel.js`, `jagd/tiere.js` |
+| Spannung | Pfeile aufsammeln, 3 Herzen (0 = halbe Beute), Karten bei Stufe und Truhe, Jagdfieber ab Serie 5 | `jagd/spiel.js` |
+| Kick | Beute springt raus und fliegt ins Zählwerk, Trefferstopp, Wackeln, Zeitlupe, goldene Tiere, weißer Hirsch, Musik wird schneller | `jagd/bild.js`, `jagd/ton.js` |
+| Ausrüstung | an der Hütte für Felle: Bogen, Köcher, Lederwams, Jagdhund (gilt für die Stadt) | `sim/jagdgang.js` `ausrKauf` |
+| Server | Zwischenstand höchstens 1×/s (`jz`), prüft Pfeile, Schaden je Pfeil, Tempo, Fell-Glück, Wild aus demselben Revier | `sim/jagdgang.js` |
