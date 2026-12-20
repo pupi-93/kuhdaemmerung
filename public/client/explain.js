@@ -52,7 +52,7 @@ export function suggest(){
    [!has('jaeger'),'Bau eine 🏹 Jägerhütte direkt am Waldrand. Tief im Wald lebt mehr Wild.'],
    [has('jaeger')&&C.S.hunger,'Hunger in der Stadt! Schnell auf die Pirsch: 🏹 Jagd.'],
    [st.fell>=2&&!has('schneider'),'Du hast Felle: Eine 🧵 Schneiderei macht Kleidung daraus.'],
-   [has('jaeger'),'🏹 Jagd öffnen: Daumen ziehen = laufen, loslassen = schießen. Golden tippen = Volltreffer, Felle kaufen Ausrüstung.'],
+   [has('jaeger'),'🏹 Jagd öffnen: links laufen, rechts den Bogen nach hinten ziehen und golden loslassen = Volltreffer. Felle kaufen Ausrüstung.'],
    [true,'Der Wald ist nicht unendlich: Wild wächst nur langsam nach.']]
  };
  const t=tips[role].find(([c])=>c);return`${ROLES[role].i} ${t[1]}`;

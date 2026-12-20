@@ -13,12 +13,12 @@ export const TIER={
  hirsch:{n:'Hirsch',i:'🦌',hp:2,wild:5,fell:.35,stock:1.5,w:14,d:1},
  schwein:{n:'Wildschwein',i:'🐗',hp:2,wild:5,fell:.1,stock:1.5,w:14,d:1,wut:1},
  ur:{n:'Auerochse',i:'🐂',hp:5,wild:15,fell:1,stock:4,w:3,d:4,wut:1},
- wolf:{n:'Wolf',i:'🐺',hp:1,wild:0,fell:1,stock:0,w:9,d:2,gefahr:1},
+ wolf:{n:'Wolf',i:'🐺',hp:2,wild:0,fell:1,stock:0,w:9,d:2,gefahr:1},
  baer:{n:'Bär',i:'🐻',hp:5,wild:4,fell:2,stock:0,w:3,d:4,gefahr:1},
  weiss:{n:'Weißer Hirsch',i:'🦌',hp:3,wild:12,fell:3,stock:2,w:0,d:5,legende:1}
 };
 export const TK=Object.keys(TIER);
-export const KOECHER={pfeile:12,cost:{wood:5},ruhe:60};
+export const KOECHER={pfeile:10,cost:{wood:5},ruhe:60};
 /* Ausrüstung an der Hütte, kostet Felle aus dem Speicher, gilt für die ganze Stadt */
 export const AUSR={
  bogen:{n:'Eibenbogen',i:'🏹',t:'spannt schneller',cost:[2,5,9]},

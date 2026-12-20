@@ -3,6 +3,7 @@ import {$,C} from './common.js';
 import {AUSR,KOECHER,TIER,TK,can,costStr,roleLock} from '../sim.js';
 import {cmd} from './net.js';
 import {mountJagd} from '../jagd/spiel.js';
+import {GEGNER} from '../jagd/gegner.js';
 import {snd} from '../sfx.js';
 C.jOpen=null;C.jg=null;C.jEnd=null;C.jWait=0;C.jDone=-1; /* jDone: Start des zuletzt beendeten Jagdgangs (nicht wieder öffnen) */
 const mine=()=>C.S&&C.S.jg&&C.S.jg.g[C.me]||null;
@@ -35,11 +36,11 @@ export function jagdUI(){
  el.innerHTML=`<div class="jg-head"><b>🏹 Jägerhütte</b><small>Wild im Revier: ${w} · 🦊 im Speicher: ${Math.floor(st.fell||0)}</small><button class="jg-x" data-a="x">✕</button></div>
  ${E?`<div class="jg-end${E.biss?' bad':''}">${(m=>`<div class="jg-medal">${m[1]}</div><h2>${E.biss?'🐺 Erwischt! Die Hälfte ist weg.':m[2]+'!'}</h2>`)(MEDAL.find(([n])=>E.w>=n))}
   <p class="jg-big">🍖 ${E.w} ${E.f?`· 🦊 ${E.f}`:''}</p>
-  <div class="jg-cards">${E.kills.map((k,i)=>`<span style="animation-delay:${.3+i*.08}s"${k.kopf||k.gold?' class="kopf"':''}>${TIER[k.k].i}<small>${k.gold?'golden ':''}${TIER[k.k].n}${k.kopf?' ⭐':''}</small></span>`).join('')||'<small>Nichts erlegt. Stehen bleiben, dann schießt der Jäger von selbst.</small>'}</div>
+  <div class="jg-cards">${E.kills.map((k,i)=>(T=>`<span style="animation-delay:${.3+i*.08}s"${k.kopf||k.gold?' class="kopf"':''}>${T.i}<small>${k.gold?'golden ':''}${T.n}${k.kopf?' ⭐':''}</small></span>`)(TIER[k.k]||GEGNER[k.k])).join('')||'<small>Nichts erlegt. Rechts nach hinten ziehen, golden loslassen.</small>'}</div>
   <p>🔥 beste Serie: ${E.best} · 🌲 Tiefe ${E.d} · ⭐ Stufe ${E.lvl}</p><p><small>Die Beute geht zum Speicher.</small></p></div>`
- :`<div class="jg-intro"><p><b>Daumen ziehen</b> = laufen, wenig ziehen = schleichen. <b>Loslassen</b> = der Jäger spannt und schießt von selbst aufs nächste Tier. Blinkt der Ring <b>golden</b>: tippen = <b>Volltreffer</b>. Von hinten unbemerkt treffen auch.</p>
+ :`<div class="jg-intro"><p><b>Links</b> ziehen = laufen, wenig ziehen = schleichen. <b>Rechts</b> nach hinten ziehen = Bogen spannen, der Pfeil fliegt in die Gegenrichtung. <b>Loslassen</b> = Schuss. Ist der Ring <b>golden</b>, gibt's einen <b>Volltreffer</b>. Unbemerkt von hinten auch.</p>
   <p class="jg-tiere">${TK.filter(k=>TIER[k].w).map(k=>`<span>${TIER[k].i}<small>${TIER[k].n}</small></span>`).join('')}</p>
-  <p><small>Pfeile aufsammeln! Je tiefer (nach oben), desto wilder. 🐺🐻🐗 verletzen dich: 3 Herzen, dann ist die Hälfte der Beute weg. Truhen und Stufen geben Gaben.</small></p></div>`}
+  <p><small>Pfeile aufsammeln! Je tiefer (nach oben), desto wilder. 🐺🐻🐗 und ab Tiefe 1 Wilderer und Räuber verletzen dich: 3 Herzen, dann ist die Hälfte der Beute weg. Truhen und Stufen geben Gaben.</small></p></div>`}
  <div class="jg-laden">${laden}</div>
  <p class="jg-rek"><b>Rekorde</b><br>${rek}</p>
  <button class="jg-go" data-a="go" ${ok?'':'disabled'}>${C.jWait?'… in den Wald':E?'🏹 Nochmal auf die Jagd':'🏹 Auf die Jagd'}<small>${lock||`${pf} Pfeile · ${costStr(KOECHER.cost)}${can(st,KOECHER.cost)?'':' – fehlt!'}`}</small></button>`;
