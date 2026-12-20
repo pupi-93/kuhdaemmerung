@@ -9,7 +9,7 @@ vom selben endlichen Wildbestand je Waldstück (`sim/jagd.js`).
 | Rolle | **neue Rolle Jäger** 🏹: baut Jägerhütte und Schneiderei, eigene Aufgaben, Avatar je Epoche (Ubier-Jäger mit Fellumhang, Venator in der CCAA) |
 | Jägerhütte | jagt weiter automatisch; das Minigame jagt im Revier einer Hütte zusätzlich. Beide ziehen vom selben Wildbestand ab |
 | Grenze | Köcher: ein Jagdgang = 10 Pfeile für 5 🪵 |
-| Steuerung | Finger zurückziehen = Bogen spannen und Richtung, loslassen = Schuss. Zu lange gespannt = Zittern |
+| Steuerung | (neu) Wischen = umsehen im Panorama, Halten = zielen mit Zoom (Bogen spannt, Kreis wird grün), Loslassen = Schuss. Zu lange gehalten = Zittern. 📯 Lockruf lässt Wild stehen |
 | Gefahr | Wolf/Bär erwischt dich: Jagdgang endet, die Hälfte der Beute ist weg, restliche Pfeile verloren |
 | Server | Server würfelt die Tiere eines Jagdgangs aus dem Revier, Client meldet Treffer, Server prüft (Treffer ≤ Pfeile, Tier war da) |
 
@@ -42,4 +42,4 @@ Meldung an alle im Online-Spiel.
 | Befehle `jagd`, `schuss`, `biss`, `heim` | am Ende von `sim/commands.js` (mit Freigabe) |
 | Tiere, Beute, Rekorde | `sim/jagdgang.js` (`TIER`, `KOECHER`) |
 | Schnappschuss `jg` | `sim/net.js`: laufende Jagdgänge, Rekorde, Wild je Hütte (alle 5 s) |
-| Spiel | `public/jagdspiel.js` (Canvas, Zeitlupe, Effekte), Töne in `sfx.js` |
+| Spiel | `public/jagd/`: `welt.js` (Panorama-Ebenen), `tiere.js` (Aussehen, Verhalten, Trefferzonen), `spiel.js` (wischen = umsehen, halten = zielen, loslassen = Schuss; Zeitlupe, Lockruf, Unruhe) · Töne in `sfx.js` |

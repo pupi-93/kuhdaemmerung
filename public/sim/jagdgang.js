@@ -15,7 +15,7 @@ export const TIER={
  baer:{n:'Bär',i:'🐻',hp:3,wild:4,fell:2,stock:0,w:2,gefahr:1}
 };
 export const TK=Object.keys(TIER);
-export const KOECHER={pfeile:10,cost:{wood:5},tiere:12,dauer:120};
+export const KOECHER={pfeile:10,cost:{wood:5},tiere:14,dauer:120};
 const gangs=()=>G.jg||(G.jg={});
 /* Wild im Revier einer Hütte */
 const bestand=b=>reviere(b).reduce((n,k)=>n+wild(k),0);
