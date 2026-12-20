@@ -6,6 +6,11 @@ import {GFX} from './gfx.js';
 import {PAVE} from './sim.js';
 import {BAU,BAU_H,drawVehicle,paveTile,rasterGuide} from './draw/strassen.js';
 import {DRAW_WASSER,GCOL_WASSER} from './draw/wasser.js';
+import {drawRider,drawStall} from './draw/reiter.js';
+import {drawPost} from './draw/posten.js';
+import {STANCE} from './sim.js';
+import {drawArrows,stepArrows,addArrows} from './draw/pfeile.js';
+export {addArrows};
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff','#ff6a8a','#7dff8a','#c58aff'];
@@ -18,7 +23,7 @@ export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,r
 export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50,leitung:6,jaeger:24,schneider:26};
+export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50,leitung:6,jaeger:24,schneider:26,pferdestall:26};
 
 export const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -349,6 +354,7 @@ export function drawBuilding(b,o){
    const f=P(x+a+.4,y+c+.25,8);for(let k=0;k<3;k++)circ(f[0]-6+k*6,f[1],2.5,['#ffcf3a','#e85a3a','#9ad04a'][k]);
   });
   break}
+ case'pferdestall':drawStall(g,b,time,{P,prism,gable,faceY,line,TIMBER,THATCH});break;
  case'watch':{
   for(const [px,py] of [[.2,.2],[.8,.2],[.2,.8],[.8,.8]])line(P(x+px,y+py,0),P(x+px,y+py,34),TIMBER,2.6);
   line(P(x+.2,y+.8,4),P(x+.8,y+.8,28),'#5e3b1f',1.4);line(P(x+.8,y+.8,4),P(x+.8,y+.2,28),'#4a2d16',1.4);
@@ -479,6 +485,7 @@ export function formation(r){
  return o;
 }
 function drawMan(x,y,r,time,i,pcol){
+ if(r.reit){const [sx,sy]=P(x,y),[ax]=P(r.x+r.fx,r.y+r.fy),[bx]=P(r.x,r.y);return drawRider(g,sx,sy,r,time,i,pcol,ax<bx)}
  const [sx,sy]=P(x,y),t=time*9+i*1.7+r.id,mv=r.mv,fight=r.eng&&!r.rout;
  g.save();g.translate(sx,sy);g.scale(.62,.62);
  const [ax]=P(r.x+r.fx,r.y+r.fy),[bx]=P(r.x,r.y);if(ax<bx)g.scale(-1,1);
@@ -498,6 +505,7 @@ export function fxAt(x,y,z,n,o={}){
 }
 export function fxText(x,y,z,t,c){FXL.push({txt:t,x,y,z,vx:0,vy:0,vz:18,g:0,l:1.4,m:1.4,c:c||'#fff'})}
 export function fxStep(dt){
+ stepArrows(dt);
  for(const p of FXL){p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=p.g*20*dt}
  for(let i=FXL.length-1;i>=0;i--)if(FXL[i].l<=0)FXL.splice(i,1);
 }
@@ -605,7 +613,8 @@ export function render(ctx,st){
   const pc=r.side?null:PCOL[r.owner]||PCOL[0];
   if(selSet.has(r.id)){
    g.strokeStyle='#ffe066';g.lineWidth=2.5;g.beginPath();g.ellipse(sx,sy,46,23,0,0,7);g.stroke();
-   if(Math.hypot(r.tx-r.x,r.ty-r.y)>.6){const q=P(r.tx,r.ty);g.setLineDash([6,5]);line([sx,sy],q,'#ffe066',2);g.setLineDash([]);circ(q[0],q[1],4,'#ffe066')}
+   if(Math.hypot(r.tx-r.x,r.ty-r.y)>.6){const q=P(r.tx,r.ty);g.setLineDash([6,5]);line([sx,sy],q,'#ffe066',2);g.setLineDash([])}
+   if(!r.side)drawPost(g,P,r,STANCE[r.st]||STANCE.def);
    const a=P(r.x+r.fx*1.4,r.y+r.fy*1.4);line([sx,sy],a,'rgba(255,224,102,.8)',3);
   }
   formation(r).forEach(([mx,my],i)=>list.push([D(mx,my),()=>drawMan(mx,my,r,time,i,pc)]));
@@ -618,7 +627,7 @@ export function render(ctx,st){
  }
  list.sort((a,b)=>a[0]-b[0]);
  for(const [,f] of list)f();
- drawFX();
+ drawFX();drawArrows(g,P);
  const bar=(x,y,w,f,c)=>{rect(x-w/2-1,y-1,w+2,5,'#000a');rect(x-w/2,y,w*Math.max(0,f),3,c)};
  for(const b of R.blds)if(b.hp<b.max){const [sx,sy]=P(b.x+b.s/2,b.y+b.s/2,(BH[b.k]||20)+8);if(vis(sx,sy))bar(sx,sy,18+b.s*10,b.hp/b.max,'#7ee55a')}
 }

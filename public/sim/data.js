@@ -13,7 +13,7 @@ export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:
 export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'},jaeger:{n:'Jäger',i:'🏹'}};
 export const RK=Object.keys(ROLES);
 /* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
-export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger'};
+export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger',pferdestall:'feld'};
 export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
 export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
 export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';
@@ -59,7 +59,9 @@ export const BUILD={
  /* Wassernetz und Jagd (sim/wasser.js, sim/jagd.js) */
  leitung:{n:'Wasserleitung',i:'🚰',s:1,hp:20,cost:{stone:1,clay:1},line:1,d:'Führt Wasser von der Eifelwasserleitung zu Brunnen und Thermen, läuft unter Wegen hindurch'},
  jaeger:{n:'Jägerhütte',i:'🏹',s:1,hp:60,cost:{wood:25},jobs:2,out:'wild',amt:3,t:18,need:'forest',jagd:1,d:'am Wald. Wild ist Nahrung, selten gibt es Felle. Das Wild wächst nur langsam nach'},
- schneider:{n:'Schneiderei',i:'🧵',s:1,hp:60,cost:{wood:30,clay:10},jobs:2,inp:{fell:2},out:'kleid',amt:2,t:24,d:'2 🦊 → 2 👕 Kleidung. Häuser ab Langhaus werden zufriedener, Händler zahlen gut'}
+ schneider:{n:'Schneiderei',i:'🧵',s:1,hp:60,cost:{wood:30,clay:10},jobs:2,inp:{fell:2},out:'kleid',amt:2,t:24,d:'2 🦊 → 2 👕 Kleidung. Häuser ab Langhaus werden zufriedener, Händler zahlen gut'},
+ /* Reiterei (Epoche 2) */
+ pferdestall:{n:'Pferdestall',i:'🐎',s:2,hp:120,cost:{wood:50,stone:10},jobs:2,d:'Besetzt: zieht aus 3 🌾 je ein Pferd (bis 8). Bei 4 Pferden wird das nächste Regiment am Wachposten ein schnelles Reiter-Regiment'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */
@@ -187,3 +189,27 @@ export const BRUECKE={bach:{wood:4},furt:{wood:8,stone:4}}; /* Aufpreis für Br�
 /* Straßenraster der Colonia: Cardo (Hohe Straße, Nord-Süd) und Decumanus (Schildergasse, Ost-West), Raster alle n Felder in der Mauer */
 export const RASTER={cx:46+O,cy:43+O,n:4,axis:.08,grid:.05,pave:.02};
 export const VEH={stall:{v:1,n:4,spd:1.6,eat:'grain'},wagner:{v:2,n:3,spd:2.5,eat:'wood'}}; /* v: 1 = Esel, 2 = Karren */
+
+/* ---------- Reiterei, Bataveraufstand, Frankeneinfälle, Brand (Epoche 2) ---------- */
+/* Reiter-Regiment: schneller, stark gegen Fußvolk, schwach gegen die Linie und gegen Mauern. horses = Pferde aus dem Stall je Regiment */
+export const REITER={men:10,horses:4,spd:1.8,vsFoot:1.45,vsLine:.85,wall:.4,grain:3,t:36,cap:8};
+/* Angreifer: n = Name, vs = „über den Rhein“-Text. Bataver: Warnung 2 Minuten, Reiterei, Mauer nötig */
+export const RAIDK={sug:{n:'Sugambrer',i:'⚔️'},batav:{n:'Bataver',i:'🐎'},franken:{n:'Franken',i:'🪓'}};
+export const WARN2=120;
+/* Brand: Nachbarschaft in Feldern, Löschwirkung je Brunnen / besetzter Wachposten, Schaden in Lebenspunkten je Sekunde */
+export const FIRE={r:2.6,burn:1.6,well:.05,watch:.07,spread:.06,minLv:3};
+EVN.batav='🐎 Bataveraufstand';EVN.franken='🪓 Frankeneinfall';EVN.fire='🔥 Brand';
+HIST.batav=['69/70 n. Chr. – Bataveraufstand','Unter Iulius Civilis erheben sich die Bataver gegen Rom. Ihre Reiterei zieht den Rhein hinauf, auch die romtreuen Ubier werden bedrängt. Eine Mauer um die Stadt hält Reiter auf, in der offenen Ebene sind sie kaum zu stoppen.'];
+HIST.franken=['Frankeneinfälle','Ab dem 3. Jahrhundert setzen fränkische Verbände immer wieder über den Rhein. 259 n. Chr. fallen sie weit ins Reich ein. Die Colonia muss ihre Mauern halten und ihre Reserven vorhalten.'];
+HIST.fire=['Brand in der Colonia','Mehrstöckige Mietshäuser aus Holz und Lehmfachwerk brannten schnell. Die Römer hielten Löschtrupps (vigiles) und Wasservorräte bereit. In Köln fand man Brandschichten unter dem Straßenpflaster.'];
+
+/* ---------- Türme schießen, Regimenter halten ihren Posten ---------- */
+/* r = Reichweite in Feldern, cd = Sekunden zwischen Pfeilen, dmg = Mann je Treffer (Wachposten × besetzte Plätze / 3) */
+export const TURM={watch:{r:7,cd:1.4,dmg:.55,staff:1},roemerturm:{r:9,cd:1.2,dmg:.7},nordtor:{r:8,cd:1.4,dmg:.6}};
+/* Posten = der Zielpunkt des Regiments. Ein Feind näher als r am Posten zieht es an, es folgt höchstens leash vom Posten weg, dann zurück */
+export const AGGRO={r:6,leash:10,pull:5};
+/* Haltung eines Regiments (wie in Age of Empires): r = Aggro-Radius um den Posten, leash = wie weit es dem Feind folgt */
+export const STANCE={def:{n:'Verteidigen',i:'🛡️',r:6,leash:10,d:'greift Feinde nahe am Posten an, kehrt zurück'},
+ agg:{n:'Angreifen',i:'⚔️',r:11,leash:20,d:'jagt Feinde weit und folgt ihnen'},
+ hold:{n:'Stellung halten',i:'⛰️',r:0,leash:0,d:'bleibt stehen, kämpft nur, wer herankommt'}};
+export const STK=Object.keys(STANCE);

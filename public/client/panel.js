@@ -1,7 +1,7 @@
 /* Ewig Kölle – Client: Menü unten: Knöpfe je Lage (Bauen, Auswahl, Rollen-Aktionen) und obere Leiste. */
 import {$,C,OVL,OVN,RL,buildingAt,canCmdReg,fxAt,fxText,myRole,pct,say,selObj,ssn} from './common.js';
 import {BARTIP,GTIP,buildTip,suggest} from './explain.js';
-import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,W,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
+import {STANCE,BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,W,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
 import {Online,cmd} from './net.js';
 import {dndInfo,dndStart} from './dnd.js';
 import {esc,ov,showGoals,showHist} from './screens.js';
@@ -66,6 +66,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   const mine=canCmdReg(o);
   info=`${o.side?'Germanen':'Regiment'} · ${o.men}/${o.max} Mann · Moral ${o.morale} %${o.rout?' · flieht':''}${mine?' · Boden antippen oder vom Regiment wegziehen (Ziel + Blickrichtung)':''}`;
   if(mine){for(const [k,f] of Object.entries(FORMS))add(`${k==='line'?'▬':'▲'} ${f.n}`,k==='line'?'hält stand':'stürmt stark',()=>cmd({c:'form',id:o.id,f:k}),false,o.form===k);
+   for(const [k,s] of Object.entries(STANCE))add(`${s.i} ${s.n}`,s.d,()=>cmd({c:'stance',id:o.id,s:k}),false,(o.st||'def')===k);
    add('🏠 Auflösen','Männer kehren heim',()=>{cmd({c:'disband',id:o.id});C.sel=null})}
   add('✕ Abwählen','',()=>C.sel=null);
  }else if(o){

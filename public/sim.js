@@ -1,6 +1,7 @@
 /* Ewig Kölle – Spielsimulation. Diese Datei sammelt nur die öffentlichen Teile aus public/sim/.
    Läuft autoritativ im Durable Object (src/room.js) und im Solo-Modus im Browser. */
 export {AUE,BACH,BK,BRIDGE,BUILD,CLAY,DIKE,DK,DRINK,DT,EVN,FAME,FEST,FORD,FOREST,FORMS,GATE,GNAME,GOODS,GRASS,H,HIST,ICON,KACT,KOEBES,KRANZ,LV,MSK,MSN,NEEDN,PAINT,REG,RK,ROAD,ROLES,SEAS,SEASON,STONE,TRADES,VERSION,W,WALL,WATER,YEAR,broleOf,buildable,can,costStr,coverage,id,inb,MAUER,SITES,SK,ringCells,siteAt,roleLock,roleOf,season,siteErr,walkable,yearOf,yearStr} from './sim/data.js';
+export {STANCE,STK} from './sim/data.js';
 export {FORDS,ISLE,genMap,riverX} from './sim/map.js';
 export {STN} from './sim/economy.js';
 export {AUSR,KOECHER,TIER,TK,revierWild} from './sim/jagdgang.js';
