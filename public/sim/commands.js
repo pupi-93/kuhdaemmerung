@@ -52,7 +52,7 @@ export function command(state,p,m,online=[]){
  }
  if(m.c==='serve'){
   if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk||!DRINK[m.d])return;
-  const o=b.ord=b.ord||[],i=o.findIndex(q=>q.d===m.d);
+  const o=b.ord=b.ord||[],i=Number.isInteger(m.i)&&o[m.i]&&o[m.i].d===m.d?m.i:o.findIndex(q=>q.d===m.d);
   if(i<0){if(o.length){o.shift();mood(b,-5);b.combo=0;G.qst.streak=0;say('🤦 Köbes: „Dat hätt keiner bestellt!“ Der Gast geht beleidigt.',p)}return}
   if(G.st[m.d]<1&&!(m.d==='beer'&&b.kz&&b.kz.length)){say(`🍺 Köbes: „${DRINK[m.d][1]} es alle!“ Erst muss Nachschub in den Speicher.`,p);return}
   /* Kölsch kommt zuerst aus dem Kranz: frisch gezapft, gutes Krönchen = bessere Stimmung */

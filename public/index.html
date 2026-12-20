@@ -127,9 +127,16 @@ button.on{background:#b9782a}
 @keyframes jgfade{0%{opacity:0}100%{opacity:1}}
 #theke .tk-ui{display:flex;flex-direction:column;gap:6px}
 #theke .tk-zapf{display:flex;flex-direction:column;align-items:center;gap:3px}
-#tkpix{position:static;inset:auto;height:auto;width:min(100%,512px,60vh);aspect-ratio:2/1;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #1c1008;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+#theke .tk-scene{position:relative;width:min(100%,640px,72vh)}
+#theke .tk-lay{position:absolute;inset:0;pointer-events:none}
+#theke .tk-ob{position:absolute;top:6%;transform:translateX(-50%);background:#fff8e6;color:#222;border-radius:8px;padding:1px 4px 2px;font-size:clamp(12px,3.4vw,18px);line-height:1.1;text-align:center;box-shadow:0 2px 0 #0005}
+#theke .tk-ob i{display:block;width:100%;height:3px;background:#0003;border-radius:2px;overflow:hidden}#theke .tk-ob em{display:block;height:100%;background:#4caf50}
+#theke .tk-ob.hurry{animation:tkwob .4s infinite alternate}@keyframes tkwob{to{transform:translate(-50%,-3px)}}#theke .tk-ob.hurry em{background:#e04030}
+#theke .tk-sp{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#2a1a10;border-radius:10px;padding:3px 7px;font:700 clamp(11px,2.8vw,14px) system-ui;max-width:60%;width:max-content;box-shadow:0 2px 0 #0006;animation:tksp 2.2s forwards}
+@keyframes tksp{0%{opacity:0;margin-top:6px}10%{opacity:1;margin-top:0}80%{opacity:1}100%{opacity:0;margin-top:-8px}}
+#tkpix{position:static;inset:auto;height:auto;width:100%;aspect-ratio:2/1;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #1c1008;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
 #theke .tk-zmsg{font:600 12px system-ui;color:#f6dc7a;min-height:16px;text-align:center}
-#theke .tk-act{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#theke .tk-act{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 #theke .tk-act button{background:linear-gradient(#b9782a,#8a5418);border:0;border-radius:10px;color:#fff;padding:8px 4px;font:700 13px system-ui;box-shadow:0 3px 0 #0006}
 #theke .tk-act button small{display:block;font-weight:400;font-size:11px;opacity:.9}
 #theke .tk-act button:disabled{filter:grayscale(.8);opacity:.5}
