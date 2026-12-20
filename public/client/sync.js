@@ -8,7 +8,7 @@ import {music} from '../music.js';
 import {reloadNew} from './net.js';
 import {snd} from '../sfx.js';
 import {theke} from './theke.js';
-import {jagdUI} from './jagd.js';
+import {jagdUI,jagdSchmuck} from './jagd.js';
 export function onMsg(m){
  if(m.t==='sleep'){C.asleep=true;netMsg(m.m);return}
  if(m.t==='where'){C.where=m;return}
@@ -63,7 +63,7 @@ export function onSnap(m){
  const last=C.snaps[C.snaps.length-1];
  if(last&&last.ts>=s.ts)C.snaps[C.snaps.length-1]=s;else C.snaps.push(s);
  if(C.snaps.length>30)C.snaps.shift();
- C.S=s;if(C.kOpen)theke();if(C.jOpen)jagdUI();music.set({evs:s.evs,era:s.era,paused:s.paused,season:season(s.ts)});
+ C.S=s;if(C.kOpen)theke();if(C.jOpen)jagdUI();jagdSchmuck();music.set({evs:s.evs,era:s.era,paused:s.paused,season:season(s.ts)});
  if(!C.camSet){const c=[...C.BL.values()].find(b=>b.k==='lager');if(c){focus(c.x+1,c.y+1);C.camSet=true}}
  if(m.full)C.lastUI='';
 }

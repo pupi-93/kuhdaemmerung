@@ -590,7 +590,7 @@ export function render(ctx,st){
    if(be<1){g.save();g.translate(sx,sy);g.scale(be,be);g.translate(-sx,-sy);drawBuilding(b,o);g.restore()}
    else if(useSpr&&b.hp>=b.max){const s2=b.s*TW*.75+34,top=((BH[b.k]||20)+60+b.s*TH*.6)*Math.max(1,VIEW.k),bot=b.s*TH*.75*Math.max(1,VIEW.k)+16;
     const qa=Math.round(VIEW.a/.05)*.05,qk=Math.round(VIEW.k/.02)*.02; /* beim Drehen: Bild nur alle 3° neu */
-    blit(sprite(['b',b.id,b.k,b.lv,b.res<=1,b.wk,b.prog,b.st,b.ok,season,qa,qk].join(),-s2,-top,2*s2,top+bot,()=>{const a0=VIEW.a,k0=VIEW.k;VIEW.a=qa;VIEW.k=qk;
+    blit(sprite(['b',b.id,b.k,b.lv,b.res<=1,b.wk,b.prog,b.st,b.ok,b.tx,season,qa,qk].join(),-s2,-top,2*s2,top+bot,()=>{const a0=VIEW.a,k0=VIEW.k;VIEW.a=qa;VIEW.k=qk;
      try{const q=P(b.x+b.s/2,b.y+b.s/2);g.translate(-q[0],-q[1]);drawBuilding(b,o)}finally{VIEW.a=a0;VIEW.k=k0}}),sx,sy)}
    else drawBuilding(b,o)}]);
  }

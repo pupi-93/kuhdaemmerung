@@ -16,7 +16,17 @@ export const DRAW_WASSER={
   h.line(h.P(x+.82,y+.3,0),h.P(x+.82,y+.3,12),'#4a3020',1.4);h.line(h.P(x+.82,y+.9,0),h.P(x+.82,y+.9,12),'#4a3020',1.4);
   h.line(h.P(x+.82,y+.3,11),h.P(x+.82,y+.9,11),'#4a3020',1.2);
   h.poly([h.P(x+.84,y+.38,11),h.P(x+.84,y+.6,11),h.P(x+.84,y+.58,4),h.P(x+.84,y+.4,5)],'#a8703a');
-  h.poly([h.P(x+.84,y+.66,11),h.P(x+.84,y+.84,11),h.P(x+.84,y+.82,5),h.P(x+.84,y+.68,6)],'#8a5a30')},
+  h.poly([h.P(x+.84,y+.66,11),h.P(x+.84,y+.84,11),h.P(x+.84,y+.82,5),h.P(x+.84,y+.68,6)],'#8a5a30');
+  /* Trophäen an der Front: Geweih, Hörner, Felle */
+  const T=b.tro?Object.keys(b.tro):[];T.slice(0,5).forEach((k,i)=>{const q=h.P(x+.24+i*.12,y+.8,6+(i%2)*1.5),c={weiss:'#f4f4ff',gold:'#f0c030',ur:'#efe6d2',hirsch:'#d8c8a0',baer:'#5a3a22',wolf:'#8a8a90'}[k];
+   if(k==='baer'||k==='wolf')h.poly([[q[0]-2.5,q[1]-2],[q[0]+2.5,q[1]-2],[q[0]+2,q[1]+2.5],[q[0]-2,q[1]+2.5]],c);
+   else if(k==='ur'){h.line([q[0]-3,q[1]-2],[q[0]-1,q[1]],c,1.2);h.line([q[0]+3,q[1]-2],[q[0]+1,q[1]],c,1.2)}
+   else{h.line([q[0]-3,q[1]-3],q,c,1);h.line([q[0]+3,q[1]-3],q,c,1);h.line([q[0]-2,q[1]-1.5],[q[0]-3.5,q[1]-1.5],c,.8);h.line([q[0]+2,q[1]-1.5],[q[0]+3.5,q[1]-1.5],c,.8);if(k==='gold'||k==='weiss')h.circ(q[0],q[1]-4,1,'#fff8c0')}});
+  /* Wolfsrudel lauert vor der Hütte (steht im zwischengespeicherten Bildchen, daher fest) */
+  [[.05,.95,1],[.95,1.05,-1],[.45,1.2,1],[1.05,.45,-1]].slice(0,b.wf||0).forEach(([dx,dy,f])=>{const q=h.P(x+dx,y+dy,0);
+   h.ell(q[0],q[1],4.5,1.6,'rgba(0,0,0,.3)');h.poly([[q[0]-4*f,q[1]-4.5],[q[0]+3*f,q[1]-4.5],[q[0]+3*f,q[1]-1.5],[q[0]-4*f,q[1]-1.5]],'#7a7a80');
+   h.line([q[0]-3*f,q[1]-1.5],[q[0]-3*f,q[1]],'#5a5a60',1);h.line([q[0]+2*f,q[1]-1.5],[q[0]+2*f,q[1]],'#5a5a60',1);
+   h.circ(q[0]+4*f,q[1]-5.5,2,'#8a8a90');h.poly([[q[0]+3*f,q[1]-7],[q[0]+3.6*f,q[1]-9],[q[0]+4.4*f,q[1]-7]],'#6a6a70');h.line([q[0]-4*f,q[1]-4],[q[0]-6.5*f,q[1]-5.5],'#6a6a70',1.4);h.circ(q[0]+4.9*f,q[1]-5.8,.6,'#ffd040')})},
  /* Schneiderei: kleines Haus, Webrahmen mit Tuch davor */
  schneider(b,o,h){const {x,y}=b;
   h.prism(x+.15,y+.2,x+.75,y+.7,0,11,'#d8c8a0');h.gable(x+.15,y+.2,x+.75,y+.7,11,10,'#b5533a','#d8c8a0',true);h.faceY(x+.38,x+.52,y+.7,0,8,'#3b2414');

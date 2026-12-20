@@ -20,8 +20,20 @@ export function reviere(b){const r=JAGD.r,o=new Set();
 /* Wild im ganzen Jagdgebiet (für die Anzeige) */
 export const wildNear=b=>reviere(b).reduce((n,k)=>n+wild(k),0);
 /* ein Jagdgang. Aufruf aus economy.produce statt der normalen Herstellung. st 8 = kein Wild mehr */
+/* Wolfsrudel: ist das Revier einer Hütte leergejagt, kommen Wölfe an die Stadt und reißen alle 12 s Vorräte.
+   Nach 150 s ziehen sie weiter. Vertreiben: im Jagd-Minigame die Wölfe erlegen (jagdgang.wolfWeg) */
+export const WOLF={p:1/300,n:3,biss:12,dauer:150};
+const ESSEN=['wild','fish','bread'];
+function rudel(b,dt){
+ const R=G.wolf;
+ if(!R){if(wildNear(b)<1.5&&G.time>(G.wolfT||0)&&Math.random()<dt*WOLF.p){G.wolf={b:b.id,n:WOLF.n,t:G.time,nb:G.time+WOLF.biss};G.wolfT=G.time+600;
+   say('🐺 Ein Wolfsrudel kommt aus dem leeren Wald an die Stadt! Der Jäger muss es vertreiben (🏹 Jagd).')}return}
+ if(R.b!==b.id)return;
+ if(G.time>=R.nb){R.nb=G.time+WOLF.biss;let n=2*R.n;for(const k of ESSEN){const d=Math.min(n,G.st[k]||0);G.st[k]-=d;n-=d}}
+ if(G.time-R.t>WOLF.dauer){delete G.wolf;say('🐺 Die Wölfe sind weitergezogen – satt von unseren Vorräten.')}
+}
 export function jagd(b,dt,st){
- const d=BUILD[b.k];jagdZeit(b);
+ const d=BUILD[b.k];jagdZeit(b);rudel(b,dt);
  if(!st){
   let best=-1,bv=1;for(const k of reviere(b)){const v=wild(k);if(v>=bv){bv=v;best=k}}
   if(best<0)st=8;

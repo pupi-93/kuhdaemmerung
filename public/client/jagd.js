@@ -6,6 +6,9 @@ import {mountJagd} from '../jagd/spiel.js';
 import {GEGNER} from '../jagd/gegner.js';
 import {snd} from '../sfx.js';
 C.jOpen=null;C.jg=null;C.jEnd=null;C.jWait=0;C.jDone=-1; /* jDone: Start des zuletzt beendeten Jagdgangs (nicht wieder öffnen) */
+/* Trophäen und Wolfsrudel an die Hütten hängen (für das Bild in der Stadt, draw/wasser.js) */
+export function jagdSchmuck(){const J=C.S&&C.S.jg;if(J)C.jgL=J;const L=C.jgL;if(!L)return;
+ for(const b of C.BL.values())if(b.k==='jaeger'){b.tro=(L.t||{})[b.id];b.wf=L.wf&&L.wf[0]===b.id?L.wf[1]:0;b.tx=JSON.stringify([b.tro,b.wf])}}
 const mine=()=>C.S&&C.S.jg&&C.S.jg.g[C.me]||null;
 export function openJagd(id){C.jOpen=id;C.sel=null;C.menuOpen=false;C.jEnd=null;C.jKey='';jagdUI()}
 export function closeJagd(){if(C.jg){C.jg.heim();return}C.jOpen=null;const el=$('jagd');el.style.display='none';el.classList.remove('spielt');C.lastUI=''}
@@ -24,11 +27,11 @@ export function jagdUI(){
  if(C.jg)return; /* läuft: Spiel nicht neu bauen */
  const g0=mine(),g=g0&&g0[1]!==C.jDone?g0:null,A=C.S.jg.a||{};
  if(g&&!C.jEnd){C.jWait=0;el.classList.add('spielt');el.innerHTML=`<div class="jg-host"></div><button class="jg-heim" data-a="x">⏏ Heim</button>`;
-  C.jg=mountJagd(el.querySelector('.jg-host'),{TIER,TK,ausr:A,pfeile:g[2],bestand:(C.S.jg.w||{})[b.id]||0,ep:(C.S.era||0)>=1?1:0,
+  const wf=C.S.jg.wf;C.jg=mountJagd(el.querySelector('.jg-host'),{TIER,TK,ausr:A,pfeile:g[2],rudel:wf&&wf[0]===b.id?wf[1]:0,bestand:(C.S.jg.w||{})[b.id]||0,ep:(C.S.era||0)>=1?1:0,
    send:m=>cmd(m),ende,sound:n=>snd.play(n)});
   el.onpointerdown=ev=>{if(ev.target.closest('[data-a=x]')){ev.preventDefault();C.jg&&C.jg.heim()}};return}
  const w=(C.S.jg.w||{})[b.id]??'?',R=C.S.jg.r||{},lock=roleLock(C.S.roles,C.me,'jaeger'),st=C.S.st,ok=!lock&&can(st,KOECHER.cost)&&!C.jWait;
- const key=JSON.stringify([w,R,lock,ok,C.jEnd,b.id,A,st.fell|0]);if(key===C.jKey)return;C.jKey=key;
+ const key=JSON.stringify([w,R,lock,ok,C.jEnd,b.id,A,st.fell|0,C.S.jg.wf,(C.S.jg.t||{})[b.id]]);if(key===C.jKey)return;C.jKey=key;
  const rek=[R.serie&&`🔥 längste Serie: ${R.serie[0]} (Spieler ${R.serie[1]+1})`,R.beute&&`🍖 größte Beute: ${R.beute[0]} (Spieler ${R.beute[1]+1})`,R.tiefe&&`🌲 tiefster Gang: Tiefe ${R.tiefe[0]} (Spieler ${R.tiefe[1]+1})`].filter(Boolean).join('<br>')||'noch keine';
  const E=C.jEnd,pf=KOECHER.pfeile+4*(A.koecher||0);
  const laden=Object.entries(AUSR).map(([k,a])=>{const lv=A[k]||0,max=lv>=a.cost.length,c=max?0:a.cost[lv];
@@ -41,6 +44,8 @@ export function jagdUI(){
  :`<div class="jg-intro"><p><b>Links</b> ziehen = laufen, wenig ziehen = schleichen. <b>Rechts</b> nach hinten ziehen = Bogen spannen, der Pfeil fliegt in die Gegenrichtung. <b>Loslassen</b> = Schuss. Ist der Ring <b>golden</b>, gibt's einen <b>Volltreffer</b>. Unbemerkt von hinten auch.</p>
   <p class="jg-tiere">${TK.filter(k=>TIER[k].w).map(k=>`<span>${TIER[k].i}<small>${TIER[k].n}</small></span>`).join('')}</p>
   <p><small>Pfeile aufsammeln! Je tiefer (nach oben), desto wilder. 🐺🐻🐗 und ab Tiefe 1 Wilderer und Räuber verletzen dich: 3 Herzen, dann ist die Hälfte der Beute weg. Truhen und Stufen geben Gaben.</small></p></div>`}
+ ${(C.S.jg.wf&&C.S.jg.wf[0]===b.id)?`<p class="jg-wolf">🐺 ${C.S.jg.wf[1]} Wölfe reißen unsere Vorräte! Auf die Jagd und sie erlegen.</p>`:''}
+ ${(t=>t?`<p class="jg-troph"><b>Trophäenwand</b><br>${Object.entries(t).map(([k,n])=>`<span>${k==='gold'?'✨':TIER[k].i}<small>${k==='gold'?'golden':TIER[k].n} ×${n}</small></span>`).join('')}</p>`:'')((C.S.jg.t||{})[b.id])}
  <div class="jg-laden">${laden}</div>
  <p class="jg-rek"><b>Rekorde</b><br>${rek}</p>
  <button class="jg-go" data-a="go" ${ok?'':'disabled'}>${C.jWait?'… in den Wald':E?'🏹 Nochmal auf die Jagd':'🏹 Auf die Jagd'}<small>${lock||`${pf} Pfeile · ${costStr(KOECHER.cost)}${can(st,KOECHER.cost)?'':' – fehlt!'}`}</small></button>`;

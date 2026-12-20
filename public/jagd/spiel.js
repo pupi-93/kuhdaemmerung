@@ -2,7 +2,7 @@
    nach hinten ziehen (Pfeil fliegt in die Gegenrichtung), loslassen = Schuss. Loslassen, wenn der Ring golden ist = Volltreffer, unbemerkt auch.
    Pfeile aufsammeln, Beute fällt raus, Serie → Jagdfieber, Stufen → Karten. Endlos, bis die Pfeile weg oder die Herzen leer sind. */
 import {frei,schieb,tiefe,truheBei,Z,NAMEN} from './welt.js';
-import {tiereSchritt,spawner,radius,aufgeschreckt} from './tiere.js';
+import {tiereSchritt,spawner,radius,aufgeschreckt,neu} from './tiere.js';
 import {T,musik,vib} from './ton.js';
 import {zeichne} from './bild.js';
 import {GEGNER,feindSchritt,gegnerSpawn} from './gegner.js';
@@ -20,6 +20,7 @@ export function mountJagd(host,api){
  const W={TIER:{...api.TIER,...GEGNER},feind:[],B:{on:0},TK:api.TK,P,tiere:[],flug:[],boden:[],loot:[],parts:[],pops:[],flieg:[],zeit:0,laerm:0,puls:0,bestand:api.bestand,genutzt:0,
   combo:0,comboT:0,best:0,xp:0,lvl:1,upg:{},kills:[],wild:0,fell:0,pend:{s:0,a:0,x:0,k:[]},offen:new Set(),cam:{x:-90,y:-200},shake:0,stop:0,slow:0,pause:0,
   maxT:0,banner:null,meldung:null,ep:api.ep||0,J:{on:0},hund:A.hund?{x:-10,y:4,ph:0,f:1,st:'folg'}:null,ende:0,sendT:0,s:3,Wd:180,Hd:300};
+ if(api.rudel>0)setTimeout(()=>{for(let i=0;i<api.rudel;i++){const a=neu(W,'wolf',-50+i*40,-110-i*8);a.aw=1.2;a.st='kreis';a.t=2+i;a.wink=i%2?1:-1;W.tiere.push(a)}W.meld(`🐺 Das Rudel! Erlege ${api.rudel} Wölfe`,'#ff9070');api.sound('knurr')},1200);
  W.zug=()=>.66*Math.pow(.88,A.bogen||0)*Math.pow(.75,W.upg.sehne||0);
  W.reich=()=>95*(1+.3*(W.upg.auge||0));
  /* ---- Rückrufe für die Tiere ---- */

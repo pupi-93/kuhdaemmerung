@@ -54,7 +54,8 @@ export function jagdZug(p,m,hut){
   /* Fell: sicher bei fell ≥ 1, Volltreffer oder golden; sonst nur so oft, wie das Glück hergibt */
   const sicher=Math.floor(T.fell)+(gold?1:0)+(kopf&&T.fell>0&&T.fell<1?1:0);g.fx+=T.fell%1;
   let f=Math.min(n(q[4]),sicher+3);if(f>sicher){const extra=Math.min(f-sicher,Math.floor(g.fx*1.5+1)-g.fe);f=sicher+Math.max(0,extra);g.fe+=Math.max(0,extra)}
-  g.wild+=w;g.fell+=f;g.best=Math.max(g.best,combo);qadd('jagd_'+TK[q[0]]);qadd('jagd');
+  g.wild+=w;g.fell+=f;g.best=Math.max(g.best,combo);qadd('jagd_'+TK[q[0]]);qadd('jagd');trophaee(g.b,gold?'gold':TK[q[0]],kopf);
+  if(TK[q[0]]==='wolf')wolfWeg(p);
   if(gold||T.legende||TK[q[0]]==='baer'||TK[q[0]]==='ur')say(`🏹 Spieler ${p+1} hat ${gold?'einen goldenen ':T.legende?'den ':'einen '}${T.n} erlegt! +${w} 🍖${f?` +${f} 🦊`:''}`);
  }
 }
@@ -78,6 +79,12 @@ export function ausrKauf(k){
 /* vergessene Jagdgänge (Spieler weg, nichts gemeldet) beenden. Aufruf aus jagd() je Hütte */
 export function jagdZeit(b){const J=G.jg;if(!J)return;for(const p in J)if(J[p].b===b.id&&G.time-J[p].tl>KOECHER.ruhe)jagdEnde(+p,0)}
 /* für den Schnappschuss: {g:{Spieler:[Hütte, Start, Pfeile, Wild, Fell]}, r: Rekorde, w: Wild je Hütte, a: Ausrüstung} */
-export const jgSnap=()=>(G._jgW&&G._jgW--,{g:Object.fromEntries(Object.entries(G.jg||{}).map(([p,g])=>[p,[g.b,Math.round(g.t0*10)/10,g.pf,g.wild,g.fell]])),r:G.jrek||{},
+export const jgSnap=()=>(G._jgW&&G._jgW--,{t:G.jtro||{},wf:G.wolf?[G.wolf.b,G.wolf.n]:0,g:Object.fromEntries(Object.entries(G.jg||{}).map(([p,g])=>[p,[g.b,Math.round(g.t0*10)/10,g.pf,g.wild,g.fell]])),r:G.jrek||{},
  w:Object.fromEntries(G.blds.filter(b=>b.k==='jaeger').map(b=>[b.id,Math.floor(bestand(b))])),a:ausr()});
+/* Trophäen an der Hütte: seltene und große Tiere, Hirsch nur mit Volltreffer. Je Art gezählt */
+export const TROPH=['weiss','gold','ur','baer','hirsch','wolf'];
+function trophaee(hut,k,kopf){if(!TROPH.includes(k)||(k==='hirsch'&&!kopf))return;const T=G.jtro||(G.jtro={}),h=T[hut]||(T[hut]={});h[k]=(h[k]||0)+1}
+/* Wolfsrudel an der Stadt (Start in jagd.js): jeder erlegte Wolf vertreibt einen */
+export function wolfWeg(p){const R=G.wolf;if(!R)return;R.n--;if(R.n>0){say(`🐺 Noch ${R.n} Wölfe an der Stadt!`,p);return}
+ delete G.wolf;qadd('wolfweg');G.rep.jaeger=(G.rep.jaeger||0)+1;G.st.wood+=20;say('🏹 Das Wolfsrudel ist vertrieben! Ansehen für den Jäger, +20 🪵.')}
 export const revierWild=b=>Math.floor(bestand(b));

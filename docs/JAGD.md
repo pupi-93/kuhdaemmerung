@@ -57,3 +57,11 @@ Panorama mit Zielfernrohr war zu träge. Neu, endlos bis die Pfeile weg sind:
 | Kick | Beute springt raus und fliegt ins Zählwerk, Trefferstopp, Wackeln, Zeitlupe, goldene Tiere, weißer Hirsch, Musik wird schneller | `jagd/bild.js`, `jagd/ton.js` |
 | Ausrüstung | an der Hütte für Felle: Bogen, Köcher, Lederwams, Jagdhund (gilt für die Stadt) | `sim/jagdgang.js` `ausrKauf` |
 | Server | Zwischenstand höchstens 1×/s (`jz`), prüft Pfeile, Schaden je Pfeil, Tempo, Fell-Glück, Wild aus demselben Revier | `sim/jagdgang.js` |
+
+## Schritt 2: Trophäen, Aufgaben, Wolfsrudel
+
+| Teil | Umsetzung | Datei |
+|---|---|---|
+| Trophäen | Weißer Hirsch, golden, Auerochse, Bär, Wolf und Hirsch mit Volltreffer kommen je Hütte an die Wand (`G.jtro`). Sichtbar an der Hütte in der Stadt und als Trophäenwand im Hüttenfenster | `sim/jagdgang.js`, `draw/wasser.js`, `client/jagd.js` |
+| Aufgaben | Hütte/Schneiderei bauen, 10 Tiere, 3 Hirsche, Tiefe erreichen, Felle lagern, Rudel vertreiben | `sim/quests.js` (`j_…`) |
+| Wolfsrudel | Revier einer Hütte leer (< 1,5 Wild): selten kommen 3 Wölfe an die Stadt, reißen alle 12 s Nahrung, ziehen nach 150 s ab. Im Minispiel erscheint das Rudel gleich am Start, jeder erlegte Wolf vertreibt einen | `sim/jagd.js` `rudel`, `sim/jagdgang.js` `wolfWeg` |
