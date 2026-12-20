@@ -22,5 +22,7 @@ export default {titel:'Jagd: Action-Jagd im Wald',stand:'episode-1-ende',rolle:'
   W.boden.push({x:P.x+20,y:P.y+14,a:-.4,t:0});
   await a.warte(400);W.pop(r.x,r.y-12,'VOLLTREFFER!','#ffd030',1.4);
   /* Bogen im goldenen Fenster halten (fürs Bild) */
-  setInterval(()=>{if(a.C.jg&&!a.C.jBot){P.zug=.8;P.ziel=h;h.st='idle';h.t=9;wi.t=9;Object.assign(W.B,{on:1,id:99,ox:300,oy:560,x:296,y:600,l:40})}},20);
+  /* bis zur ersten echten Berührung */
+  const iv=setInterval(()=>{if(a.C.jg&&!a.C.jBot){P.zug=.8;P.ziel=h;h.st='idle';h.t=9;wi.t=9;Object.assign(W.B,{on:1,id:99,ox:300,oy:560,x:296,y:600,l:40})}},20);
+  addEventListener('pointerdown',()=>{clearInterval(iv);if(W.B.id===99)Object.assign(W.B,{on:0,id:-1});P.zug=0},{capture:true,once:true});
  }};

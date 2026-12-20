@@ -161,7 +161,7 @@ export function mountJagd(host,api){
  /* links Laufen, rechts Bogen. Jede Hälfte hat ihren eigenen Finger */
  const J=W.J,B=W.B,pos=e=>[e.offsetX,e.offsetY];
  cv.onpointerdown=e=>{if(W.pause)return;e.preventDefault();cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);const [x,y]=pos(e),S=x>cv.clientWidth/2?B:J;
-  if(S.on)return;Object.assign(S,{on:1,id:e.pointerId,ox:x,oy:y,x,y,l:0})};
+  Object.assign(S,{on:1,id:e.pointerId,ox:x,oy:y,x,y,l:0})};
  cv.onpointermove=e=>{for(const S of [J,B]){if(!S.on||e.pointerId!==S.id)continue;[S.x,S.y]=pos(e);const dx=S.x-S.ox,dy=S.y-S.oy,l=Math.hypot(dx,dy);S.l=Math.min(l,60);
   if(l>60){S.ox=S.x-dx/l*60;S.oy=S.y-dy/l*60}}};
  cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===J.id){J.on=0;J.id=-1}if(e.pointerId===B.id&&B.on){B.on=0;B.id=-1;W.los=1}};
