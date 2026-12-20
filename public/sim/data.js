@@ -7,13 +7,13 @@ import {tavern} from './koebes.js';
 export const W=192,H=192,DT=0.05,VERSION=6,SEASON=45,YEAR=SEASON*4;
 export const GRASS=0,AUE=1,FOREST=2,CLAY=3,STONE=4,WATER=5,BACH=6,FORD=7,ROAD=8,BRIDGE=9,WALL=10,GATE=11,DIKE=12;
 export const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter'];
-export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman','beer','wine','oil','glass'];
-export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟',bread:'🍞',pottery:'🏺',roman:'🍷',beer:'🍺',wine:'🍇',oil:'🫒',glass:'🫙'};
-export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren',beer:'Bier (Cervesia)',wine:'Wein',oil:'Olivenöl',glass:'Glas'};
-export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'}};
+export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman','beer','wine','oil','glass','wild','fell','kleid'];
+export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟',bread:'🍞',pottery:'🏺',roman:'🍷',beer:'🍺',wine:'🍇',oil:'🫒',glass:'🫙',wild:'🍖',fell:'🦊',kleid:'👕'};
+export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren',beer:'Bier (Cervesia)',wine:'Wein',oil:'Olivenöl',glass:'Glas',wild:'Wild',fell:'Felle',kleid:'Kleidung'};
+export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'},jaeger:{n:'Jäger',i:'🏹'}};
 export const RK=Object.keys(ROLES);
 /* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
-export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester'};
+export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger'};
 export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
 export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
 export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';
@@ -38,7 +38,7 @@ export const BUILD={
  potter:{n:'Töpferei',i:'🏺',s:1,hp:60,cost:{wood:30,clay:10},jobs:3,inp:{clay:2,wood:1},out:'pottery',amt:2,t:20,d:'2 🧱 + 1 🪵 → 2 🏺'},
  quarry:{n:'Steinbruch',i:'⛏️',s:1,hp:80,cost:{wood:30},jobs:4,out:'stone',amt:2,t:22,need:'stone',d:'braucht Tuffstein in der Nähe'},
  tavern:{n:'Schänke',i:'🍺',s:1,hp:60,cost:{wood:30,clay:5},jobs:2,inp:{grain:2},out:'beer',amt:3,t:18,cov:'joy',r:7,d:'2 🌾 → 3 🍺 Cervesia. Geselligkeit im Umkreis, solange Bier im Speicher ist. Hier arbeitet der Köbes'},
- well:{n:'Brunnen',i:'💧',s:1,hp:60,cost:{wood:5,stone:10},cov:'health',r:6,d:'Wasser für Häuser im Umkreis'},
+ well:{n:'Brunnen',i:'💧',s:1,hp:60,cost:{wood:5,stone:10},cov:'health',r:6,netz:1,d:'Wasser für Häuser im Umkreis. In der Colonia: ohne Anschluss an eine Leitung nur schlechtes Grundwasser (Seuchengefahr)'},
  market:{n:'Marktplatz',i:'⚖️',s:2,hp:80,cost:{wood:40},jobs:2,cov:'supply',r:10,d:'versorgt Häuser im großen Umkreis, Händler kommen hierher'},
  watch:{n:'Wachposten',i:'🛡️',s:1,hp:100,cost:{wood:40},jobs:3,cov:'safety',r:8,d:'Sicherheit im Umkreis. Stellt Regimenter auf'},
  harbor:{n:'Rheinhafen',i:'⚓',s:2,hp:150,cost:{wood:80,stone:20},jobs:4,need:'shore',cov:'supply',r:6,ms:'harbor',d:'Meilenstein. Römische Händler kommen öfter, bessere Preise'},
@@ -47,15 +47,19 @@ export const BUILD={
  glass:{n:'Glashütte',i:'🫙',s:1,hp:80,cost:{wood:40,stone:20,clay:20},jobs:3,inp:{clay:2,wood:2},out:'glass',amt:3,t:22,d:'2 🧱 + 2 🪵 → 3 🫙 Glas. Kölner Glas war im ganzen Reich begehrt. Insulae brauchen es'},
  weinhandel:{n:'Weinkontor',i:'🍇',s:1,hp:80,cost:{wood:40,stone:20,roman:5},jobs:2,need:'shore',inp:{pottery:2,grain:2},out:'wine',amt:4,t:20,d:'am Rheinufer. Schiffe bringen Wein von der Mosel: 2 🏺 + 2 🌾 → 4 🍇. Für Domus und Insula'},
  oelhandel:{n:'Ölkontor',i:'🫒',s:1,hp:80,cost:{wood:40,stone:20,roman:5},jobs:2,need:'shore',inp:{pottery:2,fish:2},out:'oil',amt:4,t:20,d:'am Rheinufer. Amphoren mit Olivenöl aus Hispanien: 2 🏺 + 2 🐟 → 4 🫒. Für Domus und Insula'},
- thermen:{n:'Thermen',i:'♨️',s:2,hp:200,cost:{stone:100,clay:40,glass:10},jobs:4,cov:'health',r:10,d:'Öffentliche Bäder: Wasser für Häuser im großen Umkreis'},
- aqua:{n:'Eifelwasserleitung',i:'🌉',s:2,hp:400,cost:{stone:200,clay:60,wood:40},cov:'health',r:18,ms:'aqua',d:'Meilenstein. Aquädukt aus der Eifel: frisches Wasser für einen sehr großen Umkreis'},
+ thermen:{n:'Thermen',i:'♨️',s:2,hp:200,cost:{stone:100,clay:40,glass:10},jobs:4,cov:'health',r:10,netz:2,d:'Öffentliche Bäder: Wasser für Häuser im großen Umkreis. Brauchen Anschluss an eine Leitung der Eifelwasserleitung'},
+ aqua:{n:'Eifelwasserleitung',i:'🌉',s:2,hp:400,cost:{stone:200,clay:60,wood:40},cov:'health',r:8,ms:'aqua',d:'Meilenstein. Aquädukt aus der Eifel mit Wasserturm: sauberes Wasser im Umkreis und für alle Leitungen, die hier anschließen'},
  praet:{n:'Praetorium',i:'🏛️',s:3,hp:500,cost:{stone:250,wood:80,glass:20,roman:20},jobs:6,cov:'safety',r:16,ms:'praet',d:'Meilenstein. Palast des Statthalters am Rhein. Sicherheit im großen Umkreis'},
  nordtor:{n:'Nordtor',i:'🏰',s:2,hp:600,cost:{stone:150,wood:40},ms:'nordtor',d:'Meilenstein mit der Mauer. Steinernes Stadttor, ein Bogen steht heute am Dom'},
  roemerturm:{n:'Römerturm',i:'🗼',s:1,hp:400,cost:{stone:60,clay:20},ms:'roemerturm',d:'Meilenstein mit der Mauer. Runder Eckturm mit Steinmosaik, steht noch heute'},
  kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel'},
  /* Epoche 2: Transport (Straßen-Session). r = Reichweite für Träger, die dort losgehen */
  stall:{n:'Eselstall',i:'🫏',s:1,hp:60,cost:{wood:30,grain:10},jobs:1,r:12,d:'4 Esel: Träger im Umkreis laufen 1,6× so schnell. Frisst 1 🌾 alle 30 s'},
- wagner:{n:'Wagnerei',i:'🛒',s:1,hp:80,cost:{wood:40,stone:15},jobs:2,r:12,d:'3 Karren, nur auf Pflaster und Brücken: 2,5× so schnell. Braucht 1 🪵 alle 30 s'}
+ wagner:{n:'Wagnerei',i:'🛒',s:1,hp:80,cost:{wood:40,stone:15},jobs:2,r:12,d:'3 Karren, nur auf Pflaster und Brücken: 2,5× so schnell. Braucht 1 🪵 alle 30 s'},
+ /* Wassernetz und Jagd (sim/wasser.js, sim/jagd.js) */
+ leitung:{n:'Wasserleitung',i:'🚰',s:1,hp:20,cost:{stone:1,clay:1},line:1,d:'Führt Wasser von der Eifelwasserleitung zu Brunnen und Thermen, läuft unter Wegen hindurch'},
+ jaeger:{n:'Jägerhütte',i:'🏹',s:1,hp:60,cost:{wood:25},jobs:2,out:'wild',amt:3,t:18,need:'forest',jagd:1,d:'am Wald. Wild ist Nahrung, selten gibt es Felle. Das Wild wächst nur langsam nach'},
+ schneider:{n:'Schneiderei',i:'🧵',s:1,hp:60,cost:{wood:30,clay:10},jobs:2,inp:{fell:2},out:'kleid',amt:2,t:24,d:'2 🦊 → 2 👕 Kleidung. Häuser ab Langhaus werden zufriedener, Händler zahlen gut'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */
@@ -69,7 +73,8 @@ export const PAINT={
 export const FORMS={line:{n:'Linie',atk:1,def:1.25,spd:1},wedge:{n:'Keil',atk:1.35,def:.85,spd:1.12}};
 export const REG={men:12,cost:{wood:20,fish:15},pop:12};
 export const TRADES=[{give:{pottery:5},get:{roman:5}},{give:{grain:10},get:{stone:6}},{give:{fish:10},get:{roman:2}},{give:{wood:20},get:{stone:5}},
- {give:{pottery:6},get:{wine:6}},{give:{grain:12},get:{oil:5}},{give:{glass:4},get:{roman:8}}];
+ {give:{pottery:6},get:{wine:6}},{give:{grain:12},get:{oil:5}},{give:{glass:4},get:{roman:8}},
+ {give:{fell:3},get:{roman:6}},{give:{kleid:3},get:{wine:8}}];
 export const EVN={flood:'🌊 Rheinhochwasser',raid:'⚔️ Germanen-Überfall',blight:'🥀 Missernte',trader:'🍷 Römischer Händler'};
 /* Der Köbes: Kellner im Kölner Brauhaus. Seine Sprüche (Kölsch) erscheinen, sobald es eine Schänke gibt */
 export const KOEBES=[
@@ -149,7 +154,8 @@ export const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;
 export function coverage(blds){
  const c={supply:new Uint8Array(W*H),health:new Uint8Array(W*H),safety:new Uint8Array(W*H),joy:new Uint8Array(W*H)};
  for(const b of blds){const d=BUILD[b.k];if(!d.cov||(d.jobs&&!b.wk))continue;
-  const cx=b.x+d.s/2,cy=b.y+d.s/2,r=d.r,a=c[d.cov];
+  if(d.netz===2&&b.st===7)continue; /* Thermen ohne Anschluss: kein Wasser */
+  const cx=b.x+d.s/2,cy=b.y+d.s/2,r=d.r,a=c[d.cov]; /* Brunnen ohne Anschluss geben weiter Wasser, aber schlechtes (Seuche, sim/wasser.js) */
   for(let y=Math.max(0,Math.floor(cy-r));y<=Math.min(H-1,Math.ceil(cy+r));y++)for(let x=Math.max(0,Math.floor(cx-r));x<=Math.min(W-1,Math.ceil(cx+r));x++)if((x+.5-cx)**2+(y+.5-cy)**2<=r*r)a[y*W+x]=1}
  return c;
 }
@@ -168,7 +174,7 @@ export function siteErr(tt,tb,fl,k,x,y){
  const near=(r,f)=>{for(let j=-r;j<s+r;j++)for(let i=-r;i<s+r;i++){const X=x+i,Y=y+j;if(inb(X,Y)&&f(tt[id(X,Y)]))return true}return false};
  if(d.need==='water'&&!near(1,t=>t===WATER))return'Fischer: direkt ans Rheinufer bauen.';
  if(d.need==='shore'&&!near(1,t=>t===WATER))return`${d.n}: muss ans Rheinufer grenzen.`;
- if(d.need==='forest'&&!near(4,t=>t===FOREST))return'Holzfäller: kein Wald in der Nähe.';
+ if(d.need==='forest'&&!near(4,t=>t===FOREST))return`${d.n}: kein Wald in der Nähe.`;
  if(d.need==='clay'&&!near(3,t=>t===CLAY))return'Lehmgrube: kein Lehmboden in der Nähe.';
  if(d.need==='stone'&&!near(3,t=>t===STONE))return'Steinbruch: kein Tuffstein in der Nähe.';
  return'';

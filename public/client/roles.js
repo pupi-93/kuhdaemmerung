@@ -6,7 +6,7 @@ import {thumb} from '../render.js';
 import {cmd} from './net.js';
 import {esc,hideOv,ov,showGoals} from './screens.js';
 import {suggest} from './explain.js';
-const DESC={bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'läuft durch die Stadt und in die Häuser, segnet und heilt. Brunnen, Ara Ubiorum',koebes:'bedient die Gäste in der Schänke (Minispiel), Feste, Zufriedenheit. Mit Sprüchen'};
+const DESC={bau:'Wege, Wohnzonen, Versorgung, Meilenstein-Bauten',handel:'Nahrung, Warenketten, Handel mit Römern',feld:'Wachposten, Regimenter, Wall, Verteidigung',priester:'läuft durch die Stadt und in die Häuser, segnet und heilt. Brunnen, Ara Ubiorum',koebes:'bedient die Gäste in der Schänke (Minispiel), Feste, Zufriedenheit. Mit Sprüchen',jaeger:'pirscht im Wald (Minispiel): Wild für die Speicher, Felle für Kleidung und Handel. Jägerhütte, Schneiderei'};
 /* Was drängt gerade für Rolle r? */
 function nowFor(r){
  const S=C.S,v=S.val,L=[],bl=[...C.BL.values()];
@@ -16,6 +16,7 @@ function nowFor(r){
  if(r==='feld'){if(S.evs.raid)L.push('⚔️ Germanen greifen an!');else if(v.safety<.5)L.push('🛡️ Viele Häuser fühlen sich unsicher.')}
  if(r==='priester'){const w=C.R?C.R.regs.filter(g=>g.side===0&&g.men<g.max).length:0;if(w)L.push(`❤️ ${w} Regiment${w>1?'er':''} verwundet.`);if(v.happy<.4)L.push('😞 Die Leute sind unzufrieden.');if(v.health<.5)L.push('💧 Vielen Häusern fehlt Wasser.')}
  if(r==='koebes'){const n=urgent('koebes');if(n)L.push(`🍺 ${n} Gäste warten an der Theke.`);else if(!bl.some(b=>b.k==='tavern'))L.push('🍺 Noch keine Schänke: Bau eine!');if((v.joy??0)<.4)L.push('Wenig Geselligkeit in den Häusern.')}
+ if(r==='jaeger'){if(C.S.jg&&C.S.jg.wf)L.push('🐺 Wolfsrudel an der Stadt – auf die Jagd und vertreiben!');if(!bl.some(b=>b.k==='jaeger'))L.push('🏹 Noch keine Jägerhütte: Bau eine am Waldrand!');else if(v.food<.6)L.push('🍖 Nahrung wird knapp – auf die Pirsch!')}
  const q=(S.qs[r]||[]).find(([,c,n])=>c<n);
  if(!L.length)L.push(q?`Nächste Aufgabe: ${q[0]}`:'Alles ruhig.');
  return[...new Set(L)].slice(0,3);

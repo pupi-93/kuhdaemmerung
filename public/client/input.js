@@ -7,6 +7,7 @@ import {LIFT,cam,cellsOf,cv,ghostAt,iso2scr,paintOk,placeErr,scr2iso,scrToWorld}
 import {TGT,showTmp} from './sync.js';
 import {ZMIN} from '../bird.js';
 import {closeTheke} from './theke.js';
+import {closeJagd} from './jagd.js';
 import {Online,cmd} from './net.js';
 import {music} from '../music.js';
 import {ov} from './screens.js';
@@ -38,7 +39,7 @@ export function placeGhost(){const q=C.gh;C.gh=null;C.finger=null;const e=placeE
 export const cellAt=(px,py)=>{const [wx,wy]=scrToWorld(px,py);return[Math.floor(wx),Math.floor(wy)]};
 cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);clearTimeout(C.holdT);C.held=false;C.gh=null;
  if(ptr.size===1){C.moved=0;C.down=[e.offsetX,e.offsetY];
-  if(C.mode&&PAINT[C.mode]){const [x,y]=cellAt(e.offsetX,e.offsetY);C.paint={k:C.mode,x0:x,y0:y,cells:cellsOf(C.mode,x,y,x,y)}}
+  if(C.mode&&(PAINT[C.mode]||BUILD[C.mode]?.line)){const [x,y]=cellAt(e.offsetX,e.offsetY);C.paint={k:C.mode,x0:x,y0:y,cells:cellsOf(C.mode,x,y,x,y)}}
   else if(C.mode&&C.S)C.gh=ghostAt(e.offsetX,e.offsetY,C.mode,0);
   else{const ox=e.offsetX,oy=e.offsetY;C.holdT=setTimeout(()=>{if(C.moved>8||ptr.size!==1||!C.S||regAt(ox,oy))return;C.held=true;pressAt(ox,oy)},450);
    const o=selObj();if(o&&C.sel.t==='r'&&canCmdReg(o)){const [sx,sy]=iso2scr(...iso(o.x,o.y));if(Math.hypot(sx-e.offsetX,sy-e.offsetY)<50)C.drag={sx,sy,to:null}}}
@@ -77,6 +78,8 @@ addEventListener('keyup',e=>{if(C.zapf&&e.code==='Space'){e.preventDefault();C.z
 export function hotkey(e){
  if(e.ctrlKey||e.metaKey||e.altKey||ov.style.display==='flex')return false;
  const c=e.code,k=c==='Escape'?'Esc':c==='Enter'||c==='NumpadEnter'?'↵':/^(Digit|Numpad)\d$/.test(c)?c.slice(-1):/^Key[A-Z]$/.test(c)?c[3]:'';
+ if(C.jOpen&&k==='Esc'){closeJagd();return true}
+ if(C.jOpen)return !!k; /* Jagd offen: WASD gehören dem Minispiel */
  if(C.kOpen&&k){if(k==='Esc'){closeTheke();return true}const gs=[...document.querySelectorAll('#theke .tk-g:not(:disabled)')],a={K:'k',V:'v',L:'l'}[k];
   const pd=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(/\d/.test(k)&&gs[+k-1]){pd(gs[+k-1]);return true}if(a){const b=document.querySelector(`#theke button[data-a=${a}]:not(:disabled)`);if(b)pd(b);return true}}
  if(k==='M'){$('flyBtn').click();return true}

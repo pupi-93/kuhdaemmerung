@@ -38,7 +38,7 @@ export function cellsOf(k,x0,y0,x1,y1){
 }
 /* Planung: gezogene Felder sammeln, erst „Bauen“ schickt sie los */
 export function planCells(){if(!C.plan||C.plan.k!==C.mode)return[];const o=new Set();for(const sg of C.plan.segs)for(const c of sg)if(paintOk(C.plan.k,c))o.add(c);return[...o]}
-export function planCost(){const n=planCells().length,c={};for(const [g,v] of Object.entries(PAINT[C.mode].cost))c[g]=v*n;
+export function planCost(){const n=planCells().length,c={};for(const [g,v] of Object.entries((PAINT[C.mode]||BUILD[C.mode]).cost))c[g]=v*n;
  /* Brücken: Aufpreis über Bach und Rheinfurt; Pflaster auf fertigem Weg kostet nur den Stein */
  if(C.mode==='road'||C.mode==='pave')for(const x of planCells()){const e=C.TT[x]===BACH?BRUECKE.bach:C.TT[x]===FORD?BRUECKE.furt:null;if(e)for(const g in e)c[g]=(c[g]||0)+e[g]}return c}
 export function paintShow(){const o=[];if(C.plan&&C.plan.k===C.mode)for(const c of planCells())o.push([c,true,1]);if(C.paint)for(const c of C.paint.cells)o.push([c,paintOk(C.paint.k,c)]);return o.length?o:null}
@@ -51,6 +51,7 @@ export function paintOk(k,c){
  if(k==='pave')return buildable(t)||t===BACH||t===FORD||t===ROAD||t===BRIDGE;
  if(k==='wall')return buildable(t)||t===ROAD||t===PAVE||t===DIKE;
  if(k==='dike')return buildable(t);
+ if(BUILD[k]?.line)return buildable(t)&&!C.FL[c]; /* Leitung: Wege überspringt sie (läuft darunter) */
  return false;
 }
 /* Auflösung der Karte: höchstens 2× (3× Handy-Displays kosten das 2,25-fache an Pixeln, der Boden ist ohnehin nur 1× vorgerendert).

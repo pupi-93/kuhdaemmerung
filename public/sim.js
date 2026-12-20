@@ -3,6 +3,7 @@
 export {AUE,BACH,BK,BRIDGE,BUILD,CLAY,DIKE,DK,DRINK,DT,EVN,FAME,FEST,FORD,FOREST,FORMS,GATE,GNAME,GOODS,GRASS,H,HIST,ICON,KACT,KOEBES,KRANZ,LV,MSK,MSN,NEEDN,PAINT,REG,RK,ROAD,ROLES,SEAS,SEASON,STONE,TRADES,VERSION,W,WALL,WATER,YEAR,broleOf,buildable,can,costStr,coverage,id,inb,MAUER,SITES,SK,ringCells,siteAt,roleLock,roleOf,season,siteErr,walkable,yearOf,yearStr} from './sim/data.js';
 export {FORDS,ISLE,genMap,riverX} from './sim/map.js';
 export {STN} from './sim/economy.js';
+export {AUSR,KOECHER,TIER,TK,revierWild} from './sim/jagdgang.js';
 export {newGame,tick} from './sim/core.js';
 export {QK,QUEST} from './sim/quests.js';
 export {ETAPPEN,GOAL,zuzug} from './sim/kampagne.js';

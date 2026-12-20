@@ -34,7 +34,14 @@ export const QUEST={
  k_krone:{r:'koebes',t:q=>`Zapfe ${q.n} Kölsch mit schönem Krönchen`,m:()=>qv('krone'),mk:()=>cntB('tavern')&&{n:4},rw:{wood:20,clay:10}},
  k_runde:{r:'koebes',t:()=>'Schmeiß eine Runde',m:()=>qv('runde'),mk:()=>cntB('tavern')&&{n:1},rw:{grain:20}},
  k_fame:{r:'koebes',abs:1,t:q=>`Bring Kölns ⭐ Beliebtheit auf ${q.n} %`,m:()=>Math.round(G.fame),mk:()=>cntB('tavern')&&G.fame<95&&{n:Math.min(100,up(G.fame,15))},rw:{roman:4,wood:20}},
- k_beer:{r:'koebes',abs:1,t:q=>`Lagere ${q.n} 🍺 Bier`,m:()=>G.st.beer,mk:()=>cntB('tavern')&&{n:up(G.st.beer,10)},rw:{fish:25}}
+ k_beer:{r:'koebes',abs:1,t:q=>`Lagere ${q.n} 🍺 Bier`,m:()=>G.st.beer,mk:()=>cntB('tavern')&&{n:up(G.st.beer,10)},rw:{fish:25}},
+ /* Jäger (Jagd-Minigame, sim/jagdgang.js) */
+ j_new:newB('jaeger',['jaeger','schneider']),
+ j_tiere:{r:'jaeger',t:q=>`Erlege ${q.n} Tiere bei der Jagd`,m:()=>qv('jagd'),mk:()=>cntB('jaeger')&&{n:10},rw:{wood:30}},
+ j_hirsch:{r:'jaeger',t:q=>`Erlege ${q.n} Hirsche`,m:()=>qv('jagd_hirsch'),mk:()=>cntB('jaeger')&&{n:3},rw:{stone:20}},
+ j_tief:{r:'jaeger',abs:1,t:q=>`Dringe bis Tiefe ${q.n} in den Wald vor`,m:()=>((G.jrek||{}).tiefe||[0])[0],mk:()=>cntB('jaeger')&&((G.jrek||{}).tiefe||[0])[0]<6&&{n:((G.jrek||{}).tiefe||[0])[0]+1},rw:{roman:3}},
+ j_fell:{r:'jaeger',abs:1,t:q=>`Lagere ${q.n} 🦊 Felle`,m:()=>G.st.fell||0,mk:()=>cntB('jaeger')&&{n:up(G.st.fell||0,5)},rw:{grain:20}},
+ j_wolf:{r:'jaeger',t:()=>'Vertreibe das Wolfsrudel',m:()=>qv('wolfweg'),mk:()=>G.wolf&&{n:1},rw:{fish:20,stone:10}}
 };
 export const QK=Object.keys(QUEST);
 export const qCur=q=>Math.max(0,Math.floor(QUEST[q.k].m(q)-q.b));

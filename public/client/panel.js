@@ -1,7 +1,7 @@
 /* Ewig Kölle – Client: Menü unten: Knöpfe je Lage (Bauen, Auswahl, Rollen-Aktionen) und obere Leiste. */
 import {$,C,OVL,OVN,RL,buildingAt,canCmdReg,fxAt,fxText,myRole,pct,say,selObj,ssn} from './common.js';
 import {BARTIP,GTIP,buildTip,suggest} from './explain.js';
-import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
+import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,W,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
 import {Online,cmd} from './net.js';
 import {dndInfo,dndStart} from './dnd.js';
 import {esc,ov,showGoals,showHist} from './screens.js';
@@ -14,11 +14,12 @@ const GI={wood:'wood',clay:'clay',stone:'stone',grain:'grain',fish:'fish',bread:
 import {thumb} from '../render.js';
 import {flying} from './fly.js';
 import {openTheke} from './theke.js';
+import {besteHuette,openJagd} from './jagd.js';
 import {roleBar,showRoles,urgent} from './roles.js';
 import {snd} from '../sfx.js';
 /* Gebäude-Gruppen im Baumenü */
 export const BGRP=['🍞 Essen & Trinken','🪵 Rohstoffe','🏘️ Versorgung','🛡️ Schutz & Kult'];
-export const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],wood:BGRP[1],clay:BGRP[1],quarry:BGRP[1],potter:BGRP[1],lager:BGRP[2],market:BGRP[2],well:BGRP[2],watch:BGRP[3],harbor:BGRP[3],altar:BGRP[3]};
+export const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],wood:BGRP[1],clay:BGRP[1],quarry:BGRP[1],potter:BGRP[1],lager:BGRP[2],market:BGRP[2],well:BGRP[2],watch:BGRP[3],harbor:BGRP[3],altar:BGRP[3],jaeger:BGRP[0],schneider:BGRP[1],leitung:BGRP[2]};
 
 /* ---------- Oberfläche ---------- */
 C.lastUI='';
@@ -43,12 +44,12 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
  if(C.spot&&!C.mode&&!C.sel){info=spotButtons(add,addB,addP)}
  else if(C.mode){
   const d=BUILD[C.mode]||PAINT[C.mode];
-  if(BUILD[C.mode])info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
+  if(BUILD[C.mode]&&!d.line)info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
   else if(C.paint)info=`${d.i} ${C.paint.cells.filter(c=>paintOk(C.mode,c)).length} Felder${Object.keys(d.cost).length?' · je '+costStr(d.cost):''} – loslassen zum Planen`;
   else if(planCells().length){const n=planCells().length,c=planCost();info=`${d.i} ${n} Felder geplant${Object.keys(c).length?' · '+costStr(c):''}${can(st,c)?'':' · ❗ reicht nicht für alle'} – weiter ziehen, bauen oder verwerfen`}
   else info=`${d.i} ${d.n}: mit dem Finger ziehen. ${d.d} Zwei Finger verschieben die Karte.`;
-  if(PAINT[C.mode]&&C.plan&&C.plan.segs.length){const c=planCost();
-   add(`✓ ${C.mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length){cmd({c:'paint',k:C.mode,cells});snd.play('paint')}C.plan=null},!planCells().length);
+  if((PAINT[C.mode]||d.line)&&C.plan&&C.plan.segs.length){const c=planCost();
+   add(`✓ ${C.mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length){if(d.line)for(const x of cells.slice(0,Math.min(80,...Object.entries(d.cost).map(([g,v])=>Math.floor(st[g]/v)))))cmd({c:'build',k:C.mode,x:x%W,y:x/W|0});else cmd({c:'paint',k:C.mode,cells});snd.play('paint')}C.plan=null},!planCells().length);
    add('↶ Rückgängig','letzter Zug',()=>{C.plan.segs.pop()});
    add('✕ Verwerfen','nichts bauen',()=>{C.plan=null;C.mode=null;C.paint=null});
   }else add('✓ Fertig','',()=>{C.mode=null;C.paint=null;C.gh=null;C.plan=null});
@@ -71,7 +72,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   const d=BUILD[o.k];
   if(o.k==='hut'){
    const n={food:o.ok&1,health:o.ok&2,safety:o.ok&4,pottery:o.ok&8,joy:o.ok&16},next=LV[o.lv+1];
-   info=`${LV[o.lv].n}${o.ok&32?' · ✨ gesegnet':''} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
+   info=`${LV[o.lv].n}${o.ok&32?' · ✨ gesegnet':''}${o.ok&512?' · 🦠 krank':''} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
   }else{
    info=`${d.i} ${d.n}${d.jobs?` · 👷 ${o.wk}/${d.jobs}`:''}${d.out?` · ${ICON[d.out]} ${o.prog*10} %`:''}${o.st?' · ⚠️ '+STN[o.st]:''}${d.d?' · '+d.d:''}`;
   }
@@ -82,6 +83,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
    else if(o.wk){add('🍺 An die Theke','Gäste bedienen',()=>openTheke(o.id),false,true);for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),false,want)}}
   }
   if(o.k==='tavern'&&!RL('koebes'))add('🍺 Runde schmeißen',C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool||!o.wk);
+  if(o.k==='jaeger'&&!RL('jaeger'))add('🏹 Auf die Pirsch',`Jagd-Minigame · Wild im Revier: ${(C.S.jg.w||{})[o.id]??'?'}`,()=>openJagd(o.id),false,true);
   if(o.k==='watch'&&!RL('feld'))add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||C.S.pop<REG.pop+20||!o.wk);
   if((o.k==='market'||o.k==='harbor')&&C.S.evs.trader&&!RL('handel'))tradeButtons(add);
   if(o.k!=='altar'&&!RL('bau'))add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});C.sel=null});
@@ -115,6 +117,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
   if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
    add('🍺 Theke',tv.length?`${n} Gäste warten`:'noch keine',()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv[0]).id),!tv.length,n>0)}
+  if(role==='jaeger'){const h=besteHuette();add('🏹 Jagd',h?`Wild im Revier: ${(C.S.jg.w||{})[h.id]??'?'}`:'erst eine 🏹 Jägerhütte bauen',()=>openJagd(h.id),!h,!!h)}
   grp='🎭 Aktionen';
   if(C.S.evs.trader)add('🍷 Händler',`noch ${C.S.evs.trader}s`,()=>C.menu='trade',false,role==='handel');
   if(role==='koebes'&&bl.some(b=>b.k==='tavern'))add('🍺 Runde',C.S.evs.fest?`Fest läuft ${C.S.evs.fest}s`:C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool,!!C.S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!C.S.evs.festCool);
