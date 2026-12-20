@@ -93,6 +93,8 @@ export function painter(g0){
   for(const s of Z.gl)stange(Math.round(s.x),Math.round(s.y),s.L,s.F,s.sp,false,0);
   for(const f of Z.fly){const k=Math.min(1,f.k),x=f.x0+(f.x1-f.x0)*k,y=f.y0+(f.y1-f.y0)*k-Math.sin(k*Math.PI)*14;stange(Math.round(x),Math.round(y),f.L,f.F,0,k>.5,0)}
   for(const c of Z.shards){P(c.x,c.y,c.c)}
+  /* Hinweis für Neue: Pfeil am Hebel, bis zum ersten Zapfen */
+  if(Z.hint&&(Z.t*2|0)%2){const y=8+((Z.t*6)%4|0);R(45,y,3,5,'#fff4c0');R(43,y+5,7,1,'#fff4c0');R(44,y+6,5,1,'#fff4c0');R(45,y+7,3,1,'#fff4c0');P(46,y+8,'#fff4c0')}
   g.fillStyle=glow;g.fillRect(0,0,W,H);
  };
 }
