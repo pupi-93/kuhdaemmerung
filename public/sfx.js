@@ -55,6 +55,15 @@ export const SFX={
  goal(){seq([392,523,659,784,659,784,1047],.09,{type:'square',g:.16})},
  /* Vogel-Flügelschlag/Quietschen */
  bird(){tone(1800,2600,.08,{type:'sine',g:.15});tone(2600,1900,.1,{type:'sine',g:.12,t0:.09})},
+ /* Jagd (jagdspiel.js): Bogen knarzt, Sehne schnalzt, Pfeil schlägt ein */
+ spann(){tone(90,140,.35,{type:'sawtooth',g:.08,vib:20,vf:30})},
+ schuss(){tone(180,90,.12,{type:'triangle',g:.4});noise(.18,{g:.18,f:2400,q:1.5})},
+ treffer(){tone(140,60,.1,{type:'square',g:.35});noise(.08,{g:.3,f:800})},
+ volltreffer(){tone(140,60,.1,{type:'square',g:.35});seq([784,1047,1319,1568,2093],.05,{type:'square',g:.13})},
+ daneben(){noise(.12,{g:.2,f:500,q:.8});tone(260,180,.1,{type:'triangle',g:.15})},
+ horn(){seq([392,523,659,523,784],.16,{type:'sawtooth',g:.14,vib:4})},
+ knurr(){tone(90,70,.7,{type:'sawtooth',g:.28,vib:18,vf:22});noise(.6,{g:.12,f:250,q:2})},
+ fell(){seq([1047,1319,1568,2093,2637],.06,{type:'triangle',g:.2});tone(3200,3200,.3,{type:'sine',g:.1,t0:.3})},
 };
 /* gemeinsamer AudioContext für die Musik (music.js) */
 export const audio=()=>ensure();

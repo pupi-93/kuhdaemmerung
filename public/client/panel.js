@@ -14,6 +14,7 @@ const GI={wood:'wood',clay:'clay',stone:'stone',grain:'grain',fish:'fish',bread:
 import {thumb} from '../render.js';
 import {flying} from './fly.js';
 import {openTheke} from './theke.js';
+import {besteHuette,openJagd} from './jagd.js';
 import {roleBar,showRoles,urgent} from './roles.js';
 import {snd} from '../sfx.js';
 /* Gebäude-Gruppen im Baumenü */
@@ -82,6 +83,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
    else if(o.wk){add('🍺 An die Theke','Gäste bedienen',()=>openTheke(o.id),false,true);for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),false,want)}}
   }
   if(o.k==='tavern'&&!RL('koebes'))add('🍺 Runde schmeißen',C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool||!o.wk);
+  if(o.k==='jaeger'&&!RL('jaeger'))add('🏹 Auf die Pirsch',`Jagd-Minigame · Wild im Revier: ${(C.S.jg.w||{})[o.id]??'?'}`,()=>openJagd(o.id),false,true);
   if(o.k==='watch'&&!RL('feld'))add('🚩 Regiment aufstellen',`${costStr(REG.cost)} · ${REG.pop} Einwohner`,()=>cmd({c:'recruit',b:o.id}),!can(st,REG.cost)||C.S.pop<REG.pop+20||!o.wk);
   if((o.k==='market'||o.k==='harbor')&&C.S.evs.trader&&!RL('handel'))tradeButtons(add);
   if(o.k!=='altar'&&!RL('bau'))add('🧹 Abreißen','',()=>{cmd({c:'del',b:o.id});C.sel=null});
@@ -115,6 +117,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
   if(role==='koebes'){const tv=bl.filter(b=>b.k==='tavern'),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
    add('🍺 Theke',tv.length?`${n} Gäste warten`:'noch keine',()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv[0]).id),!tv.length,n>0)}
+  if(role==='jaeger'){const h=besteHuette();add('🏹 Jagd',h?`Wild im Revier: ${(C.S.jg.w||{})[h.id]??'?'}`:'erst eine 🏹 Jägerhütte bauen',()=>openJagd(h.id),!h,!!h)}
   grp='🎭 Aktionen';
   if(C.S.evs.trader)add('🍷 Händler',`noch ${C.S.evs.trader}s`,()=>C.menu='trade',false,role==='handel');
   if(role==='koebes'&&bl.some(b=>b.k==='tavern'))add('🍺 Runde',C.S.evs.fest?`Fest läuft ${C.S.evs.fest}s`:C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:costStr(FEST.cost),()=>cmd({c:'runde'}),!can(st,FEST.cost)||!!C.S.evs.festCool,!!C.S.evs.fest||myRole()==='koebes'&&can(st,FEST.cost)&&!C.S.evs.festCool);

@@ -10,10 +10,10 @@ export const SEAS=['🌱 Frühling','☀️ Sommer','🍂 Herbst','❄️ Winter
 export const GOODS=['wood','clay','stone','grain','fish','bread','pottery','roman','beer','wine','oil','glass','wild','fell','kleid'];
 export const ICON={wood:'🪵',clay:'🧱',stone:'🪨',grain:'🌾',fish:'🐟',bread:'🍞',pottery:'🏺',roman:'🍷',beer:'🍺',wine:'🍇',oil:'🫒',glass:'🫙',wild:'🍖',fell:'🦊',kleid:'👕'};
 export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:'Fisch',bread:'Brot',pottery:'Keramik',roman:'Römische Waren',beer:'Bier (Cervesia)',wine:'Wein',oil:'Olivenöl',glass:'Glas',wild:'Wild',fell:'Felle',kleid:'Kleidung'};
-export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'}};
+export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'},jaeger:{n:'Jäger',i:'🏹'}};
 export const RK=Object.keys(ROLES);
 /* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
-export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester'};
+export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger'};
 export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
 export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
 export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';

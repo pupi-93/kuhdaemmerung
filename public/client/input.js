@@ -7,6 +7,7 @@ import {LIFT,cam,cellsOf,cv,ghostAt,iso2scr,paintOk,placeErr,scr2iso,scrToWorld}
 import {TGT,showTmp} from './sync.js';
 import {ZMIN} from '../bird.js';
 import {closeTheke} from './theke.js';
+import {closeJagd} from './jagd.js';
 import {Online,cmd} from './net.js';
 import {music} from '../music.js';
 import {ov} from './screens.js';
@@ -77,6 +78,7 @@ addEventListener('keyup',e=>{if(C.zapf&&e.code==='Space'){e.preventDefault();C.z
 export function hotkey(e){
  if(e.ctrlKey||e.metaKey||e.altKey||ov.style.display==='flex')return false;
  const c=e.code,k=c==='Escape'?'Esc':c==='Enter'||c==='NumpadEnter'?'↵':/^(Digit|Numpad)\d$/.test(c)?c.slice(-1):/^Key[A-Z]$/.test(c)?c[3]:'';
+ if(C.jOpen&&k==='Esc'){closeJagd();return true}
  if(C.kOpen&&k){if(k==='Esc'){closeTheke();return true}const gs=[...document.querySelectorAll('#theke .tk-g:not(:disabled)')],a={K:'k',V:'v',L:'l'}[k];
   const pd=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(/\d/.test(k)&&gs[+k-1]){pd(gs[+k-1]);return true}if(a){const b=document.querySelector(`#theke button[data-a=${a}]:not(:disabled)`);if(b)pd(b);return true}}
  if(k==='M'){$('flyBtn').click();return true}

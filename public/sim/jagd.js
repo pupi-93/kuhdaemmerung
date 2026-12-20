@@ -2,6 +2,7 @@
 import {BUILD,FOREST,H,W,id} from './data.js';
 import {G} from './state.js';
 import {lagers,nearestOf,trip} from './path.js';
+import {jagdZeit} from './jagdgang.js';
 
 export const JAGD={ch:8,r:6,per:.25,grow:.0015,fell:1/6}; /* Stückgröße, Jagdradius, Tiere je Waldfeld, Nachwuchs je s (Anteil vom Höchststand), Fell-Chance */
 const CW=W/JAGD.ch;
@@ -20,7 +21,7 @@ export function reviere(b){const r=JAGD.r,o=new Set();
 export const wildNear=b=>reviere(b).reduce((n,k)=>n+wild(k),0);
 /* ein Jagdgang. Aufruf aus economy.produce statt der normalen Herstellung. st 8 = kein Wild mehr */
 export function jagd(b,dt,st){
- const d=BUILD[b.k];
+ const d=BUILD[b.k];jagdZeit(b);
  if(!st){
   let best=-1,bv=1;for(const k of reviere(b)){const v=wild(k);if(v>=bv){bv=v;best=k}}
   if(best<0)st=8;

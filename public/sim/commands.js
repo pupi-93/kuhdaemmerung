@@ -5,6 +5,7 @@ import {astar} from './path.js';
 import {addReg} from './combat.js';
 import {blessHut} from './priest.js';
 import {mood,tavern} from './koebes.js';
+import {KOECHER,jagdEnde,jagdStart,schuss} from './jagdgang.js';
 
 /* ---------- Befehle (vom Server geprüft). online: wer gerade da ist ---------- */
 export function paintCell(k,x,y,free){
@@ -138,6 +139,16 @@ export function command(state,p,m,online=[]){
   }
   return;
  }
+ /* Jagd-Minigame des Jägers (sim/jagdgang.js): Jagdgang starten, Schuss melden, von Wolf/Bär erwischt, heimgehen */
+ if(m.c==='jagd'){
+  if(lock('jaeger'))return;const b=E(m.b);if(!b||b.k!=='jaeger')return;
+  if(!can(G.st,KOECHER.cost)){say('🏹 Für einen Köcher fehlt Holz (5 🪵).',p);return}
+  pay(KOECHER.cost);jagdStart(p,b);return;
+ }
+ if(m.c==='schuss'){if(lock('jaeger'))return;const g=G.jg&&G.jg[p];if(!g)return;schuss(p,Number.isInteger(m.i)?m.i:-1,Math.max(0,Math.min(1,+m.q||0)),E(g.b));return}
+ if(m.c==='biss'){const g=G.jg&&G.jg[p];if(!g)return;
+  const el=G.time-g.t0;if(g.a.some((x,i)=>g.hp[i]>0&&[5,6].includes(x[0])&&el>=x[1]-3))jagdEnde(p,1);return}
+ if(m.c==='heim'){jagdEnde(p,0);return}
  if(m.c==='trade'&&G.evs.trader>G.time){
   if(lock('handel'))return;
   const t=TRADES[m.i];if(!t)return;if(!can(G.st,t.give)){say('Nicht genug Waren.',p);return}

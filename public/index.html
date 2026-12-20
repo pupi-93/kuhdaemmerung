@@ -99,6 +99,16 @@ button.on{background:#b9782a}
 #theke .tk-g:disabled{opacity:.45}#theke .tk-g.done{opacity:.2;transform:scale(.9)}
 @keyframes tkw{to{transform:translateY(-3px)}}
 #theke>*{flex-shrink:0}
+#jagd{position:fixed;inset:0;z-index:7;display:none;flex-direction:column;align-items:center;gap:8px;padding:10px 10px 16px;overflow:auto;background:radial-gradient(#2a3a1cf4,#121a0cfa);color:#fff;font:14px system-ui}
+#jagd .jg-head{display:flex;align-items:center;gap:8px;width:100%;max-width:620px}#jagd .jg-head b{font-size:18px}#jagd .jg-head small{flex:1;opacity:.8;font-size:12px}
+#jagd .jg-x{background:#0006;border:0;color:#fff;border-radius:8px;padding:6px 10px;font:600 14px system-ui}
+#jagd .jg-host{width:100%;max-width:620px;display:flex;justify-content:center;touch-action:none}#jagd .jg-cv{position:static;inset:auto;border-radius:12px;box-shadow:0 6px 24px #0008;touch-action:none}
+#jagd .jg-intro,#jagd .jg-end,#jagd .jg-rek{max-width:520px;text-align:center}#jagd .jg-rek{font-size:12px;opacity:.85}
+#jagd .jg-tiere{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;font-size:30px}#jagd .jg-tiere span{display:flex;flex-direction:column;align-items:center}#jagd .jg-tiere small{font-size:10px;opacity:.8}
+#jagd .jg-end h2{margin:6px 0;font-size:22px;color:#ffd84a}#jagd .jg-end.bad h2{color:#ff7a5a}#jagd .jg-big{font-size:34px;font-weight:800;margin:4px 0;animation:jgpop .5s}
+@keyframes jgpop{0%{transform:scale(.3)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+#jagd .jg-go{background:linear-gradient(#5a9a3a,#3a6a22);border:0;border-radius:14px;color:#fff;padding:12px 26px;font:800 18px system-ui;box-shadow:0 4px 0 #0008}#jagd .jg-go small{display:block;font-weight:400;font-size:12px}
+#jagd .jg-go:disabled{filter:grayscale(.8);opacity:.55}
 #theke .tk-ui{display:flex;flex-direction:column;gap:6px}
 #theke .tk-zapf{display:flex;flex-direction:column;align-items:center;gap:3px}
 #tkpix{position:static;inset:auto;height:auto;width:min(100%,512px,60vh);aspect-ratio:2/1;image-rendering:pixelated;image-rendering:crisp-edges;border:3px solid #1c1008;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
@@ -257,6 +267,7 @@ body.pon #menuBtn{bottom:calc(44vh + 14px)}
  <div id="top"></div>
  <div id="right"><div id="stat"></div><div id="roles"></div></div>
 <div id="theke"></div>
+<div id="jagd"></div>
  <div id="wrap"><canvas id="c"></canvas><div id="msg"></div><div id="info"></div><div id="net"></div><button id="compass" title="Ansicht zurücksetzen">🧭</button><button id="gfxBtn" title="Grafik &amp; Kamera">⚙️</button><div id="gfxp"></div><button id="flyBtn" title="Vogelflug an/aus">🗺️</button><button id="birdBtn" title="Vogel wählen">🕊️</button><button id="menuBtn" title="Alle Knöpfe">☰</button><div id="rad"></div><div id="spd"><div class="f"></div><div class="k"></div><div class="t"></div></div><div id="hud"></div><div id="stk"><i></i></div></div>
  <div id="panel"><div id="btns"></div></div>
 </div>

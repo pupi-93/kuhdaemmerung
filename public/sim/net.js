@@ -5,6 +5,7 @@ import {E,G,pop,setG,use} from './state.js';
 import {flood} from './events.js';
 import {tavern} from './koebes.js';
 import {QUEST,qCur} from './quests.js';
+import {jgSnap} from './jagdgang.js';
 
 /* ---------- Netzwerk-Schnappschuss ---------- */
 export const r2=v=>Math.round(v*100)/100;
@@ -18,6 +19,7 @@ export function snapshot(state,full){
   qs:Object.fromEntries(RK.map(r=>[r,(G.qs[r]||[]).map(q=>[QUEST[q.k].t(q),Math.min(q.n,qCur(q)),q.n])])),
   pr:[r2(G.pr.x),r2(G.pr.y),Math.ceil(G.pr.cd),G.pr.path.length?1:0,G.pr.fx],
   kp:full||G.camp?._d?G.camp:undefined,
+  jg:G.jg&&Object.keys(G.jg).length||full||G._jgW||Math.floor(G.time/5)!==Math.floor((G.time-.1)/5)?jgSnap():undefined, /* Jagd-Minigame, einmal mehr nach dem Ende */
   ord:G.blds.filter(b=>b.k==='tavern'&&b.ord&&b.ord.length).map(b=>[b.id,b.ord.map(o=>[DK.indexOf(o.d),Math.ceil(o.t)])]),
   tv:G.blds.filter(b=>b.k==='tavern').map(b=>[b.id,Math.round(b.mood??50),b.combo||0,Math.max(0,Math.ceil(((b.cd||{}).verz||0)-G.time)),Math.max(0,Math.ceil(((b.cd||{}).lied||0)-G.time)),(b.kz||[]).map(q=>Math.round(q*9)).join('')]),
   evs:{flood:G.evs.flood>G.time?1:0,blight:G.evs.blight>G.time?Math.ceil(G.evs.blight-G.time):0,trader:G.evs.trader>G.time?Math.ceil(G.evs.trader-G.time):0,tradeAt:G.evs.tradeAt,raid:G.evs.raid?1:0,fert:G.evs.fert>G.time?1:0,fest:G.evs.fest>G.time?Math.ceil(G.evs.fest-G.time):0,festCool:G.evs.festCool>G.time?Math.ceil(G.evs.festCool-G.time):0,next:Math.ceil(G.evT-G.time)},

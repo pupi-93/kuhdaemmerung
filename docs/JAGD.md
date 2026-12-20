@@ -32,9 +32,14 @@ Meldung an alle im Online-Spiel.
 
 ## Schritte
 
-1. Minigame (alle Tiere, Effekte, Köcher, Server-Prüfung) und Rolle Jäger
+1. ✅ Minigame (alle Tiere, Effekte, Köcher, Server-Prüfung) und Rolle Jäger. Dateien: `sim/jagdgang.js`, `public/jagdspiel.js`, `client/jagd.js`, Szene `jagd`
 2. Trophäen an der Hütte, Aufgaben des Jägers, Wolfsrudel an der Stadt bei leerem Wald (in `sim/jagd.js`, nicht `events.js`)
 
-## Offen
+## Umsetzung
 
-- Das Minigame braucht neue Befehle (Jagdgang starten, Schuss melden) in `commands.js`, wie die Theke (`zapf`, `kranz`). Diese Session sollte `commands.js` bisher nicht anfassen.
+| Teil | Wo |
+|---|---|
+| Befehle `jagd`, `schuss`, `biss`, `heim` | am Ende von `sim/commands.js` (mit Freigabe) |
+| Tiere, Beute, Rekorde | `sim/jagdgang.js` (`TIER`, `KOECHER`) |
+| Schnappschuss `jg` | `sim/net.js`: laufende Jagdgänge, Rekorde, Wild je Hütte (alle 5 s) |
+| Spiel | `public/jagdspiel.js` (Canvas, Zeitlupe, Effekte), Töne in `sfx.js` |

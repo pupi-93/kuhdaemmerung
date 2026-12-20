@@ -47,7 +47,13 @@ export function suggest(){
    [C.S.val.happy<.5,`😊 Zufriedenheit nur ${pct(C.S.val.happy)}: Brunnen, Wachposten und Schänken in die Wohnviertel.`],
    [C.S.val.joy<.6&&huts.length>4,'Köbes: „Die Hälfte vum Veedel sitzt drüsch. Noch en Schänke, wo nix los es!“ (Ansicht: 🍺 Geselligkeit)'],
    [st.beer<5&&has('tavern'),'Köbes: „Dat Fass es leer! Mehr 🌾 Getreide für die Schänke.“'],
-   [true,'Köbes: „Allet jot. Zufriedene Ubier ziehen gern her und bauen größere Häuser.“']]
+   [true,'Köbes: „Allet jot. Zufriedene Ubier ziehen gern her und bauen größere Häuser.“']],
+  jaeger:[
+   [!has('jaeger'),'Bau eine 🏹 Jägerhütte direkt am Waldrand. Tief im Wald lebt mehr Wild.'],
+   [has('jaeger')&&C.S.hunger,'Hunger in der Stadt! Schnell auf die Pirsch: 🏹 Jagd.'],
+   [st.fell>=2&&!has('schneider'),'Du hast Felle: Eine 🧵 Schneiderei macht Kleidung daraus.'],
+   [has('jaeger'),'🏹 Jagd öffnen: Finger zurückziehen und loslassen. Kopfschüsse geben Felle, Serien mehr Wild.'],
+   [true,'Der Wald ist nicht unendlich: Wild wächst nur langsam nach.']]
  };
  const t=tips[role].find(([c])=>c);return`${ROLES[role].i} ${t[1]}`;
 }
