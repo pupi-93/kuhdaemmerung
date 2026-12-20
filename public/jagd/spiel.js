@@ -95,13 +95,15 @@ export function mountJagd(host,api){
  function jaegerSchritt(dt){
   const J=W.J,B=W.B;let vx=0,vy=0,d=0;
   if(J.on){const dx=J.x-J.ox,dy=J.y-J.oy,l=Math.hypot(dx,dy);if(l>8){d=Math.min(1,l/48);vx=dx/l;vy=dy/l}}
-  P.iframe-=dt;const x0=P.x,y0=P.y,spannt=B.on&&B.l>12&&P.pf>0;
+  else{const K=W.keys,kx=(K.has('KeyD')||K.has('ArrowRight'))-(K.has('KeyA')||K.has('ArrowLeft')),ky=(K.has('KeyS')||K.has('ArrowDown'))-(K.has('KeyW')||K.has('ArrowUp')),l=Math.hypot(kx,ky);
+   if(l){vx=kx/l;vy=ky/l;d=K.has('ShiftLeft')||K.has('ShiftRight')?.4:1}}
+  P.iframe-=dt;const x0=P.x,y0=P.y,spannt=B.on&&(B.maus||B.l>12)&&P.pf>0;
   if(d>0){const schl=d<.55,v=(schl?22*(1+.15*(W.upg.sohle||0)):52)*(spannt?.5:1);P.x+=vx*v*dt;P.y+=vy*v*dt;schieb(P,3);P.lauf=schl||spannt?.4:1;P.ph+=v*dt*.3;
    P.d=Math.abs(vx)>Math.abs(vy)?(vx>0?'r':'l'):(vy>0?'d':'u');if(P.y>30)P.y=30;W.laerm=schl||spannt?18/(1+(W.upg.sohle||0)*.6):58}
   else{P.lauf=0;W.laerm=4}
   P.vx=(P.x-x0)/dt;P.vy=(P.y-y0)/dt;
   /* rechter Stick: nach hinten ziehen spannt, Pfeil fliegt in die Gegenrichtung. Zielhilfe: Tier im Kegel von 12° */
-  if(spannt){P.aim=Math.atan2(B.oy-B.y,B.ox-B.x);const z0=P.zug;P.zug+=dt/W.zug();if(z0<.78&&P.zug>=.78){T.pfeil();vib(6)}
+  if(spannt){P.aim=B.maus?Math.atan2(B.y-W.pScr[1],B.x-W.pScr[0]):Math.atan2(B.oy-B.y,B.ox-B.x);const z0=P.zug;P.zug+=dt/W.zug();if(z0<.78&&P.zug>=.78){T.pfeil();vib(6)}
    const R=W.reich()*(.45+.55*Math.min(1,P.zug));let best=null,bw=.21;
    for(const a of W.tiere){if(a.tot||a.st==='weg')continue;const dx=a.x-P.x,dy=a.y-4-(P.y-8),l=Math.hypot(dx,dy);if(l>R)continue;let w=Math.atan2(dy,dx)-P.aim;while(w>Math.PI)w-=6.283;while(w<-Math.PI)w+=6.283;w=Math.abs(w);if(w<bw){bw=w;best=a}}
    P.ziel=best;P.d=Math.abs(Math.cos(P.aim))>Math.abs(Math.sin(P.aim))?(Math.cos(P.aim)>0?'r':'l'):(Math.sin(P.aim)>0?'d':'u')}
@@ -142,7 +144,7 @@ export function mountJagd(host,api){
   if(W.meldung&&(W.meldung.z-=dt)<0)W.meldung=null;if(W.banner&&(W.banner.z-=dt)<0)W.banner=null;
   W.shake=Math.max(0,W.shake-dt*14);W.rot=Math.max(0,(W.rot||0)-dt);
  }
- function fertig(biss){if(W.ende)return;W.ende=1;cancelAnimationFrame(raf);api.ende(biss,{z:W.pend,d:W.maxT,kills:W.kills,best:W.best,wild:Math.round(W.wild),fell:W.fell,lvl:W.lvl})}
+ function fertig(biss){if(W.ende)return;W.ende=1;cancelAnimationFrame(raf);weg();api.ende(biss,{z:W.pend,d:W.maxT,kills:W.kills,best:W.best,wild:Math.round(W.wild),fell:W.fell,lvl:W.lvl})}
  /* ---- Schleife ---- */
  let last=performance.now(),raf=0;
  function schritt(now){
@@ -159,12 +161,15 @@ export function mountJagd(host,api){
  }
  raf=requestAnimationFrame(schritt);
  /* ---- Eingabe ---- */
+ /* Tastatur: WASD/Pfeile laufen, Umschalt = schleichen. Maus: gedrückt halten spannt in Richtung Zeiger, loslassen schießt */
+ W.keys=new Set();const kd=e=>{if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){W.keys.add(e.code);e.preventDefault()}},ku=e=>W.keys.delete(e.code),bl=()=>W.keys.clear();
+ addEventListener('keydown',kd);addEventListener('keyup',ku);addEventListener('blur',bl);const weg=()=>{removeEventListener('keydown',kd);removeEventListener('keyup',ku);removeEventListener('blur',bl)};
  /* links Laufen, rechts Bogen. Jede Hälfte hat ihren eigenen Finger */
  const J=W.J,B=W.B,pos=e=>[e.offsetX,e.offsetY];
- cv.onpointerdown=e=>{if(W.pause)return;e.preventDefault();cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);const [x,y]=pos(e),S=x>cv.clientWidth/2?B:J;
+ cv.onpointerdown=e=>{if(W.pause)return;e.preventDefault();cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);const [x,y]=pos(e),maus=e.pointerType==='mouse',S=maus||x>cv.clientWidth/2?B:J;B.maus=maus;
   Object.assign(S,{on:1,id:e.pointerId,ox:x,oy:y,x,y,l:0})};
  cv.onpointermove=e=>{for(const S of [J,B]){if(!S.on||e.pointerId!==S.id)continue;[S.x,S.y]=pos(e);const dx=S.x-S.ox,dy=S.y-S.oy,l=Math.hypot(dx,dy);S.l=Math.min(l,60);
   if(l>60){S.ox=S.x-dx/l*60;S.oy=S.y-dy/l*60}}};
  cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId===J.id){J.on=0;J.id=-1}if(e.pointerId===B.id&&B.on){B.on=0;B.id=-1;W.los=1}};
- return{W,stop(){W.ende=1;cancelAnimationFrame(raf)},heim(){fertig(0)},karten,gabe};
+ return{W,stop(){W.ende=1;cancelAnimationFrame(raf);weg()},heim(){fertig(0)},karten,gabe};
 }
