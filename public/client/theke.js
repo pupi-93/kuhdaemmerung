@@ -45,7 +45,7 @@ export function theke(){
  el.onpointerdown=ev=>{const e=ev.target.closest('button');if(!e||e.disabled)return;ev.preventDefault();const a=e.dataset.a;
   if(a==='x'){snd.play('back');closeTheke();return}
   if(a==='s'){cmd({c:'serve',b:b.id,d:e.dataset.d});snd.play('tap')}
-  else if(a==='k'){cmd({c:'kranz',b:b.id});snd.play('prost')}
+  else if(a==='k'){C.zapf&&C.zapf.give&&C.zapf.give();cmd({c:'kranz',b:b.id});snd.play('prost')}
   else if(a==='v'){cmd({c:'verz',b:b.id});snd.play('tap')}
   else if(a==='l'){cmd({c:'lied',b:b.id});snd.play('goal')}
   e.disabled=true;e.classList.add('done')};

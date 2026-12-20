@@ -19,14 +19,15 @@ export function mountZapf(host,api){
  host.append(cv,msg);
  const g=cv.getContext('2d');
  const P=(x,y,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,1,1)},R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
- let hold=false,open=0,L=0,F=0,rate=.4,spill=0,idle=0,phase='ready',slide=0,last=performance.now(),t=0,bub=[],text='',textT=0,run=true;
+ let hold=false,open=0,L=0,F=0,rate=.4,spill=0,idle=0,phase='ready',slide=0,last=performance.now(),t=0,bub=[],carry=0,land=0,carryKz=null,fly=null,text='',textT=0,run=true;
  const fresh=()=>{L=0;F=0;spill=0;idle=0;phase='ready';rate=.27+Math.random()*.1;bub=[]};
  const say=(s,d=2.4)=>{text=s;textT=d};
+ const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
  const down=e=>{e.preventDefault();cv.setPointerCapture?.(e.pointerId);press(true)};
  const up=()=>press(false);
  function press(on){
   if(on){const why=api.blocked();if(why){say(why);hold=false;return}
-   if(phase==='ready'||phase==='settle'){phase='pour';hold=true;api.sound('zapf')}}
+   if(phase==='ready'||phase==='settle'){phase='pour';hold=true;api.sound('zapf');buzz(12)}}
   else hold=false;
  }
  cv.addEventListener('pointerdown',down);cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
@@ -38,20 +39,24 @@ export function mountZapf(host,api){
   if(L<.25){say('Nix jezapp. Hahn länger offen halten!');fresh();return}
   const q=score();
   say(spill?'Övverjelaufe! Dat Bier es op d’r Theke.':q>=.85?'⭐⭐⭐ Perfekt jezapp! Schön Krönche.':q>=.6?'⭐⭐ Joot jezapp.':q>=.35?(L<EICH-.1?'⭐ Zo winnig! Bis zum Eichstrich.':F<.05?'⭐ Kein Schaum, dat es schal.':'⭐ Jeht so.'):'Dat es Spülwasser! Dat trink keiner.',2.8);
+  const n=api.state().kz.length;fly={n,q};if(q>=.85)buzz([15,30,15]);
   api.done(q);phase='slide';slide=0;
  }
  function step(dt){
   t+=dt;if(textT>0)textT-=dt;
   open=hold?Math.min(1,open+dt*3.5):Math.max(0,open-dt*9);
   if(phase==='pour'||phase==='settle'){
-   const fl=open*rate*dt;L+=fl*.78;F+=fl*(.12+.18*open);
+   const L0=L;const fl=open*rate*dt;L+=fl*.78;F+=fl*(.12+.18*open);
    /* Schaum setzt sich: fällt langsam zu etwas Bier zusammen */
    const d=Math.min(F,dt*.03);F-=d;L+=d*.4;
-   if(L+F>1.06){spill=Math.min(1,spill+dt*.8);F=Math.max(0,1.06-L);if(L>1.02)L=1.02}
+   if(L0<EICH&&L>=EICH&&hold)buzz([25]);
+   if(L+F>1.06){if(!spill)buzz([60,40,60]);spill=Math.min(1,spill+dt*.8);F=Math.max(0,1.06-L);if(L>1.02)L=1.02}
    if(open>.02){if(Math.random()<open*.6)bub.push([Math.random()*5|0,0])}
    if(!hold&&open<.01){phase='settle';idle+=dt;if(idle>1.4)finish()}else idle=0;
   }
-  if(phase==='slide'){slide+=dt*2.2;if(slide>=1){fresh();phase='wait';idle=0}}
+  if(phase==='slide'){slide+=dt*1.7;if(slide>=1){api.sound('tap');buzz(20);land=.35;fresh();phase='wait';idle=0}}
+  if(land>0)land-=dt;
+  if(carry>0){carry+=dt*.8;if(carry>=2){carry=0;carryKz=null}}
   if(phase==='wait'&&(idle+=dt)>.35)phase='ready';
   for(const b of bub)b[1]+=dt*14;bub=bub.filter(b=>b[1]<L*GH-1);
  }
@@ -103,8 +108,10 @@ export function mountZapf(host,api){
   /* Tropfblech */
   R(31,53,13,2,C.trayD);R(31,53,13,1,C.trayL);
   let x=35,top=28;
-  if(phase==='slide'){x+=Math.round(slide*50);top-=Math.round(Math.sin(slide*Math.PI)*6)}
-  if(phase!=='wait')stange(x,top,Math.min(L,1.02),F,spill,false);
+  let small=false;
+  if(phase==='slide'){const s0=slot(fly?Math.min(fly.n,KMAX-1):0,94,52),k=slide*slide*(3-2*slide);
+   x=Math.round(35+(s0.x-35)*k);top=Math.round(28+(s0.y-15-28)*k-Math.sin(slide*Math.PI)*14);small=slide>.55}
+  if(phase!=='wait')stange(x,top,Math.min(L,1.02),F,spill,small);
   /* Strahl */
   if(open>.08&&phase!=='slide'){const y1=top+GH-Math.round(Math.min(L+F,1.04)*GH);
    for(let y=26;y<y1;y++){P(37,y,C.beer);if(open>.5)P(36+((y+t*30)|0)%2*2,y,C.beerL)}}
@@ -125,9 +132,13 @@ export function mountZapf(host,api){
   for(let i=0;i<Math.min(n,10);i++){const x0=cx-9+(i/5|0)*10,j=i%5;
    if(j<4)R(x0+j*2,cy-2,1,4,C.ink);else for(let k=0;k<8;k++)P(x0-1+k,cy+1-Math.round(k*3/7),C.ink)}
  }
+ const slot=(i,cx,cy,rx=24,ry=5)=>{const a=i/KMAX*Math.PI*2+Math.PI/2;return{i,x:Math.round(cx+Math.cos(a)*rx*.86),y:Math.round(cy+Math.sin(a)*ry*.7),s:Math.sin(a)}};
  function kranz(){
-  const kz=api.state().kz,cx=94,cy=52,rx=24,ry=5;
-  const slots=[...Array(KMAX)].map((_,i)=>{const a=i/KMAX*Math.PI*2+Math.PI/2;return{i,x:Math.round(cx+Math.cos(a)*rx*.86),y:Math.round(cy+Math.sin(a)*ry*.7),s:Math.sin(a)}});
+  const kz=carry>0&&carryKz?carryKz:api.state().kz,rx=24,ry=5;
+  /* Abgeben: Kranz hebt ab, wird zur Seite getragen */
+  let cx=94,cy=52;if(carry>0){const c=carry;cy-=Math.round(Math.sin(Math.min(1,c)*Math.PI/2)*8);if(c>1)cx+=Math.round((c-1)*(c-1)*70)}
+  if(land>0)cy+=Math.round(Math.sin(land*9)*1.2);
+  const slots=[...Array(KMAX)].map((_,i)=>slot(i,cx,cy));
   /* Tablett-Ring (Rückseite) */
   for(let a=0;a<Math.PI*2;a+=.02){const x=cx+Math.cos(a)*rx,y=cy+Math.sin(a)*ry;P(x,y,Math.sin(a)<0?C.trayD:C.tray)}
   const draw=s=>{const q=kz[s.i];if(q==null){R(s.x-1,s.y,4,1,C.trayD);return}
@@ -150,6 +161,8 @@ export function mountZapf(host,api){
   requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);
- return{stop(){run=false;cv.remove();msg.remove()},press};
+ return{stop(){run=false;cv.remove();msg.remove()},press,
+  /* Kranz abgeben: Animation mit dem bisherigen Inhalt */
+  give(){const kz=api.state().kz;if(!kz.length)return;carryKz=[...kz];carry=.01;say('Prost! Dä Kranz jeht raus …',2);buzz([30,50,30])}};
 }
 export {KMAX};
