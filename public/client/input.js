@@ -38,7 +38,7 @@ export function placeGhost(){const q=C.gh;C.gh=null;C.finger=null;const e=placeE
 export const cellAt=(px,py)=>{const [wx,wy]=scrToWorld(px,py);return[Math.floor(wx),Math.floor(wy)]};
 cv.addEventListener('pointerdown',e=>{if(flyDown(e))return;cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.offsetX,e.offsetY]);clearTimeout(C.holdT);C.held=false;C.gh=null;
  if(ptr.size===1){C.moved=0;C.down=[e.offsetX,e.offsetY];
-  if(C.mode&&PAINT[C.mode]){const [x,y]=cellAt(e.offsetX,e.offsetY);C.paint={k:C.mode,x0:x,y0:y,cells:cellsOf(C.mode,x,y,x,y)}}
+  if(C.mode&&(PAINT[C.mode]||BUILD[C.mode]?.line)){const [x,y]=cellAt(e.offsetX,e.offsetY);C.paint={k:C.mode,x0:x,y0:y,cells:cellsOf(C.mode,x,y,x,y)}}
   else if(C.mode&&C.S)C.gh=ghostAt(e.offsetX,e.offsetY,C.mode,0);
   else{const ox=e.offsetX,oy=e.offsetY;C.holdT=setTimeout(()=>{if(C.moved>8||ptr.size!==1||!C.S||regAt(ox,oy))return;C.held=true;pressAt(ox,oy)},450);
    const o=selObj();if(o&&C.sel.t==='r'&&canCmdReg(o)){const [sx,sy]=iso2scr(...iso(o.x,o.y));if(Math.hypot(sx-e.offsetX,sy-e.offsetY)<50)C.drag={sx,sy,to:null}}}

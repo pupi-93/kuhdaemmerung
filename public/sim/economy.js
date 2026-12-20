@@ -3,6 +3,8 @@ import {AUE,BUILD,CLAY,FOREST,GOODS,GRASS,STONE,can,id,inb,season} from './data.
 import {G,pay,pop,setT} from './state.js';
 import {lagers,nearestOf,trip} from './path.js';
 import {floodedB} from './houses.js';
+import {netz} from './wasser.js';
+import {jagd} from './jagd.js';
 
 /* ---------- Arbeit ---------- */
 export function staff(){
@@ -10,6 +12,7 @@ export function staff(){
  const P=pop(),force=Math.floor(P*.55);let left=force,jobs=0;
  for(const b of G.blds){const j=BUILD[b.k].jobs||0;if(!j)continue;jobs+=j;const w=Math.min(j,left);left-=w;if(b.wk!==w){b.wk=w;G._cov=null;G.bch.add(b.id)}}
  G.jobs=jobs;G.force=force;G.val.work=jobs?Math.min(1,(force-left)/jobs):1;
+ netz(); /* Wassernetz: Anschluss von Leitungen, Brunnen, Thermen */
 }
 export function resNear(b,t,r){for(let rr=1;rr<=r;rr++){let best=-1;for(let j=-rr;j<b.s+rr;j++)for(let i=-rr;i<b.s+rr;i++){const x=b.x+i,y=b.y+j;if(inb(x,y)&&G.tt[id(x,y)]===t){best=id(x,y);break}}if(best>=0)return best}return-1}
 export function produce(b,dt){
@@ -17,6 +20,7 @@ export function produce(b,dt){
  const flooded=floodedB(b);
  let st=0;
  if(flooded)st=4;else if(!b.wk)st=1;else if(!lagers().length)st=5;
+ if(d.jagd)return jagd(b,dt,st); /* Jäger: Wild statt Rodung */
  if(!st&&d.need&&d.need!=='water'&&d.need!=='shore'&&resNear(b,{forest:FOREST,clay:CLAY,stone:STONE}[d.need],d.need==='forest'?4:3)<0)st=2;
  if(!st&&d.inp){
   if(!can(b.inp,d.inp)){
@@ -42,4 +46,4 @@ export function produce(b,dt){
  }
  if(b.st!==st){b.st=st;G.bch.add(b.id)}
 }
-export const STN=['','keine Arbeiter','Rohstoff fehlt in der Nähe','wartet auf Zutaten','überflutet','kein besetzter Speicher','Winterpause'];
+export const STN=['','keine Arbeiter','Rohstoff fehlt in der Nähe','wartet auf Zutaten','überflutet','kein besetzter Speicher','Winterpause','kein Anschluss an die Wasserleitung','kein Wild mehr im Jagdgebiet'];

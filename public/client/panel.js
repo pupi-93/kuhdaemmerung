@@ -1,7 +1,7 @@
 /* Ewig Kölle – Client: Menü unten: Knöpfe je Lage (Bauen, Auswahl, Rollen-Aktionen) und obere Leiste. */
 import {$,C,OVL,OVN,RL,buildingAt,canCmdReg,fxAt,fxText,myRole,pct,say,selObj,ssn} from './common.js';
 import {BARTIP,GTIP,buildTip,suggest} from './explain.js';
-import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
+import {BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,W,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
 import {Online,cmd} from './net.js';
 import {dndInfo,dndStart} from './dnd.js';
 import {esc,ov,showGoals,showHist} from './screens.js';
@@ -18,7 +18,7 @@ import {roleBar,showRoles,urgent} from './roles.js';
 import {snd} from '../sfx.js';
 /* Gebäude-Gruppen im Baumenü */
 export const BGRP=['🍞 Essen & Trinken','🪵 Rohstoffe','🏘️ Versorgung','🛡️ Schutz & Kult'];
-export const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],wood:BGRP[1],clay:BGRP[1],quarry:BGRP[1],potter:BGRP[1],lager:BGRP[2],market:BGRP[2],well:BGRP[2],watch:BGRP[3],harbor:BGRP[3],altar:BGRP[3]};
+export const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],wood:BGRP[1],clay:BGRP[1],quarry:BGRP[1],potter:BGRP[1],lager:BGRP[2],market:BGRP[2],well:BGRP[2],watch:BGRP[3],harbor:BGRP[3],altar:BGRP[3],jaeger:BGRP[0],schneider:BGRP[1],leitung:BGRP[2]};
 
 /* ---------- Oberfläche ---------- */
 C.lastUI='';
@@ -43,12 +43,12 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
  if(C.spot&&!C.mode&&!C.sel){info=spotButtons(add,addB,addP)}
  else if(C.mode){
   const d=BUILD[C.mode]||PAINT[C.mode];
-  if(BUILD[C.mode])info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
+  if(BUILD[C.mode]&&!d.line)info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut. ${d.d||''}`;
   else if(C.paint)info=`${d.i} ${C.paint.cells.filter(c=>paintOk(C.mode,c)).length} Felder${Object.keys(d.cost).length?' · je '+costStr(d.cost):''} – loslassen zum Planen`;
   else if(planCells().length){const n=planCells().length,c=planCost();info=`${d.i} ${n} Felder geplant${Object.keys(c).length?' · '+costStr(c):''}${can(st,c)?'':' · ❗ reicht nicht für alle'} – weiter ziehen, bauen oder verwerfen`}
   else info=`${d.i} ${d.n}: mit dem Finger ziehen. ${d.d} Zwei Finger verschieben die Karte.`;
-  if(PAINT[C.mode]&&C.plan&&C.plan.segs.length){const c=planCost();
-   add(`✓ ${C.mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length){cmd({c:'paint',k:C.mode,cells});snd.play('paint')}C.plan=null},!planCells().length);
+  if((PAINT[C.mode]||d.line)&&C.plan&&C.plan.segs.length){const c=planCost();
+   add(`✓ ${C.mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length){if(d.line)for(const x of cells.slice(0,Math.min(80,...Object.entries(d.cost).map(([g,v])=>Math.floor(st[g]/v)))))cmd({c:'build',k:C.mode,x:x%W,y:x/W|0});else cmd({c:'paint',k:C.mode,cells});snd.play('paint')}C.plan=null},!planCells().length);
    add('↶ Rückgängig','letzter Zug',()=>{C.plan.segs.pop()});
    add('✕ Verwerfen','nichts bauen',()=>{C.plan=null;C.mode=null;C.paint=null});
   }else add('✓ Fertig','',()=>{C.mode=null;C.paint=null;C.gh=null;C.plan=null});
@@ -71,7 +71,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   const d=BUILD[o.k];
   if(o.k==='hut'){
    const n={food:o.ok&1,health:o.ok&2,safety:o.ok&4,pottery:o.ok&8,joy:o.ok&16},next=LV[o.lv+1];
-   info=`${LV[o.lv].n}${o.ok&32?' · ✨ gesegnet':''} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
+   info=`${LV[o.lv].n}${o.ok&32?' · ✨ gesegnet':''}${o.ok&512?' · 🦠 krank':''} · 👥 ${o.res}/${LV[o.lv].cap}`+(next?` · für ${next.n}: `+next.need.map(k=>(n[k]?'✅':'❌')+NEEDN[k]).join(' '):' · höchste Stufe');
   }else{
    info=`${d.i} ${d.n}${d.jobs?` · 👷 ${o.wk}/${d.jobs}`:''}${d.out?` · ${ICON[d.out]} ${o.prog*10} %`:''}${o.st?' · ⚠️ '+STN[o.st]:''}${d.d?' · '+d.d:''}`;
   }

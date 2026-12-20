@@ -3,10 +3,11 @@
    werden jedes Bild nach Tiefe sortiert gezeichnet. */
 import {W,H,GRASS,AUE,FOREST,CLAY,STONE,WATER,BACH,FORD,ROAD,BRIDGE,WALL,GATE,DIKE,BUILD,MAUER,SITES,id,inb,ringCells} from './sim.js';
 import {GFX} from './gfx.js';
+import {DRAW_WASSER,GCOL_WASSER} from './draw/wasser.js';
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff','#ff6a8a','#7dff8a','#c58aff'];
-export const GCOL={beer:'#e8a33a',wood:'#a0703a',clay:'#b5651d',stone:'#9aa0a4',grain:'#e8c84a',fish:'#8fb7c9',bread:'#d9a05a',pottery:'#c8643a',roman:'#7a2a4a',wine:'#6a1a4a',oil:'#a8b03a',glass:'#8fd8d0'};
+export const GCOL={beer:'#e8a33a',wood:'#a0703a',clay:'#b5651d',stone:'#9aa0a4',grain:'#e8c84a',fish:'#8fb7c9',bread:'#d9a05a',pottery:'#c8643a',roman:'#7a2a4a',wine:'#6a1a4a',oil:'#a8b03a',glass:'#8fd8d0',...GCOL_WASSER};
 /* Blickfeld: a = Drehung um die Kartenmitte (Rad), k = Neigung */
 export const VIEW={a:0,k:1};
 const CX=W/2,CY=H/2;
@@ -15,7 +16,7 @@ export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,r
 export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50};
+export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50,leitung:6,jaeger:24,schneider:26};
 
 export const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -237,9 +238,12 @@ const THATCH='#c9a85a',WATTLE='#a8784a',TIMBER='#6a4a30';
 const PLASTER='#efe6d2',TILE='#b5533a',TUFF='#c8bca2';
 function column(x,y,z,h,c='#fbf7ee'){prism(x-.06,y-.06,x+.06,y+.06,z,h,c);prism(x-.09,y-.09,x+.09,y+.09,z+h,2,shade(c,-.08))}
 function amphora(x,y,z,col='#c8643a'){const p=P(x,y,z);ell(p[0],p[1]-5,3,5,col);rect(p[0]-1,p[1]-12,2,3,shade(col,-.2))}
+/* Zeichnungen aus public/draw/<feature>.js: k → fn(b,o,h). Neue Features hier nur registrieren */
+const DRAW={...DRAW_WASSER};
+const DH={get g(){return g},P,poly,line,circ,ell,rect,prism,gable,pyramid,faceX,faceY,smoke,shade,mix};
 export function drawBuilding(b,o){
  const {time,season}=o,x=b.x,y=b.y,s=b.s,v=hs(b.id,3);
- if(b.k!=='farm'&&b.k!=='harbor')shadowB(x+.1,y+.1,x+s-.1,y+s-.1);
+ if(b.k!=='farm'&&b.k!=='harbor'&&b.k!=='leitung')shadowB(x+.1,y+.1,x+s-.1,y+s-.1);
  switch(b.k){
  case'hut':{
   const lv=b.lv||0;
@@ -417,7 +421,9 @@ export function drawBuilding(b,o){
   prism(x+.35,y+.3,x+1.65,y+1.85,30,4,'#e2d6be');gable(x+.35,y+.3,x+1.65,y+1.85,34,12,TILE,'#f4ecd8',false);
   for(let i=0;i<3;i++)prism(x+.7+i*.2,y+1.85,x+.9+i*.2,y+1.95,0,8-i*2.5,'#d6cab0');
   break}
+ default:if(DRAW[b.k])DRAW[b.k](b,o,DH);
  }
+ if(b.ok&512&&b.k==='hut')DRAW._krank(b,o,DH);
  damage(b,time);
 }
 /* Wall und Tor: Erdwall mit Palisade; Tor hat eine Öffnung */
