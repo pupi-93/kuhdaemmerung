@@ -81,7 +81,23 @@ Eine Episode ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf d
 4. Straßen, Brücken, Esel/Karren, Reiterei
 5. Wassernetz und Jagd
 6. Ereignisse Bataveraufstand, Franken, Brand, Seuche
+   - ✅ Reiterei, Bataveraufstand, Frankeneinfälle, Brand (siehe unten). Seuche und Jagd offen
 
 ## Offen
 
 - Grenzen auf dem Handy: 192×192 = 4× so viele Felder; Boden-Vorrendern und Wegsuche müssen mitwachsen
+
+## Umgesetzt: Reiterei, Bataveraufstand, Franken, Brand
+
+Alles ab `G.era>=1`. Zahlen in `data.js` (`REITER`, `RAIDK`, `WARN2`, `FIRE`), Ablauf in `combat.js` und `events.js` (`epoche2`).
+
+| Thema | Regel |
+|---|---|
+| Stall 🐎 | Rolle Feldherr, besetzt: 3 🌾 aus dem Speicher → 1 Pferd je 36 s (bis 8). Pferdezahl nur auf dem Server sichtbar, Meldung bei 4 |
+| Reiter-Regiment | Hat ein besetzter Stall ≥ 4 Pferde, wird das nächste Regiment am Wachposten ein Reiter-Regiment (10 Reiter, verbraucht 4 Pferde). Tempo ×1,8, ×1,45 gegen Fußvolk (×0,85 gegen Linie), Angriff drückt die Moral. Wall und Tor brechen sie nur zu 40 % |
+| Bataveraufstand | 15 Minuten nach Beginn der Epoche, **2 Minuten Vorwarnung** (Meldungen bei 120/60/30 s mit Stand der Mauer). 4–8 Haufen, mindestens die Hälfte Reiter, wächst mit der Einwohnerzahl |
+| Frankeneinfälle | danach wiederkehrend (Abstand 7–11 Min., kürzer mit jedem Einfall), 45 s Vorwarnung, Stärke steigt mit `G.frank`, ab dem 3. Einfall mit Reitern |
+| Brand | alle 5–9 Min. in der dichtesten Domus/Insula (≥ 3 Nachbarhäuser). Schaden, Funkenflug auf Nachbarn. Brunnen (Thermen ×2, Wasserleitung ×3) und **besetzte** Wachposten löschen und bremsen den Funkenflug |
+| Szenen | `?szene=reiterei`, `?szene=brand` |
+
+Bekannt: Flammen sind nicht gezeichnet (nur Lebensbalken und Meldung). `net.js`/`sync.js` tragen ein Feld `reit` je Regiment mit.

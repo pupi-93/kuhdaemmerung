@@ -3,6 +3,7 @@
    werden jedes Bild nach Tiefe sortiert gezeichnet. */
 import {W,H,GRASS,AUE,FOREST,CLAY,STONE,WATER,BACH,FORD,ROAD,BRIDGE,WALL,GATE,DIKE,BUILD,MAUER,SITES,id,inb,ringCells} from './sim.js';
 import {GFX} from './gfx.js';
+import {drawRider,drawStall} from './draw/reiter.js';
 export const BS=12;
 export const TW=64,TH=32,LH=9,WD=6;
 export const PCOL=['#ffcf3a','#3ad0ff','#ff6a8a','#7dff8a','#c58aff'];
@@ -15,7 +16,7 @@ export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,r
 export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50};
+export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50,stall:26};
 
 export const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -342,6 +343,7 @@ export function drawBuilding(b,o){
    const f=P(x+a+.4,y+c+.25,8);for(let k=0;k<3;k++)circ(f[0]-6+k*6,f[1],2.5,['#ffcf3a','#e85a3a','#9ad04a'][k]);
   });
   break}
+ case'stall':drawStall(g,b,time,{P,prism,gable,faceY,line,TIMBER,THATCH});break;
  case'watch':{
   for(const [px,py] of [[.2,.2],[.8,.2],[.2,.8],[.8,.8]])line(P(x+px,y+py,0),P(x+px,y+py,34),TIMBER,2.6);
   line(P(x+.2,y+.8,4),P(x+.8,y+.8,28),'#5e3b1f',1.4);line(P(x+.8,y+.8,4),P(x+.8,y+.2,28),'#4a2d16',1.4);
@@ -469,6 +471,7 @@ export function formation(r){
  return o;
 }
 function drawMan(x,y,r,time,i,pcol){
+ if(r.reit){const [sx,sy]=P(x,y),[ax]=P(r.x+r.fx,r.y+r.fy),[bx]=P(r.x,r.y);return drawRider(g,sx,sy,r,time,i,pcol,ax<bx)}
  const [sx,sy]=P(x,y),t=time*9+i*1.7+r.id,mv=r.mv,fight=r.eng&&!r.rout;
  g.save();g.translate(sx,sy);g.scale(.62,.62);
  const [ax]=P(r.x+r.fx,r.y+r.fy),[bx]=P(r.x,r.y);if(ax<bx)g.scale(-1,1);

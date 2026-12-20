@@ -13,7 +13,7 @@ export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:
 export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'}};
 export const RK=Object.keys(ROLES);
 /* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
-export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester'};
+export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',stall:'feld'};
 export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
 export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
 export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';
@@ -52,7 +52,9 @@ export const BUILD={
  praet:{n:'Praetorium',i:'🏛️',s:3,hp:500,cost:{stone:250,wood:80,glass:20,roman:20},jobs:6,cov:'safety',r:16,ms:'praet',d:'Meilenstein. Palast des Statthalters am Rhein. Sicherheit im großen Umkreis'},
  nordtor:{n:'Nordtor',i:'🏰',s:2,hp:600,cost:{stone:150,wood:40},ms:'nordtor',d:'Meilenstein mit der Mauer. Steinernes Stadttor, ein Bogen steht heute am Dom'},
  roemerturm:{n:'Römerturm',i:'🗼',s:1,hp:400,cost:{stone:60,clay:20},ms:'roemerturm',d:'Meilenstein mit der Mauer. Runder Eckturm mit Steinmosaik, steht noch heute'},
- kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel'}
+ kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel'},
+ /* Reiterei (Epoche 2) */
+ stall:{n:'Stall',i:'🐎',s:2,hp:120,cost:{wood:50,stone:10},jobs:2,d:'Besetzt: zieht aus 3 🌾 je ein Pferd (bis 8). Bei 4 Pferden wird das nächste Regiment am Wachposten ein schnelles Reiter-Regiment'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */
@@ -170,3 +172,16 @@ export function siteErr(tt,tb,fl,k,x,y){
  if(d.need==='stone'&&!near(3,t=>t===STONE))return'Steinbruch: kein Tuffstein in der Nähe.';
  return'';
 }
+
+/* ---------- Reiterei, Bataveraufstand, Frankeneinfälle, Brand (Epoche 2) ---------- */
+/* Reiter-Regiment: schneller, stark gegen Fußvolk, schwach gegen die Linie und gegen Mauern. horses = Pferde aus dem Stall je Regiment */
+export const REITER={men:10,horses:4,spd:1.8,vsFoot:1.45,vsLine:.85,wall:.4,grain:3,t:36,cap:8};
+/* Angreifer: n = Name, vs = „über den Rhein“-Text. Bataver: Warnung 2 Minuten, Reiterei, Mauer nötig */
+export const RAIDK={sug:{n:'Sugambrer',i:'⚔️'},batav:{n:'Bataver',i:'🐎'},franken:{n:'Franken',i:'🪓'}};
+export const WARN2=120;
+/* Brand: Nachbarschaft in Feldern, Löschwirkung je Brunnen / besetzter Wachposten, Schaden in Lebenspunkten je Sekunde */
+export const FIRE={r:2.6,burn:1.6,well:.05,watch:.07,spread:.06,minLv:3};
+EVN.batav='🐎 Bataveraufstand';EVN.franken='🪓 Frankeneinfall';EVN.fire='🔥 Brand';
+HIST.batav=['69/70 n. Chr. – Bataveraufstand','Unter Iulius Civilis erheben sich die Bataver gegen Rom. Ihre Reiterei zieht den Rhein hinauf, auch die romtreuen Ubier werden bedrängt. Eine Mauer um die Stadt hält Reiter auf, in der offenen Ebene sind sie kaum zu stoppen.'];
+HIST.franken=['Frankeneinfälle','Ab dem 3. Jahrhundert setzen fränkische Verbände immer wieder über den Rhein. 259 n. Chr. fallen sie weit ins Reich ein. Die Colonia muss ihre Mauern halten und ihre Reserven vorhalten.'];
+HIST.fire=['Brand in der Colonia','Mehrstöckige Mietshäuser aus Holz und Lehmfachwerk brannten schnell. Die Römer hielten Löschtrupps (vigiles) und Wasservorräte bereit. In Köln fand man Brandschichten unter dem Straßenpflaster.'];
