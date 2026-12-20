@@ -43,8 +43,10 @@ export function showRoles(show){
  const car=ov.querySelector('.rcar'),tabs=[...ov.querySelectorAll('.rt')];
  const mark=i=>tabs.forEach((t,j)=>t.classList.toggle('on',i===j));
  /* erster Tipp blättert zur Rolle, zweiter Tipp auf die gewählte Rolle übernimmt sie und schließt */
- tabs.forEach((t,i)=>t.onclick=()=>{if(t.classList.contains('on')){pickRole(RK[i]);C.sel=null;C.spot=null;hideOv();return}car.scrollTo({left:i*car.clientWidth,behavior:'smooth'});mark(i)});
- car.onscroll=()=>mark(Math.round(car.scrollLeft/(car.clientWidth||1)));
+ tabs.forEach((t,i)=>t.onclick=()=>{if(t.classList.contains('on')){pickRole(RK[i]);C.sel=null;C.spot=null;hideOv();return}go=Date.now()+700;car.scrollTo({left:i*car.clientWidth,behavior:'smooth'});mark(i)});
+ /* während das Programm blättert, zählt nur das Ziel (sonst blinkt die Markierung über die Zwischenrollen) */
+ let go=0;
+ car.onscroll=()=>{if(Date.now()>go)mark(Math.round(car.scrollLeft/(car.clientWidth||1)))};
  requestAnimationFrame(()=>{car.scrollLeft=RK.indexOf(start)*car.clientWidth});
  ov.querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{pickRole(b.dataset.r);C.sel=null;C.spot=null;hideOv()});const M={fly:()=>$('flyBtn').click(),bird:()=>$('birdBtn').click(),gfx:()=>$('gfxBtn').click(),comp:()=>$('compass').click(),pause:()=>cmd({c:'pause'})};
  ov.querySelectorAll('button[data-m]').forEach(b=>b.onclick=()=>{if(b.dataset.m==='goals'){showGoals();return}hideOv();M[b.dataset.m]()});
