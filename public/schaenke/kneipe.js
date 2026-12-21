@@ -1,6 +1,6 @@
 /* Ewig Kölle – Schänke: Spiellogik einer Schicht (ohne DOM). Läuft im Solo im Browser, online später auf dem Gastgeber-Handy.
    Zustand S ist reines JSON. schritt(S,dt,eingaben) – eingaben je Spieler {mx,my,grab,use,useP}. Ereignisse für die Oberfläche in S.fx. */
-export const TS=16,MW=20,MH=15,DAUER=180,FASS=12,STERNE=[120,280,450];
+export const TS=16,MW=20,MH=15,DAUER=180,FASS=12,STERNE=[90,200,330];
 export const MAP=[
  '####################',
  '#K.SSTRZTT##BCHHPF##',
@@ -27,7 +27,7 @@ const TISCHE=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(at(x,y)==='t'&&at(x
 const tischAn=(x,y)=>TISCHE.findIndex(t=>y===t.y&&x>=t.x&&x<t.x+t.w);
 
 export function neueSchicht(v={},spieler=1){
- const S={t:0,ende:false,pkt:0,koelsch:0,essen:0,sauer:0,fass:1,brot:0,wild:0,gid:0,spawn:3,fx:[],
+ const S={t:0,ende:false,pkt:0,koelsch:0,essen:0,sauer:0,fass:1,brot:0,wild:0,gid:0,spawn:6,fx:[],
   vorrat:{beer:Math.max(0,(v.beer|0)-1),bread:(v.bread|0)*2,wild:(v.wild|0)*2},
   pl:[...Array(spieler)].map((_,i)=>({x:(7.5+i*2)*TS,y:2.5*TS,dx:0,dy:1,item:null,zapf:false,bob:0})),
   st:{},gaeste:[],tische:TISCHE.map(()=>({dreck:0,teller:0})),R:14,spuele:0,wasch:0};
@@ -124,15 +124,16 @@ function weg(fx,fy,tx,ty){ /* Breitensuche über freie Felder */
 }
 function gaeste(S,dt){
  const prog=S.t/DAUER;
- if((S.spawn-=dt)<=0){S.spawn=Math.max(3.5,10-prog*6)*(.7+Math.random()*.6);
+ /* sanft anfangen: erst einzelne Gäste, alle ~15 s; gegen Ende Gruppen alle ~6 s. Nie mehr Gäste als die Zeit erlaubt */
+ if((S.spawn-=dt)<=0&&S.gaeste.length<3+Math.floor(prog*10)){S.spawn=(15-prog*9)*(.8+Math.random()*.4);
   const besetzt=new Set(S.gaeste.map(g=>key(...g.seat))),opts=TISCHE.map((t,i)=>[i,t.seats.filter(s=>!besetzt.has(key(...s)))]).filter(([,f])=>f.length);
-  if(opts.length){const[ti,f]=opts[Math.random()*opts.length|0],n=Math.min(f.length,1+(Math.random()*3|0));
+  if(opts.length){const[ti,f]=opts[Math.random()*opts.length|0],n=Math.min(f.length,1+(Math.random()*(prog<.3?1:prog<.65?2:3)|0));
    for(let k=0;k<n;k++){const s=f[k],w=weg(9,14,...s);S.gaeste.push({id:S.gid++,ti,seat:s,path:w,x:9.5*TS,y:14.5*TS,ph:'gehen',want:null,pat:0,max:1,t:k*.6,n:0,
     look:LOOK[S.gid%LOOK.length],haar:HAAR[(S.gid*7)%HAAR.length]})}}}
  for(const g of S.gaeste){
   if(g.ph==='gehen'||g.ph==='raus'){if((g.t-=dt)>0)continue;const nx=g.path[0];if(!nx){g.ph=g.ph==='raus'?'fort':'sitzt';g.t=.8;continue}
    const tx=(nx[0]+.5)*TS,ty=(nx[1]+.5)*TS,d=Math.hypot(tx-g.x,ty-g.y),v=60*dt;if(d<=v){g.x=tx;g.y=ty;g.path.shift()}else{g.x+=(tx-g.x)/d*v;g.y+=(ty-g.y)/d*v}continue}
-  if(g.ph==='sitzt'&&(g.t-=dt)<=0){bestellt(g,Math.random()<.72||g.n?'koelsch':Math.random()<.5?'hahn':'himmel',prog);continue}
+  if(g.ph==='sitzt'&&(g.t-=dt)<=0){bestellt(g,Math.random()<(prog<.25?.9:.72)||g.n?'koelsch':Math.random()<.5?'hahn':'himmel',prog);continue}
   if(g.ph==='wartet'){g.pat-=dt;if(g.pat<=0){g.ph='raus';g.path=weg(...g.seat,9,14);S.sauer++;S.pkt=Math.max(0,S.pkt-10);say(S,'😠',g.x,g.y-12,'#ffb0a0');snd(S,'fail')}continue}
   if(g.ph==='trinkt'||g.ph==='isst'){if((g.t-=dt)<=0){
    if(g.ph==='trinkt')S.tische[g.ti].dreck++;
@@ -141,7 +142,7 @@ function gaeste(S,dt){
  }
  S.gaeste=S.gaeste.filter(g=>g.ph!=='fort');
 }
-function bestellt(g,w,prog){g.ph='wartet';g.want=w;g.max=g.pat=(w==='koelsch'?32:48)*(1-prog*.25)}
+function bestellt(g,w,prog){g.ph='wartet';g.want=w;g.max=g.pat=(w==='koelsch'?50:70)*(1-prog*.3)}
 function bedienen(S,p,ti){
  const it=p.item,gs=S.gaeste.filter(g=>g.ti===ti&&g.ph==='wartet');let n=0;
  if(it.k==='kranz'){it.g.sort((a,b)=>b.q-a.q);for(const g of gs)if(g.want==='koelsch'&&it.g.length){const gl=it.g.shift();g.ph='trinkt';g.t=6+Math.random()*4;g.n++;n++;
