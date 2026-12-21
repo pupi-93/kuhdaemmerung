@@ -82,7 +82,7 @@ export function mountZapfen(host,o={}){
    }
    if(t.ph==='out'){t.sl+=dt*5;const[sx,sy]=slot(kranz.length),k=Math.min(1,t.sl),e=k*k;t.pos=[(sx-t.x)*e,(sy-(GH+BASE-PIV)*.27-NOZ-6-PIV)*e];t.s=1-.73*e;
     if(k>=1){kranz.push({q:t.q,L:t.L,F:t.F});o.voll?.(t.q,kranz.length);if(kranz.length>=KRANZ)o.kranzVoll?.(kranz.slice(),time);neu(t)}}
-   if(t.ph==='weg'){t.sl+=dt*3;t.pos=[t.i?t.sl*70:-t.sl*70,t.sl*20];if(t.sl>=1)neu(t)}
+   if(t.ph==='weg'){t.sl+=dt*3;t.pos=[t.i?t.sl*70:-t.sl*70,t.sl*20];if(t.sl>=1){o.dreckig?.();neu(t)}}
    for(const b of t.bub)b[1]-=dt*(14+Math.random()*10);for(const d of t.drip)d[1]+=dt*60;
    t.drip=t.drip.filter(d=>d[1]<104);
    mask(t);
@@ -149,6 +149,10 @@ export function mountZapfen(host,o={}){
   stop(){run=false;removeEventListener('keydown',kdn);removeEventListener('keyup',kup);wrap.remove()},
   reset(){kranz=[];time=0;started=false;T=[mk(0),mk(1)];for(const t of T)neu(t)},
   kranz:()=>kranz.slice(),time:()=>time,offen:()=>T.filter(t=>['in','ready','pour','settle'].includes(t.ph)).length,
+  /* beim Schließen: nichts geht verloren. Fliegende Gläser kommen in den Kranz, angezapfte und verschüttete in die Spüle */
+  fertig(){const kz=kranz.concat(T.filter(t=>t.ph==='out').map(t=>({q:t.q,L:t.L,F:t.F}))).slice(0,KRANZ),
+   leer=T.filter(t=>['in','ready'].includes(t.ph)||t.ph==='pour'&&t.L+t.F<.03).length,
+   dreck=T.filter(t=>t.ph==='weg'||['pour','settle'].includes(t.ph)&&t.L+t.F>=.03).length;return{kranz:kz,leer,dreck}},
   /* für Szenen und Tests: Hahn per Code halten und kippen (-1…1) */
   hold(i,on,tilt=0){const t=T[i];if(on){press(t,true);t.ta=-tilt*MAXA}else press(t,false)},
   glasHer(){for(const t of T)if(t.ph==='leer'&&glas())neu(t)}};

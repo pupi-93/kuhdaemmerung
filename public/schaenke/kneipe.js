@@ -116,7 +116,8 @@ function benutzen(S,p,x,y,use,useP,dt){
 export function zapfApi(S,p){const z=zst(S);return{
  rest:()=>z.fass&&z.fass.an?z.fass.rest:0,fluss:q=>{if(z.fass)z.fass.rest=Math.max(0,z.fass.rest-q)},
  glas:()=>S.R>0?(S.R--,true):false,kranz:()=>z.kranz||[],
- zu(kz,offen){z.kranz=kz;S.R+=offen;S.pl[p].zapf=false}}}
+ dreckig:()=>{S.spuele++},
+ zu(kz,leer,dreck=0){z.kranz=kz;S.R+=leer;S.spuele+=dreck;S.pl[p].zapf=false}}}
 /* ---------- Gäste ---------- */
 const LOOK=['#b04030','#3a6ab0','#4a8a3a','#8a4a9a','#c08a30','#407a7a'],HAAR=['#2a1a0a','#8a5a2a','#d8c070','#5a3a1a','#aaaaaa'];
 function weg(fx,fy,tx,ty){ /* Breitensuche über freie Felder */

@@ -68,11 +68,11 @@ export function startSchicht(o={}){
  /* ---------- Zapfen ---------- */
  function zapfAuf(p){
   const a=zapfApi(S,p),box=$('.sc-zapf');box.style.display='flex';inp.use=false;
-  z=mountZapfen($('.sc-zz'),{fass:FASS,rest:a.rest,fluss:a.fluss,glas:a.glas,kranz:a.kranz(),sound:n=>snd.play(n),
+  z=mountZapfen($('.sc-zz'),{fass:FASS,rest:a.rest,fluss:a.fluss,glas:a.glas,dreckig:a.dreckig,kranz:a.kranz(),sound:n=>snd.play(n),
    blocked:()=>a.rest()<.01?'Fass leer! Wechseln.':'',kranzVoll:()=>setTimeout(()=>{if(z)zapfZu()},700)});
   z.api=a;
  }
- function zapfZu(){if(!z)return;z.api.zu(z.kranz(),z.offen());z.stop();z=null;$('.sc-zapf').style.display='none'}
+ function zapfZu(){if(!z)return;const f=z.fertig();z.api.zu(f.kranz,f.leer,f.dreck);z.stop();z=null;$('.sc-zapf').style.display='none'}
  $('.sc-zx').onclick=zapfZu;
  /* ---------- Schleife ---------- */
  const say=(text,x,y,c='#fff')=>{const s=document.createElement('span'),r=cv.getBoundingClientRect(),m=$('.sc-main').getBoundingClientRect(),k=r.width/vw;
