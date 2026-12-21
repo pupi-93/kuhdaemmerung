@@ -7,6 +7,7 @@ import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,stufe,raus} from '../public
 import {gastgeber,gast,packe} from '../public/schaenke/netz.js';
 import {stelleBrauhaus} from '../public/szenen/schicht.js';
 import {SPRUCH} from '../public/schaenke/sprueche.js';
+import {reihe} from '../tools/testspieler.mjs';
 const dt=1/30;
 /* Gläser im Spiel: Regal, Spüle, Tische, Hände, Kränze, beim Gast */
 const glaeser=S=>S.R+S.spuele+S.tische.reduce((a,t)=>a+t.dreck,0)+S.gaeste.filter(g=>g.ph==='trinkt').length
@@ -68,4 +69,8 @@ test('Sprüche kommen, aber nicht zu dicht, und passen in die Blase',()=>{
  seed(9);const S=neueSchicht({beer:9,bread:9,fish:9},1),z=[];while(!S.ende){schritt(S,dt,[]);for(const f of S.fx.splice(0))if(f.t==='sag')z.push(S.t)}
  console.log('Sprüche je Schicht:',z.length);assert.ok(z.length>15);for(let i=1;i<z.length;i++)assert.ok(z[i]-z[i-1]>=.99);
  for(const l of Object.values(SPRUCH))for(const t of l)assert.ok(t.length<=52,t);
+});
+test('Ziel der Balance: Haus 1 allein leicht, zu viert klar schwerer (Testspieler)',()=>{
+ seed(21);const a=reihe(1,1,'Gelegentlich',12),v=reihe(4,1,'Gelegentlich',12),d=reihe(1,6,'Gelegentlich',12);
+ assert.ok(a.st>=2.5&&a.sauer<2,`allein Haus 1: ${a.st} Sterne, ${a.sauer} sauer`);assert.ok(v.st<a.st-.4&&v.st>=1);assert.ok(d.st<a.st-.4&&d.st>=1);
 });

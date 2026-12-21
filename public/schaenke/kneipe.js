@@ -19,9 +19,9 @@ export const MAP=[
  '#....hh....hh......#',
  '#########D##########'];
 /* Schwierigkeit nach Spielerzahl: allein ruhig, zu viert voll. gast = Andrang, max = Gäste zugleich, pat = Geduld, st = Sterne-Grenzen */
-export const STUFE=[null,{gast:1,max:1,pat:1,st:1,gr:0},{gast:1.6,max:1.35,pat:.95,st:1.6,gr:0},{gast:2.2,max:1.6,pat:.9,st:2.2,gr:1},{gast:2.8,max:1.8,pat:.85,st:2.8,gr:1}];
+export const STUFE=[null,{gast:.75,max:.75,pat:1.25,st:1,gr:0,essen:.16},{gast:1.6,max:1.3,pat:1,st:1.8,gr:0,essen:.28},{gast:2.4,max:1.6,pat:.9,st:3.3,gr:1,essen:.3},{gast:3.1,max:1.8,pat:.82,st:4.5,gr:1,essen:.32}];
 /* dazu das Brauhaus (nr ab 1, jedes schwerer als das davor, ab dem 6. gleich): mehr Andrang, weniger Geduld, mehr Essen, höhere Grenzen */
-export const stufe=(n,nr=1)=>{const a=STUFE[n],k=Math.max(0,Math.min(5,(nr|0)-1));return{gast:a.gast*(1+.25*k),max:a.max*(1+.12*k),pat:a.pat*.92**k,st:a.st*(1+.2*k),gr:a.gr+(k>1?1:0),essen:.28+.05*k}};
+export const stufe=(n,nr=1)=>{const a=STUFE[n],k=Math.max(0,Math.min(5,(nr|0)-1));return{gast:a.gast*(1+.16*k),max:a.max*(1+.1*k),pat:a.pat*.95**k,st:a.st*(1+[0,.13,.08,.06,.04][n]*k),gr:a.gr+(k>1?1:0),essen:a.essen+.03*k}};
 export const grenzen=(n,nr=1)=>STERNE.map(s=>Math.round(s*stufe(n,nr).st/10)*10);
 export const NAME={K:'Keller (Fässer)',S:'Spüle',T:'Ablage',R:'Gläserregal',Z:'Zapfstelle',B:'Röggelchen',C:'Käse',H:'Schneidbrett',F:'Pfanne',L:'Teller',W:'Fischkiste',X:'Abfall',t:'Tisch'};
 export const DISH={hahn:{n:'Halve Hahn',need:['roegg','kaese']},fisch:{n:'Bratfisch',need:['fisch']}};
