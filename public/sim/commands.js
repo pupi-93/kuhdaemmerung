@@ -104,7 +104,7 @@ export function command(state,p,m,online=[]){
   if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern')return;
   if((b.sc||0)>G.time){say(`🍻 Köbes: „Eets ens verschnauve!“ Nächste Schicht in ${Math.ceil(b.sc-G.time)} s.`,p);return}
   const n=(v,max)=>Math.max(0,Math.min(max,+v|0)),s=n(m.sterne,3),k=n(m.koelsch,200),e=n(m.essen,100);
-  G.st.beer=Math.max(0,G.st.beer-Math.max(1,n(m.fass,30)));G.st.bread=Math.max(0,G.st.bread-n(m.brot,50));G.st.wild=Math.max(0,G.st.wild-n(m.wild,50));
+  G.st.beer=Math.max(0,G.st.beer-Math.max(1,n(m.fass,30)));G.st.bread=Math.max(0,G.st.bread-n(m.brot,50));G.st.fish=Math.max(0,G.st.fish-n(m.fisch,50));
   b.sc=G.time+SCHICHT.pause;b.sb=G.time+SCHICHT.wirkt;b.sbm=SCHICHT.mood[s];b.mood=s?Math.max(b.mood??50,b.sbm):Math.max(0,(b.mood??50)-10);
   if(s){G.fbv=SCHICHT.fame[s];G.fbu=G.time+SCHICHT.wirkt}
   if(k)qadd('serve',k);if(s===3)qadd('krone');

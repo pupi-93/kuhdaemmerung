@@ -24,9 +24,9 @@ export function karte(){
   if(c==='B'){spr(R,'korb',x+8,y+12);spr(R,'roegg',x+8,y+8)}
   if(c==='C'){spr(R,'kaese',x+8,y+11)}
   if(c==='H'){spr(R,'brett',x+8,y+11);spr(R,'messer',x+9,y+5)}
-  if(c==='P'||c==='F'){R(x+1,y,14,12,'#2a2a2e');R(x+1,y,14,1,'#4a4a4e')}
+  if(c==='F'){R(x+1,y,14,12,'#2a2a2e');R(x+1,y,14,1,'#4a4a4e')}
   if(c==='L')spr(R,'stapel',x+8,y+11);
-  if(c==='W'){spr(R,'kiste',x+8,y+12);spr(R,'wurst',x+8,y+8)}
+  if(c==='W'){spr(R,'kiste',x+8,y+12);spr(R,'fisch',x+8,y+8)}
   if(c==='X')spr(R,'eimer',x+8,y+11);
   if(c==='t'){R(x,y+1,TS,12,K.tisch);R(x,y+1,TS,1,K.tischL);R(x,y+13,TS,2,'#3a200c')}
   if(c==='h'){R(x+4,y+4,8,8,K.hocker);R(x+5,y+4,6,2,K.hockerL)}
@@ -43,12 +43,12 @@ function ding(R,it,x,y){ /* x,y = Mitte unten */
  else if(k==='fass'){spr(R,'fass',x,y);if(it.leer)R(x-5,y-11,11,11,'rgba(0,0,0,.4)')}
  else if(k==='teller')teller(R,x,y,it.c);
  else if(k==='kaese')spr(R,it.cut?'kaeseS':'kaese',x,y);
- else if(k==='wurst'||k==='kohle')spr(R,k,x,y);
+ else if(k==='fisch'||k==='kohle')spr(R,k,x,y);
  else if(k==='dreck')for(let i=0;i<Math.min(it.n,4);i++)spr(R,'dreck',x-6+i*4,y-(i%2)*2);
 }
 export{ding};
 function icon(R,w,x,y){
- if(w==='koelsch')spr(R,'stange',x,y+5);else if(w==='hahn')spr(R,'hahn',x,y+4);else teller(R,x,y+4,['pueree','wurst']);
+ if(w==='koelsch')spr(R,'stange',x,y+5);else if(w==='hahn')spr(R,'hahn',x,y+4);else teller(R,x,y+4,['fisch']);
 }
 /* ---------- Ein Bild ---------- */
 export function malen(g,bg,S,vw,vh,me,t){
@@ -61,11 +61,8 @@ export function malen(g,bg,S,vw,vh,me,t){
     if(!s.fass.an&&t%1<.6){R(x+7,y-13,2,5,'#ff4030');R(x+7,y-7,2,1,'#ff4030')}if(f<.05)R(x+3,y-7,11,12,'rgba(0,0,0,.35)')}else if(t%1<.6){R(x+7,y-8,2,5,'#ff4030');R(x+7,y-2,2,1,'#ff4030')}
    if(s.kranz)kranz(R,x+8,y+16,s.kranz)}
   else if(s.c==='S'){for(let i=0;i<Math.min(S.spuele,3);i++)spr(R,'dreck',x+4+i*4,y+10);if(S.spuele>3)R(x+14,y+2,1,1,'#fff');if(S.spuele&&S.wasch>0)for(let i=0;i<3;i++)R(x+3+((t*17+i*5)%10|0),y+2+((t*9+i*3)%6|0),2,2,K.foam)}
-  else if(s.c==='P'){for(let j=-5;j<=5;j++)for(let i=-6;i<=6;i++){const e=(i/6.5)**2+(j/5.5)**2;if(e<=1)R(x+8+i,y+6+j,1,1,e>.75?K.ink:e>.55?K.metL:s.n?(hash(i,j)<.25?'#d4bc6a':K.pue):'#3a3a3e')}
-   R(x,y+5,2,2,K.ink);R(x+15,y+5,2,2,K.ink);if(s.n)for(let k=0;k<s.n;k++)R(x+5+k*2,y+12,1,1,'#fff');
-   if(s.koch){for(let i=0;i<3;i++)R(x+4+i*4,y-3-((t*8+i*3)%7),2,2,'#e8e8e8');R(x+2,y+14,12*(s.koch/8),1,'#7ccf5a')}}
   else if(s.c==='F'){for(let j=-5;j<=5;j++)for(let i=-6;i<=6;i++){const e=(i/6.5)**2+(j/5.5)**2;if(e<=1)R(x+7+i,y+6+j,1,1,e>.7?K.ink:'#2e2e32')}R(x+13,y+5,4,2,K.ink);
-   if(s.wurst){const w=s.wurst.t;spr(R,w>=12?'kohle':w>=5?'wurstG':'wurst',x+7,y+9);if(w<12){R(x+2,y+14,Math.min(12,12*w/5),1,w>=5?(w>9&&t%.4<.2?'#e05030':'#7ccf5a'):'#e0a030');if(t%.2<.1)R(x+2+((t*40)%10|0),y+2,1,1,'#fff')}
+   if(s.brat){const w=s.brat.t;spr(R,w>=12?'kohle':w>=5?'fischG':'fisch',x+7,y+9);if(w<12){R(x+2,y+14,Math.min(12,12*w/5),1,w>=5?(w>9&&t%.4<.2?'#e05030':'#7ccf5a'):'#e0a030');if(t%.2<.1)R(x+2+((t*40)%10|0),y+2,1,1,'#fff')}
     else for(let i=0;i<3;i++)R(x+4+i*3,y-3-((t*6+i*2)%7),2,2,'#555')}}
   if(s.item)ding(R,s.item,x+8,y+11);
   if(s.p>0)R(x+2,y+11,12*s.p,1,'#7ccf5a');
@@ -77,6 +74,9 @@ export function malen(g,bg,S,vw,vh,me,t){
  /* Gäste und Spieler nach y sortiert */
  const fig=[...S.gaeste.map(gs=>({y:gs.y,f:()=>gast(R,gs,t)})),...S.pl.map((p,i)=>({y:p.y,f:()=>koebes(R,p,i,t)}))].sort((a,b)=>a.y-b.y);
  for(const f of fig)f.f();
+ /* Einführung: hüpfender Pfeil über dem nächsten Ziel */
+ if(S.zeig){const[zx,zy]=S.zeig,x=zx*TS+8,y=zy*TS-3-Math.round(Math.abs(Math.sin(t*5))*4);
+  const W=[3,3,3,3,9,7,5,3,1];W.forEach((w,j)=>R(x-(w>>1)-1,y-10+j,w+2,2,K.ink));W.forEach((w,j)=>R(x-(w>>1),y-9+j,w,1,'#ffe060'))}
  /* Ziel markieren */
  const[tx,ty]=ziel(p0);if(at(tx,ty)!=='#'){const c=t%.6<.3?'#ffe060':'#fff6c8',x=tx*TS,y=ty*TS;R(x,y,TS,1,c);R(x,y+TS-1,TS,1,c);R(x,y,1,TS,c);R(x+TS-1,y,1,TS,c)}
  /* Bestellungen oben drauf */
@@ -89,7 +89,7 @@ function gast(R,g,t){
  const x=g.x|0,y=g.y|0,sitz=g.ph!=='gehen'&&g.ph!=='raus',b=sitz?0:((t*8+g.id)%2<1?1:0);
  R(x-4,y-7+b,8,8,g.look);R(x-4,y-7+b,8,1,'#ffffff30');R(x-3,y-13+b,6,6,K.skin);R(x-3,y-13+b,6,2,g.haar);
  if(!sitz){R(x-3,y+1,2,2,K.ink);R(x+1,y+1,2,2,K.ink)}
- const dy=g.seat&&g.seat[1]<TISCHE[g.ti].y?12:-3;if(g.ph==='trinkt')spr(R,'stange',x+5,y+dy);if(g.ph==='isst')teller(R,x,y+dy,g.want==='hahn'?['roegg','kaese']:['pueree','wurst']);
+ const dy=g.seat&&g.seat[1]<TISCHE[g.ti].y?12:-3;if(g.ph==='trinkt')spr(R,'stange',x+5,y+dy);if(g.ph==='isst')teller(R,x,y+dy,g.want==='hahn'?['roegg','kaese']:['fisch']);
 }
 function koebes(R,p,i,t){
  const x=p.x|0,y=p.y|0,b=(p.bob|0)%2;

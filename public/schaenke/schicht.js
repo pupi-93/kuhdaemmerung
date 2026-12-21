@@ -3,6 +3,7 @@
 import {TS,DAUER,STERNE,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
 import {karte,malen} from './kmalen.js';
 import {mountZapfen} from './zapfen.js';
+import {einfuehrung,ersterStart} from './einfuehrung.js';
 import {snd} from '../sfx.js';
 const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#f6ead2;display:flex;flex-direction:column;font:600 14px system-ui;user-select:none;-webkit-user-select:none;touch-action:none}
 #schicht .sc-h{display:flex;align-items:center;gap:10px;padding:8px 10px}#schicht .sc-h b{font-variant-numeric:tabular-nums}
@@ -23,6 +24,9 @@ const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#
 #schicht .sc-btns{display:flex;gap:14px;align-items:flex-end}
 #schicht .sc-btns button{width:78px;height:78px;border-radius:50%;border:3px solid #ffffff40;background:#5a3a1c;color:#fff;font:700 28px system-ui;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 #schicht .sc-btns button small{font-size:10px;margin-top:3px}#schicht .sc-btns .sc-use{width:92px;height:92px;background:#8a5a1c}
+#schicht .sc-tu{position:absolute;left:6px;right:6px;bottom:26px;z-index:2;background:#2a1808f0;border:2px solid #d8a838;border-radius:12px;padding:8px 10px;display:flex;gap:8px;align-items:center;font:500 14px/1.35 system-ui;box-shadow:0 4px 12px #0008}
+#schicht .sc-tu span{font:800 12px system-ui;color:#d8a838;white-space:nowrap}#schicht .sc-tu p{margin:0;flex:1}#schicht .sc-tu b{color:#fbe48a}
+#schicht .sc-tu button{border:0;border-radius:8px;padding:6px 8px;font:700 12px system-ui;background:#0006;color:#f6ead2;white-space:nowrap}#schicht .sc-tu .tu-los{background:#d8a838;color:#2a1808;font-size:16px;padding:10px 14px}
 #schicht .sc-end{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#000b;z-index:3}
 #schicht .sc-card{background:#3a2614;border:3px solid #b9782a;border-radius:16px;padding:18px 22px;text-align:center;display:flex;flex-direction:column;gap:8px;min-width:250px}
 #schicht .sc-card big{font-size:34px}#schicht .sc-card button{background:#d8a838;border:0;border-radius:10px;padding:10px;font:700 16px system-ui;color:#2a1808}`;
@@ -37,7 +41,9 @@ export function startSchicht(o={}){
  <div class="sc-end"><div class="sc-card"><b>Feierabend!</b><big class="sc-es"></big><div class="sc-er"></div><button class="sc-ok">Fäädig</button></div></div>`;
  document.body.append(el);
  const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),bg=karte(),fx=$('.sc-fx');
- const S=neueSchicht(o.vorrat||{beer:5,bread:4,wild:3});
+ const S=neueSchicht(o.vorrat||{beer:5,bread:4,fish:3});
+ let lastH='';const ban=document.createElement('div');ban.className='sc-tu';$('.sc-main').append(ban);
+ const tut=(o.tut??ersterStart())?einfuehrung(S,ban,()=>{lastH=''}):(ban.remove(),null);
  let vw,vh,run=true,last=performance.now(),cam=[0,0],z=null,shown=false,t=0;
  const size=()=>{const m=$('.sc-main').getBoundingClientRect();vh=innerWidth>innerHeight?240:196;vw=Math.round(Math.max(140,Math.min(320,vh*m.width/Math.max(1,m.height))));cv.width=vw;cv.height=vh;
   const k=Math.max(1,Math.min(m.width/vw,m.height/vh));cv.style.width=vw*k+'px';cv.style.height=vh*k+'px'};
@@ -75,23 +81,22 @@ export function startSchicht(o={}){
  function frame(now){
   if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
   const[kx,ky]=keyMove();const e={mx:inp.mx||kx,my:inp.my||ky,grab:inp.grab,use:inp.use,useP:inp.useP};inp.grab=inp.useP=false;
-  if(!o.pause)schritt(S,dt,[e]);
+  if(!o.pause)schritt(S,dt,[e]);if(tut){tut.tick({zapf:!!z});ban.style.display=z?'none':'flex'}
   for(const f of S.fx.splice(0)){if(f.t==='say')say(f.text,f.x,f.y,f.c);else if(f.t==='snd')snd.play(f.n);else if(f.t==='zapf')zapfAuf(f.p);else if(f.t==='ende')ende()}
   cam=malen(g,bg,S,vw,vh,0,t);hud();requestAnimationFrame(frame);
  }
- let lastH='';
  function hud(){
   const r=Math.max(0,DAUER-S.t),st=sterne(S),p=S.pl[0],[tx,ty]=ziel(p),c=at(tx,ty),wart=S.gaeste.filter(g=>g.ph==='wartet').length;
-  const tip=p.zapf?'':c==='Z'?(S.st['7,1'].fass?S.st['7,1'].fass.rest<.5?'Fass leer: ✋ nehmen, ab in den Keller':S.st['7,1'].fass.an?'🔨 Zapfen':'🔨 Anstechen! (4×)':'Kein Fass: ✋ im Keller (links) ein neues holen'):NAME[c]?NAME[c]+(c==='S'&&S.spuele?' · 🔨 halten = spülen':c==='H'?' · Käse drauf, 🔨 halten = schneiden':c==='P'?' · 🔨 = kochen, Teller = Püree':c==='t'?' · Kranz/Teller = bedienen, ✋ = Gläser abräumen':''):'';
-  const h=[r|0,S.pkt,st,tip,wart].join();if(h===lastH)return;lastH=h;
-  $('.sc-time').textContent=`${r/60|0}:${String(r%60|0).padStart(2,'0')}`;$('.sc-time').style.color=r<20?'#ff8070':'#fbe48a';
+  const tip=p.zapf?'':c==='Z'?(S.st['7,1'].fass?S.st['7,1'].fass.rest<.5?'Fass leer: ✋ nehmen, ab in den Keller':S.st['7,1'].fass.an?'🔨 Zapfen':'🔨 Anstechen! (4×)':'Kein Fass: ✋ im Keller (links) ein neues holen'):NAME[c]?NAME[c]+(c==='S'&&S.spuele?' · 🔨 halten = spülen':c==='H'?' · Käse drauf, 🔨 halten = schneiden':c==='F'?' · Fisch rein, goldbraun mit Teller abholen':c==='W'?' · ✋ Fisch nehmen, ab in die Pfanne':c==='t'?' · Kranz/Teller = bedienen, ✋ = Gläser abräumen':''):'';
+  const h=[r|0,S.pkt,st,tip,wart,S.tut,tut&&tut.zapfText()].join();if(h===lastH)return;lastH=h;
+  $('.sc-time').textContent=S.tut?'Übung':`${r/60|0}:${String(r%60|0).padStart(2,'0')}`;$('.sc-time').style.color=r<20?'#ff8070':'#fbe48a';
   $('.sc-p').textContent=S.pkt;$('.sc-st').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);$('.sc-bar em').style.width=Math.min(100,S.pkt/STERNE[2]/1.15*100)+'%';
-  $('.sc-tip').textContent=tip;$('.sc-zw').textContent=wart?`· ${wart} Gäste warten!`:'';
+  $('.sc-tip').textContent=tip;$('.sc-zw').textContent=tut&&tut.zapfText()?'· '+tut.zapfText():wart?`· ${wart} Gäste warten!`:'';
  }
  function ende(){
   if(shown)return;shown=true;zapfZu();const r=ergebnis(S);
   $('.sc-es').textContent='⭐'.repeat(r.sterne)+'☆'.repeat(3-r.sterne);
-  $('.sc-er').innerHTML=`${r.pkt} Punkte<br>🍺 ${r.koelsch} Kölsch · 🍽️ ${r.essen} Essen · 😠 ${r.sauer}<br><small>Verbraucht: ${r.fass} Fass · ${r.brot} 🍞 · ${r.wild} 🍖</small>`;
+  $('.sc-er').innerHTML=`${r.pkt} Punkte<br>🍺 ${r.koelsch} Kölsch · 🍽️ ${r.essen} Essen · 😠 ${r.sauer}<br><small>Verbraucht: ${r.fass} Fass · ${r.brot} 🍞 · ${r.fisch} 🐟</small>`;
   $('.sc-end').style.display='flex';snd.play(r.sterne?'up':'fail');
   $('.sc-ok').onclick=()=>{close();o.ende?.(r)};
  }

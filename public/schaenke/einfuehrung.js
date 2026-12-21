@@ -1,0 +1,30 @@
+/* Ewig Kölle – Schänke: Einführung beim ersten Start. Uhr steht, ein geduldiger Gast, Pfeil zeigt das Ziel.
+   Schritte: hin zum Hahn, zapfen, Kranz nehmen, bedienen, abräumen, spülen, dann geht die Schicht los. */
+import {gastRein,ziel} from './kneipe.js';
+const Z=[7,1],TISCH=[8,8],SPUELE=[3,1];
+const gast=S=>S.gaeste.find(g=>g.fix);
+export const SCHRITTE=[
+ {t:'Lauf mit dem Joystick zur <b>Zapfstelle</b> (gelber Pfeil).',ziel:()=>Z,ok:(S,p)=>{const[x,y]=ziel(p);return x===Z[0]&&y===Z[1]}},
+ {t:'Drück <b>🔨 Benutzen</b> – jetzt wird gezapft!',ziel:()=>Z,ok:(S,p,c)=>c.zapf},
+ {t:'Finger halten = Hahn auf. <b>Zur Seite ziehen</b> = Glas schräg (wenig Schaum), zum Schluss gerade = Krönchen. Zapf <b>2 Stangen</b>, dann „Fäädig ⬇“.',
+  zapf:'Halten · zur Seite ziehen · gerade = Krönchen · 2 Stangen',ziel:()=>Z,ok:(S,p,c)=>!c.zapf&&(S.st['7,1'].kranz||[]).length>=2},
+ {t:'Super! Nimm den Kranz: <b>✋ Nehmen</b> an der Zapfstelle.',ziel:()=>Z,ok:(S,p)=>p.item&&p.item.k==='kranz'},
+ {t:'Dä Jass hät Doosch! Bring ihm ein Kölsch: am Tisch <b>✋</b> drücken.',ziel:()=>TISCH,ok:S=>S.koelsch>=1},
+ {t:'Prost! Stell den Kranz zurück an die Zapfstelle (✋). Wenn er ausgetrunken hat: <b>✋ leeres Glas abräumen</b>.',
+  ziel:(S,p)=>p.item&&p.item.k==='kranz'?Z:TISCH,ok:(S,p)=>p.item&&p.item.k==='dreck'},
+ {t:'Ab in die <b>Spüle</b>: ✋ reinstellen, dann <b>🔨 gedrückt halten</b>.',ziel:()=>SPUELE,ok:S=>(S.gespuelt||0)>=1},
+ {t:'Fast fertig! <b>Fass leer?</b> ✋ nehmen → Keller ganz links → neues Fass → 🔨 4× anstechen.<br><b>Küche rechts:</b> Teller, Zutaten drauf, zum Gast. Jetzt kommen mehr Gäste!',ende:true}];
+export function einfuehrung(S,banner,fertig){
+ let i=-1,done=false;
+ const show=()=>{const s=SCHRITTE[i];banner.innerHTML=`<span>${i+1}/${SCHRITTE.length}</span><p>${s.t}</p>${s.ende?'<button class="tu-los">Los! ▶</button>':'<button class="tu-skip">Überspringen</button>'}`;
+  banner.querySelector('button').onclick=ende};
+ const weiter=()=>{i++;show()};
+ function ende(){if(done)return;done=true;S.tut=false;S.zeig=null;S.spawn=4;banner.remove();try{localStorage.ek_schicht_tut='1'}catch{}fertig?.()}
+ S.tut=true;S.pl[0].x=5.5*16;S.pl[0].y=5.5*16;gastRein(S,1,'koelsch');weiter();
+ return{
+  /* jeden Frame: Ziel zeigen, Schritt prüfen */
+  tick(c){if(done)return;const s=SCHRITTE[i],p=S.pl[0];S.zeig=s.ziel&&!c.zapf?s.ziel(S,p):null;
+   if(s.ok&&s.ok(S,p,c))weiter()},
+  zapfText:()=>done?'':SCHRITTE[i].zapf||'',aktiv:()=>!done};
+}
+export const ersterStart=()=>{try{return!localStorage.ek_schicht_tut}catch{return false}};

@@ -8,9 +8,9 @@ Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Bel
 | Netz | Gastgeber-Handy rechnet die Schicht, DO leitet weiter, Ergebnis an die Stadt |
 | Runde | Schicht 3 Min., danach 1–3 ⭐, neue Schicht frühestens nach 5 Min. |
 | Wirkung | 3 ⭐: Schänken-Stimmung ~90 %, +5 Beliebtheit, klingt in ~10 Min. ab |
-| Nachschub | 1 Fass = 1 Bier aus `G.st.beer`, Essen aus Brot/Fisch |
+| Nachschub | 1 Fass = 1 Bier aus `G.st.beer`, Essen aus Brot (Halve Hahn) und Fisch (Bratfisch) |
 | Steuerung | Joystick links, rechts „Nehmen/Ablegen“ + „Benutzen“; PC: WASD/Pfeile |
-| Stationen | Fass anstechen/wechseln, Spülbecken, Kranz & Tische, Küche (Halve Hahn, Himmel un Äd) |
+| Stationen | Fass anstechen/wechseln, Spülbecken, Kranz & Tische, Küche (Halve Hahn, Bratfisch) |
 | Zapfen | Nahansicht am Hahn: halten = Hahn auf, Daumen seitlich = Glas kippen, aufrichten = Krönchen. 2 Hähne |
 | Tempo | Stange ~1,2 s, Kranz (11) Profi ~15 s, mit Doppelhahn ~8 s (echt: 40–60 s) |
 | Pixel | Kneipe 320×240, Zapf-Nahansicht 192×144 |
@@ -21,6 +21,8 @@ Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Bel
 1. ✅ Zapf-Nahansicht `public/schaenke/zapfen.js`, Kranz-Probe `public/schaenke/probe.js`, Szene `?szene=zapfen`
 2. ✅ Kneipe top-down Solo: `kneipe.js` (Logik ohne DOM), `kmalen.js`, `schicht.js`, Befehl `schicht`, Szene `?szene=schicht`
 3. Online zu zweit
+
+Einführung beim ersten Start: `einfuehrung.js` (Uhr steht, ein Gast, Pfeil; `localStorage.ek_schicht_tut`).
 
 ## Zapfen (Physik, vereinfacht)
 

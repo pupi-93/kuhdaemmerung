@@ -3,7 +3,7 @@
 export const TS=16,MW=20,MH=15,DAUER=180,FASS=12,STERNE=[90,200,330];
 export const MAP=[
  '####################',
- '#K.SSTRZTT##BCHHPF##',
+ '#K.SSTRZTT##BCHHTF##',
  '#.................L#',
  '#.................W#',
  '#.................X#',
@@ -17,8 +17,8 @@ export const MAP=[
  '#....tt....tt......#',
  '#....hh....hh......#',
  '#########D##########'];
-export const NAME={K:'Keller (Fässer)',S:'Spüle',T:'Ablage',R:'Gläserregal',Z:'Zapfstelle',B:'Röggelchen',C:'Käse',H:'Schneidbrett',P:'Topf',F:'Pfanne',L:'Teller',W:'Blutwurst',X:'Abfall',t:'Tisch'};
-export const DISH={hahn:{n:'Halve Hahn',need:['roegg','kaese']},himmel:{n:'Himmel un Äd',need:['pueree','wurst']}};
+export const NAME={K:'Keller (Fässer)',S:'Spüle',T:'Ablage',R:'Gläserregal',Z:'Zapfstelle',B:'Röggelchen',C:'Käse',H:'Schneidbrett',F:'Pfanne',L:'Teller',W:'Fischkiste',X:'Abfall',t:'Tisch'};
+export const DISH={hahn:{n:'Halve Hahn',need:['roegg','kaese']},fisch:{n:'Bratfisch',need:['fisch']}};
 const at=(x,y)=>(MAP[y]||'')[x]||'#';
 export const frei=(x,y)=>'.hD'.includes(at(x,y));
 const key=(x,y)=>x+','+y;
@@ -27,20 +27,20 @@ const TISCHE=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(at(x,y)==='t'&&at(x
 const tischAn=(x,y)=>TISCHE.findIndex(t=>y===t.y&&x>=t.x&&x<t.x+t.w);
 
 export function neueSchicht(v={},spieler=1){
- const S={t:0,ende:false,pkt:0,koelsch:0,essen:0,sauer:0,fass:1,brot:0,wild:0,gid:0,spawn:6,fx:[],
-  vorrat:{beer:Math.max(0,(v.beer|0)-1),bread:(v.bread|0)*2,wild:(v.wild|0)*2},
+ const S={t:0,ende:false,pkt:0,koelsch:0,essen:0,sauer:0,fass:1,brot:0,fisch:0,gid:0,spawn:6,fx:[],
+  vorrat:{beer:Math.max(0,(v.beer|0)-1),bread:(v.bread|0)*2,fisch:(v.fish|0)*2},
   pl:[...Array(spieler)].map((_,i)=>({x:(7.5+i*2)*TS,y:2.5*TS,dx:0,dy:1,item:null,zapf:false,bob:0})),
   st:{},gaeste:[],tische:TISCHE.map(()=>({dreck:0,teller:0})),R:14,spuele:0,wasch:0};
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=at(x,y);if('ZSTHPFK'.includes(c))S.st[key(x,y)]={c,item:null,p:0}}
  const z=zst(S);z.fass={rest:FASS,an:true,hit:4};z.kranz=[];S.st[key(8,1)].item={k:'kranz',g:[]};
- S.st[key(17,1)].wurst=null;S.st[key(16,1)].n=0;S.st[key(16,1)].koch=0;
+ S.st[key(17,1)].brat=null;
  return S;
 }
 const zst=S=>S.st[key(7,1)];
 const say=(S,text,x,y,c)=>S.fx.push({t:'say',text,x,y,c});
 const snd=(S,n)=>S.fx.push({t:'snd',n});
 export function schritt(S,dt,inp){
- if(S.ende)return;S.t+=dt;if(S.t>=DAUER){S.ende=true;S.fx.push({t:'ende'});return}
+ if(S.ende)return;if(!S.tut)S.t+=dt;if(S.t>=DAUER){S.ende=true;S.fx.push({t:'ende'});return}
  S.pl.forEach((p,i)=>spieler(S,p,inp[i]||{},dt));
  gaeste(S,dt);kueche(S,dt);
 }
@@ -74,12 +74,11 @@ function greifen(S,p,x,y){
  if(c==='L'){if(!it){p.item={k:'teller',c:[]};snd(S,'tap')}return}
  if(c==='B'){if(it&&it.k==='teller'&&!it.c.includes('roegg')){if(S.vorrat.bread<1){say(S,'Kein Brot!',px,py,'#ffb0a0');return}S.vorrat.bread--;S.brot++;it.c.push('roegg');snd(S,'tap')}return}
  if(c==='C'){if(!it){p.item={k:'kaese'};snd(S,'tap')}return}
- if(c==='W'){if(!it){if(S.vorrat.wild<1){say(S,'Kein Fleisch!',px,py,'#ffb0a0');return}S.vorrat.wild--;S.wild++;p.item={k:'wurst'};snd(S,'tap')}return}
- if(c==='P'&&s){if(it&&it.k==='teller'&&!it.c.includes('pueree')&&s.n>0){s.n--;it.c.push('pueree');snd(S,'tap')}return}
+ if(c==='W'){if(!it){if(S.vorrat.fisch<1){say(S,'Kein Fisch! Stadt muss fischen',px,py,'#ffb0a0');return}S.vorrat.fisch--;S.fisch++;p.item={k:'fisch'};snd(S,'tap')}return}
  if(c==='F'&&s){
-  if(it&&it.k==='wurst'&&!s.wurst){p.item=null;s.wurst={t:0};snd(S,'tap');return}
-  if(s.wurst&&s.wurst.t>=12&&!it){s.wurst=null;p.item={k:'kohle'};return}
-  if(s.wurst&&s.wurst.t>=5&&it&&it.k==='teller'&&!it.c.includes('wurst')){s.wurst=null;it.c.push('wurst');snd(S,'tap')}
+  if(it&&it.k==='fisch'&&!s.brat){p.item=null;s.brat={t:0};snd(S,'tap');return}
+  if(s.brat&&s.brat.t>=12&&!it){s.brat=null;p.item={k:'kohle'};return}
+  if(s.brat&&s.brat.t>=5&&it&&it.k==='teller'&&!it.c.length){s.brat=null;it.c.push('fisch');snd(S,'tap')}
   return}
  if(c==='S'){if(it&&it.k==='dreck'){S.spuele+=it.n;p.item=null;snd(S,'tap')}return}
  if(c==='R')return;
@@ -105,9 +104,8 @@ function benutzen(S,p,x,y,use,useP,dt){
   if(s.kranz.length>=11){say(S,'Dä Kranz es voll! Erömjonn',(x+.5)*TS,y*TS,'#ffb0a0');return}
   if(p.item){say(S,'Hände frei zum Zapfen',(x+.5)*TS,y*TS,'#ffb0a0');return}
   p.zapf=true;S.fx.push({t:'zapf',p:S.pl.indexOf(p)});return}
- if(c==='P'&&useP&&s&&!s.n&&!s.koch){s.koch=.001;snd(S,'tap');return}
  if(!use)return;
- if(c==='S'&&S.spuele>0){S.wasch+=dt;p.work=S.wasch/.45;if(S.wasch>=.45){S.wasch=0;S.spuele--;S.R++;snd(S,'tap')}return}
+ if(c==='S'&&S.spuele>0){S.wasch+=dt;p.work=S.wasch/.45;if(S.wasch>=.45){S.wasch=0;S.spuele--;S.R++;S.gespuelt=(S.gespuelt||0)+1;snd(S,'tap')}return}
  if(c==='H'&&s&&s.item&&s.item.k==='kaese'&&!s.item.cut){s.p+=dt/1.2;p.work=s.p;if(s.p>=1){s.item.cut=true;s.p=0;snd(S,'tap')}}
 }
 /* Zapf-Nahansicht: Fass, Gläser und Kranz kommen aus S */
@@ -125,7 +123,7 @@ function weg(fx,fy,tx,ty){ /* Breitensuche über freie Felder */
 function gaeste(S,dt){
  const prog=S.t/DAUER;
  /* sanft anfangen: erst einzelne Gäste, alle ~15 s; gegen Ende Gruppen alle ~6 s. Nie mehr Gäste als die Zeit erlaubt */
- if((S.spawn-=dt)<=0&&S.gaeste.length<3+Math.floor(prog*10)){S.spawn=(15-prog*9)*(.8+Math.random()*.4);
+ if(!S.tut&&(S.spawn-=dt)<=0&&S.gaeste.length<3+Math.floor(prog*10)){S.spawn=(15-prog*9)*(.8+Math.random()*.4);
   const besetzt=new Set(S.gaeste.map(g=>key(...g.seat))),opts=TISCHE.map((t,i)=>[i,t.seats.filter(s=>!besetzt.has(key(...s)))]).filter(([,f])=>f.length);
   if(opts.length){const[ti,f]=opts[Math.random()*opts.length|0],n=Math.min(f.length,1+(Math.random()*(prog<.3?1:prog<.65?2:3)|0));
    for(let k=0;k<n;k++){const s=f[k],w=weg(9,14,...s);S.gaeste.push({id:S.gid++,ti,seat:s,path:w,x:9.5*TS,y:14.5*TS,ph:'gehen',want:null,pat:0,max:1,t:k*.6,n:0,
@@ -133,15 +131,18 @@ function gaeste(S,dt){
  for(const g of S.gaeste){
   if(g.ph==='gehen'||g.ph==='raus'){if((g.t-=dt)>0)continue;const nx=g.path[0];if(!nx){g.ph=g.ph==='raus'?'fort':'sitzt';g.t=.8;continue}
    const tx=(nx[0]+.5)*TS,ty=(nx[1]+.5)*TS,d=Math.hypot(tx-g.x,ty-g.y),v=60*dt;if(d<=v){g.x=tx;g.y=ty;g.path.shift()}else{g.x+=(tx-g.x)/d*v;g.y+=(ty-g.y)/d*v}continue}
-  if(g.ph==='sitzt'&&(g.t-=dt)<=0){bestellt(g,Math.random()<(prog<.25?.9:.72)||g.n?'koelsch':Math.random()<.5?'hahn':'himmel',prog);continue}
-  if(g.ph==='wartet'){g.pat-=dt;if(g.pat<=0){g.ph='raus';g.path=weg(...g.seat,9,14);S.sauer++;S.pkt=Math.max(0,S.pkt-10);say(S,'😠',g.x,g.y-12,'#ffb0a0');snd(S,'fail')}continue}
+  if(g.ph==='sitzt'&&(g.t-=dt)<=0){bestellt(g,g.fix||(Math.random()<(prog<.25?.9:.72)||g.n?'koelsch':Math.random()<.5?'hahn':'fisch'),prog);continue}
+  if(g.ph==='wartet'){if(!S.tut)g.pat-=dt;if(g.pat<=0){g.ph='raus';g.path=weg(...g.seat,9,14);S.sauer++;S.pkt=Math.max(0,S.pkt-10);say(S,'😠',g.x,g.y-12,'#ffb0a0');snd(S,'fail')}continue}
   if(g.ph==='trinkt'||g.ph==='isst'){if((g.t-=dt)<=0){
    if(g.ph==='trinkt')S.tische[g.ti].dreck++;
    /* beim Köbes kommt dat nächste Kölsch von allein – bis der Deckel drauf liegt */
-   if(Math.random()<(g.n<2?.75:g.n<4?.45:.15))bestellt(g,'koelsch',prog);else{g.ph='raus';g.path=weg(...g.seat,9,14);say(S,'💰',g.x,g.y-12,'#fff6c8')}}}
+   if(!S.tut&&Math.random()<(g.n<2?.75:g.n<4?.45:.15))bestellt(g,'koelsch',prog);else{g.ph='raus';g.path=weg(...g.seat,9,14);say(S,'💰',g.x,g.y-12,'#fff6c8')}}}
  }
  S.gaeste=S.gaeste.filter(g=>g.ph!=='fort');
 }
+/* ein bestimmter Gast an einen bestimmten Tisch (für die Einführung) */
+export function gastRein(S,ti,want){const besetzt=new Set(S.gaeste.map(g=>key(...g.seat))),s=TISCHE[ti].seats.find(q=>!besetzt.has(key(...q)));if(!s)return;
+ S.gaeste.push({id:S.gid++,ti,seat:s,path:weg(9,14,...s),x:9.5*TS,y:14.5*TS,ph:'gehen',want:null,fix:want,pat:0,max:1,t:0,n:0,look:LOOK[S.gid%LOOK.length],haar:HAAR[0]})}
 function bestellt(g,w,prog){g.ph='wartet';g.want=w;g.max=g.pat=(w==='koelsch'?50:70)*(1-prog*.3)}
 function bedienen(S,p,ti){
  const it=p.item,gs=S.gaeste.filter(g=>g.ti===ti&&g.ph==='wartet');let n=0;
@@ -153,12 +154,11 @@ function bedienen(S,p,ti){
   if(!g){say(S,d?'Dat hätt hee keiner bestellt':'Dä Teller es noch nit fäädig',(TISCHE[ti].x+1)*TS,TISCHE[ti].y*TS,'#ffb0a0');return}
   p.item=null;g.ph='isst';g.t=9;S.essen++;const pk=25+(g.pat>g.max/2?5:0);S.pkt+=pk;say(S,'+'+pk,g.x,g.y-12,'#fff6c8');snd(S,'up')}
 }
-/* ---------- Küche: Topf kocht, Wurst brät (und brennt an) ---------- */
+/* ---------- Küche: Fisch brät (und brennt an) ---------- */
 function kueche(S,dt){
- const t=S.st[key(16,1)],f=S.st[key(17,1)];
- if(t.koch){t.koch+=dt;if(t.koch>=8){t.koch=0;t.n=4;snd(S,'tap')}}
- if(f.wurst){const a=f.wurst.t;f.wurst.t+=dt;if(a<5&&f.wurst.t>=5)snd(S,'tap');if(a<12&&f.wurst.t>=12){say(S,'Aanjebrannt!',17.5*TS,TS,'#ffb0a0');snd(S,'fail')}}
+ const f=S.st[key(17,1)];
+ if(f.brat){const a=f.brat.t;f.brat.t+=dt;if(a<5&&f.brat.t>=5)snd(S,'tap');if(a<12&&f.brat.t>=12){say(S,'Aanjebrannt!',17.5*TS,TS,'#ffb0a0');snd(S,'fail')}}
 }
 export function sterne(S){return STERNE.filter(s=>S.pkt>=s).length}
-export function ergebnis(S){return{sterne:sterne(S),pkt:S.pkt,koelsch:S.koelsch,essen:S.essen,sauer:S.sauer,fass:S.fass,brot:Math.ceil(S.brot/2),wild:Math.ceil(S.wild/2)}}
+export function ergebnis(S){return{sterne:sterne(S),pkt:S.pkt,koelsch:S.koelsch,essen:S.essen,sauer:S.sauer,fass:S.fass,brot:Math.ceil(S.brot/2),fisch:Math.ceil(S.fisch/2)}}
 export{TISCHE,at,key};

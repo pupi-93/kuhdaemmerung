@@ -10,7 +10,7 @@ export function closeTheke(){C.kOpen=null;$('theke').style.display='none';C.last
 /* Schicht: Kneipe von oben, 3 Min. Am Ende geht das Ergebnis als Befehl an die Stadt */
 export async function schichtStart(id){
  const st=C.S.st,{startSchicht}=await import('../schaenke/schicht.js');closeTheke();
- C.schicht=startSchicht({vorrat:{beer:st.beer,bread:st.bread,wild:st.wild},ende:r=>{C.schicht=null;cmd({c:'schicht',b:id,...r})}});
+ C.schicht=startSchicht({vorrat:{beer:st.beer,bread:st.bread,fish:st.fish},ende:r=>{C.schicht=null;cmd({c:'schicht',b:id,...r})}});
 }
 function warum(b){
  if(!b.wk)return'Keine Arbeiter in der Schänke.';if(roleLock(C.S.roles,C.me,'koebes'))return'Nur der 🍺 Köbes kann eine Schicht machen.';
@@ -19,7 +19,7 @@ function warum(b){
 export function theke(){
  const b=C.BL.get(C.kOpen),el=$('theke');if(!b||b.k!=='tavern'||!C.S){closeTheke();return}
  const t=tvOf(b.id),st=C.S.st,no=warum(b);
- const key=JSON.stringify([t,st.beer,st.bread,st.wild,C.S.fame,b.wk,no]);if(key===C.lastTK&&el.style.display==='flex')return;C.lastTK=key;
+ const key=JSON.stringify([t,st.beer,st.bread,st.fish,C.S.fame,b.wk,no]);if(key===C.lastTK&&el.style.display==='flex')return;C.lastTK=key;
  const fam=FAME.find(([f])=>C.S.fame>=f)[1],face=t.mood>=75?'🥳':t.mood>=50?'🙂':t.mood>=30?'😐':'😠';
  el.style.display='flex';
  let ui=el.querySelector('.tk-ui');if(!ui){ui=document.createElement('div');ui.className='tk-ui';el.append(ui)}
@@ -32,7 +32,7 @@ export function theke(){
   <button data-a="v" ${t.verz?'disabled':''}>🗣️ Verzällche<small>${t.verz?`in ${t.verz} s`:'+Stimmung'}</small></button>
   <button data-a="l" ${t.lied||t.mood<KACT.lied.need?'disabled':''}>🎶 Lied<small>${t.lied?`in ${t.lied} s`:t.mood<KACT.lied.need?`ab ${KACT.lied.need} % Stimmung`:'ganze Stadt singt mit'}</small></button>
  </div>
- <p class="tk-sub">Lager: 🍺 ${st.beer} Fässer · 🍞 ${st.bread} (Halve Hahn) · 🍖 ${st.wild} (Himmel un Äd)</p>`;
+ <p class="tk-sub">Lager: 🍺 ${st.beer} Fässer · 🍞 ${st.bread} (Halve Hahn) · 🐟 ${st.fish} (Bratfisch)</p>`;
  el.onpointerdown=ev=>{const e=ev.target.closest('button');if(!e||e.disabled)return;ev.preventDefault();const a=e.dataset.a;
   if(a==='x'){snd.play('back');closeTheke();return}
   if(a==='go'){snd.play('goal');schichtStart(b.id);return}
