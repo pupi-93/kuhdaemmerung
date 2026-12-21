@@ -39,7 +39,7 @@ export function startSchicht(o={}){
  const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),bg=karte(),fx=$('.sc-fx');
  const S=neueSchicht(o.vorrat||{beer:5,bread:4,wild:3});
  let vw,vh,run=true,last=performance.now(),cam=[0,0],z=null,shown=false,t=0;
- const size=()=>{const m=$('.sc-main').getBoundingClientRect();vh=240;vw=Math.round(Math.max(160,Math.min(320,vh*m.width/Math.max(1,m.height))));cv.width=vw;cv.height=vh;
+ const size=()=>{const m=$('.sc-main').getBoundingClientRect();vh=innerWidth>innerHeight?240:196;vw=Math.round(Math.max(140,Math.min(320,vh*m.width/Math.max(1,m.height))));cv.width=vw;cv.height=vh;
   const k=Math.max(1,Math.min(m.width/vw,m.height/vh));cv.style.width=vw*k+'px';cv.style.height=vh*k+'px'};
  size();addEventListener('resize',size);
  /* ---------- Eingabe ---------- */
