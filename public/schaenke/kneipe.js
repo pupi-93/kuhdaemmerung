@@ -1,6 +1,6 @@
 /* Ewig Kölle – Schänke: Spiellogik einer Schicht (ohne DOM). Läuft im Solo im Browser, online später auf dem Gastgeber-Handy.
    Zustand S ist reines JSON. schritt(S,dt,eingaben) – eingaben je Spieler {mx,my,grab,use,useP}. Ereignisse für die Oberfläche in S.fx. */
-export const TS=16,MW=20,MH=15,DAUER=180,FASS=12,STERNE=[90,200,330];
+export const TS=16,MW=20,MH=15,DAUER=180,FASS=60,STERNE=[90,200,330];
 export const MAP=[
  '####################',
  '#K.SSTRZTT##BCHHTF##',

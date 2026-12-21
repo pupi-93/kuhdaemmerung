@@ -1,5 +1,5 @@
 /* Ewig Kölle – Schänke: Kneipe von oben malen (Pixelart, Kacheln 16 px, Kamera folgt dem Köbes). */
-import {TS,MW,MH,MAP,TISCHE,at,key,ziel} from './kneipe.js';
+import {TS,MW,MH,MAP,TISCHE,FASS,at,key,ziel} from './kneipe.js';
 import {spr,teller,kranz} from './sprites.js';
 const K={pl:'#8a5a30',plD:'#74482a',plL:'#9a6a3a',kA:'#d8d0c0',kB:'#b4aa96',wall:'#3b2412',wallT:'#5a3820',wallD:'#24150a',
  top:'#a8703a',topL:'#c48a4a',front:'#6e4020',frontD:'#4e2e14',tisch:'#5a3418',tischL:'#7a4a22',hocker:'#7a4a22',hockerL:'#9a6232',
@@ -57,7 +57,7 @@ export function malen(g,bg,S,vw,vh,me,t){
  g.drawImage(bg,-cx,-cy);
  /* Stationen */
  for(const k in S.st){const s=S.st[k],[tx,ty]=k.split(',').map(Number),x=tx*TS,y=ty*TS;
-  if(s.c==='Z'){if(s.fass){spr(R,'fass',x+8,y+5);const f=s.fass.rest/12;R(x+14,y-6,2,10,K.ink);R(x+14,y+4-Math.ceil(10*f),2,Math.ceil(10*f),f<.25?'#e05030':K.beer);
+  if(s.c==='Z'){if(s.fass){spr(R,'fass',x+8,y+5);const f=s.fass.rest/FASS;R(x+14,y-6,2,10,K.ink);R(x+14,y+4-Math.ceil(10*f),2,Math.ceil(10*f),f<.25?'#e05030':K.beer);
     if(!s.fass.an&&t%1<.6){R(x+7,y-13,2,5,'#ff4030');R(x+7,y-7,2,1,'#ff4030')}if(f<.05)R(x+3,y-7,11,12,'rgba(0,0,0,.35)')}else if(t%1<.6){R(x+7,y-8,2,5,'#ff4030');R(x+7,y-2,2,1,'#ff4030')}
    if(s.kranz)kranz(R,x+8,y+16,s.kranz)}
   else if(s.c==='S'){for(let i=0;i<Math.min(S.spuele,3);i++)spr(R,'dreck',x+4+i*4,y+10);if(S.spuele>3)R(x+14,y+2,1,1,'#fff');if(S.spuele&&S.wasch>0)for(let i=0;i<3;i++)R(x+3+((t*17+i*5)%10|0),y+2+((t*9+i*3)%6|0),2,2,K.foam)}

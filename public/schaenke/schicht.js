@@ -1,6 +1,6 @@
 /* Ewig Kölle – Schänke: eine Schicht spielen (Solo). Joystick + ✋ Nehmen/Ablegen + 🔨 Benutzen, am PC WASD/Pfeile, E, Leertaste.
    An der Zapfstelle geht die Zapf-Nahansicht auf. Am Ende: Sterne → ende(ergebnis). */
-import {TS,DAUER,STERNE,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
+import {TS,DAUER,STERNE,FASS,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
 import {karte,malen} from './kmalen.js';
 import {mountZapfen} from './zapfen.js';
 import {einfuehrung,ersterStart} from './einfuehrung.js';
@@ -68,7 +68,7 @@ export function startSchicht(o={}){
  /* ---------- Zapfen ---------- */
  function zapfAuf(p){
   const a=zapfApi(S,p),box=$('.sc-zapf');box.style.display='flex';inp.use=false;
-  z=mountZapfen($('.sc-zz'),{fass:12,rest:a.rest,fluss:a.fluss,glas:a.glas,kranz:a.kranz(),sound:n=>snd.play(n),
+  z=mountZapfen($('.sc-zz'),{fass:FASS,rest:a.rest,fluss:a.fluss,glas:a.glas,kranz:a.kranz(),sound:n=>snd.play(n),
    blocked:()=>a.rest()<.01?'Fass leer! Wechseln.':'',kranzVoll:()=>setTimeout(()=>{if(z)zapfZu()},700)});
   z.api=a;
  }
