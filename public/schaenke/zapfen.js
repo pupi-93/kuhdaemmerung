@@ -17,7 +17,7 @@ const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0
 export const slot=k=>{const a=k/KRANZ*Math.PI*2-Math.PI/2;return[KX+Math.cos(a)*KRX*.8,KY+Math.sin(a)*KRY*.75]};
 
 export function mountZapfen(host,o={}){
- const fassMax=o.fass??25,glas=o.glas||(()=>true),sound=o.sound||(()=>{});
+ const fassMax=o.fass??25,rest=t=>o.rest?o.rest():t.fass,glas=o.glas||(()=>true),sound=o.sound||(()=>{});
  const wrap=document.createElement('div');wrap.style.cssText='position:relative;width:100%;max-width:min(100%,calc(70vh*4/3));margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none';
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.style.cssText='display:block;width:100%;height:auto;aspect-ratio:4/3;position:static;image-rendering:pixelated;touch-action:none';
  const fx=document.createElement('div');fx.style.cssText='position:absolute;inset:0;pointer-events:none;overflow:hidden;font:700 14px system-ui;color:#fff;text-shadow:0 2px 0 #000a';
@@ -25,7 +25,7 @@ export function mountZapfen(host,o={}){
  const g=cv.getContext('2d'),bg=document.createElement('canvas');bg.width=W;bg.height=H;drawBg(bg.getContext('2d'));
  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
  const mk=i=>({i,x:TX[i],a:0,ta:0,open:0,hold:false,L:0,F:0,spill:0,lost:0,ph:'in',t:0,idle:0,bub:[],drip:[],fass:fassMax,pos:[0,0],s:1,sl:0,cells:null});
- let T=[mk(0),mk(1)],kranz=[],run=true,last=performance.now(),started=false,time=0;
+ let T=[mk(0),mk(1)],kranz=(o.kranz||[]).slice(),run=true,last=performance.now(),started=false,time=0;
  const say=(t,x,y,c='#fff')=>{const s=document.createElement('span');s.textContent=t;s.style.cssText=`position:absolute;left:${x/W*100}%;top:${y/H*100}%;transform:translate(-50%,-50%);transition:transform 1s ease-out,opacity 1s;color:${c};white-space:nowrap`;
   fx.append(s);requestAnimationFrame(()=>requestAnimationFrame(()=>{s.style.transform='translate(-50%,-160%)';s.style.opacity='0'}));setTimeout(()=>s.remove(),1100)};
  /* ---------- Eingabe ---------- */
@@ -68,13 +68,13 @@ export function mountZapfen(host,o={}){
   if(started&&kranz.length<KRANZ)time+=dt;
   for(const t of T){
    t.a+=((t.hold?t.ta:0)-t.a)*Math.min(1,dt*(t.hold?14:7));
-   t.open=t.hold&&t.fass>0?Math.min(1,t.open+dt*5):Math.max(0,t.open-dt*10);
+   t.open=t.hold&&rest(t)>.01?Math.min(1,t.open+dt*5):Math.max(0,t.open-dt*10);
    if(t.ph==='in'){t.sl=Math.min(1,t.sl+dt*8);t.pos=[(1-t.sl)*(t.i?60:-60),0];if(t.sl>=1)t.ph='ready'}
    if(t.ph==='pour'||t.ph==='settle'){
-    if(t.hold&&t.fass<=0&&Math.random()<dt*3)say('Fass leer!',t.x,30,'#ffb0a0');
+    if(t.hold&&rest(t)<=.01&&Math.random()<dt*3)say('Fass leer!',t.x,30,'#ffb0a0');
     const q=t.open*1.05*dt;
-    if(q>0){t.fass-=q;const up=1-Math.min(1,Math.abs(t.a)/(38*Math.PI/180)),fall=Math.min(1,Math.max(0,(t.hitY??90)-NOZ-10)/40);
-     const fr=Math.min(.9,.05+.5*Math.pow(up,1.4)+.12*fall*up)*(t.fass<.3?2:1);t.L+=q*(1-fr);t.F+=q*fr*1.6;
+    if(q>0){o.fluss?o.fluss(q):t.fass-=q;const up=1-Math.min(1,Math.abs(t.a)/(38*Math.PI/180)),fall=Math.min(1,Math.max(0,(t.hitY??90)-NOZ-10)/40);
+     const fr=Math.min(.9,.05+.5*Math.pow(up,1.4)+.12*fall*up)*(rest(t)<.3?2:1);t.L+=q*(1-fr);t.F+=q*fr*1.6;
      const bc=t.cells&&t.cells.filter(c=>c.m===3);if(bc&&bc.length&&Math.random()<t.open*.8){const c=bc[Math.random()*bc.length|0];t.bub.push([c.x,c.y])}}
     const d=t.F*.1*dt;t.F-=d;t.L+=d*.3;
     if(t.cap!=null&&t.L+t.F>t.cap){let ex=t.L+t.F-t.cap;const f=Math.min(t.F,ex);t.F-=f;ex-=f;t.L-=ex;t.spill+=f*.5+ex;if(Math.random()<.8)t.drip.push([t.lipx,t.lip,ex>0?K.beer:K.foam])}
@@ -89,7 +89,7 @@ export function mountZapfen(host,o={}){
    t.beer=new Set(t.cells.filter(c=>c.m===3).map(c=>c.y*W+c.x));t.bub=t.bub.filter(b=>t.beer.has((b[1]|0)*W+(b[0]|0)));if(t.bub.length>40)t.bub.splice(0,t.bub.length-40);
   }
  }
- const neu=t=>{Object.assign(t,{a:0,ta:0,L:0,F:0,spill:0,pos:[0,0],s:1,sl:0,idle:0,bub:[],ph:glas()?'in':'leer'});if(t.ph==='in')t.pos=[t.i?60:-60,0]};
+ const neu=t=>{Object.assign(t,{a:0,ta:0,L:0,F:0,spill:0,pos:[0,0],s:1,sl:0,idle:0,bub:[],ph:kranz.length+T.filter(u=>u!==t&&u.ph!=='leer'&&u.ph!=='weg').length<KRANZ&&glas()?'in':'leer'});if(t.ph==='in')t.pos=[t.i?60:-60,0]};
  function score(t){
   const b=Math.max(0,1-Math.max(0,Math.abs(t.L-EICH)-.05)/.22),f=t.F<.04?.35:1-Math.min(1,Math.max(0,Math.abs(t.F-.15)-.07)/.12)*.6;
   return Math.max(0,Math.min(1,b*f*(t.spill>.03?.5:1)));
@@ -115,7 +115,7 @@ export function mountZapfen(host,o={}){
   /* Hebel des Hahns: kippt beim Zapfen nach vorn */
   const x=t.x,lv=t.open;R(x-1,42-6+lv*2|0,3,6-lv*2|0,K.brassD);R(x-2,35+lv*2|0,5,2,K.barD);R(x-1,35+lv*2|0,3,1,K.brassL);
   /* Füllstand am Fass */
-  const f=Math.max(0,t.fass/fassMax);if(fassMax<1e6){R(x+20,10,3,24,K.band);R(x+21,10+23*(1-f)|0,1,Math.ceil(23*f),f<.2?'#e05030':K.beer)}
+  const f=Math.max(0,rest(t)/fassMax);if(fassMax<1e6){R(x+20,10,3,24,K.band);R(x+21,10+23*(1-f)|0,1,Math.ceil(23*f),f<.2?'#e05030':K.beer)}
  }
  function mini(k,x,y){
   const z=kranz[k];x|=0;y|=0;R(x-2,y,5,1,'#1a1008');if(!z)return;
@@ -148,7 +148,7 @@ export function mountZapfen(host,o={}){
  return{el:wrap,
   stop(){run=false;removeEventListener('keydown',kdn);removeEventListener('keyup',kup);wrap.remove()},
   reset(){kranz=[];time=0;started=false;T=[mk(0),mk(1)];for(const t of T)neu(t)},
-  kranz:()=>kranz.slice(),time:()=>time,
+  kranz:()=>kranz.slice(),time:()=>time,offen:()=>T.filter(t=>['in','ready','pour','settle'].includes(t.ph)).length,
   /* für Szenen und Tests: Hahn per Code halten und kippen (-1…1) */
   hold(i,on,tilt=0){const t=T[i];if(on){press(t,true);t.ta=-tilt*MAXA}else press(t,false)},
   glasHer(){for(const t of T)if(t.ph==='leer'&&glas())neu(t)}};

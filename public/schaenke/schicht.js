@@ -1,0 +1,102 @@
+/* Ewig Kölle – Schänke: eine Schicht spielen (Solo). Joystick + ✋ Nehmen/Ablegen + 🔨 Benutzen, am PC WASD/Pfeile, E, Leertaste.
+   An der Zapfstelle geht die Zapf-Nahansicht auf. Am Ende: Sterne → ende(ergebnis). */
+import {TS,DAUER,STERNE,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
+import {karte,malen} from './kmalen.js';
+import {mountZapfen} from './zapfen.js';
+import {snd} from '../sfx.js';
+const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#f6ead2;display:flex;flex-direction:column;font:600 14px system-ui;user-select:none;-webkit-user-select:none;touch-action:none}
+#schicht .sc-h{display:flex;align-items:center;gap:10px;padding:8px 10px}#schicht .sc-h b{font-variant-numeric:tabular-nums}
+#schicht .sc-x{background:#0006;border:0;color:#fff;border-radius:8px;width:38px;height:34px;font-size:17px}
+#schicht .sc-time{font-size:22px;color:#fbe48a;min-width:64px}#schicht .sc-pk{flex:1;display:flex;flex-direction:column;gap:3px}
+#schicht .sc-bar{height:10px;background:#0008;border-radius:6px;position:relative;overflow:hidden}#schicht .sc-bar em{position:absolute;inset:0 auto 0 0;background:#e8c040}
+#schicht .sc-bar i{position:absolute;top:0;bottom:0;width:2px;background:#000a}
+#schicht .sc-main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+#schicht canvas.sc-cv{position:static;image-rendering:pixelated;max-width:100%;max-height:100%;width:auto;height:auto}
+#schicht .sc-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;font:700 13px system-ui;text-shadow:0 2px 0 #000a}
+#schicht .sc-tip{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:12px;opacity:.85;pointer-events:none}
+#schicht .sc-zapf{position:absolute;inset:0;background:#1a0f07f0;display:none;flex-direction:column;justify-content:center;gap:6px;padding:4px}
+#schicht .sc-zapf .sc-zh{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
+#schicht .sc-zapf button{background:#d8a838;border:0;border-radius:10px;padding:8px 14px;font:700 15px system-ui;color:#2a1808}
+#schicht .sc-ctl{display:flex;justify-content:space-between;align-items:center;padding:8px 14px 18px;height:150px;box-sizing:border-box}
+#schicht .sc-joy{width:120px;height:120px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;position:relative;touch-action:none}
+#schicht .sc-joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#d8a838cc}
+#schicht .sc-btns{display:flex;gap:14px;align-items:flex-end}
+#schicht .sc-btns button{width:78px;height:78px;border-radius:50%;border:3px solid #ffffff40;background:#5a3a1c;color:#fff;font:700 28px system-ui;touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#schicht .sc-btns button small{font-size:10px;margin-top:3px}#schicht .sc-btns .sc-use{width:92px;height:92px;background:#8a5a1c}
+#schicht .sc-end{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#000b;z-index:3}
+#schicht .sc-card{background:#3a2614;border:3px solid #b9782a;border-radius:16px;padding:18px 22px;text-align:center;display:flex;flex-direction:column;gap:8px;min-width:250px}
+#schicht .sc-card big{font-size:34px}#schicht .sc-card button{background:#d8a838;border:0;border-radius:10px;padding:10px;font:700 16px system-ui;color:#2a1808}`;
+export function startSchicht(o={}){
+ document.getElementById('schicht')?.remove();
+ if(!document.getElementById('schicht-css')){const s=document.createElement('style');s.id='schicht-css';s.textContent=css;document.head.append(s)}
+ const el=document.createElement('div');el.id='schicht';
+ el.innerHTML=`<div class="sc-h"><button class="sc-x">✕</button><b class="sc-time">3:00</b><div class="sc-pk"><span><b class="sc-p">0</b> Punkte <span class="sc-st">☆☆☆</span></span><div class="sc-bar"><em></em>${STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('')}</div></div></div>
+ <div class="sc-main"><canvas class="sc-cv"></canvas><div class="sc-fx"></div><div class="sc-tip"></div>
+  <div class="sc-zapf"><div class="sc-zh"><b>🍺 Zapfen <span class="sc-zw"></span></b><button class="sc-zx">Fäädig ⬇</button></div><div class="sc-zz"></div></div></div>
+ <div class="sc-ctl"><div class="sc-joy"><i></i></div><div class="sc-btns"><button class="sc-grab">✋<small>Nehmen</small></button><button class="sc-use">🔨<small>Benutzen</small></button></div></div>
+ <div class="sc-end"><div class="sc-card"><b>Feierabend!</b><big class="sc-es"></big><div class="sc-er"></div><button class="sc-ok">Fäädig</button></div></div>`;
+ document.body.append(el);
+ const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),bg=karte(),fx=$('.sc-fx');
+ const S=neueSchicht(o.vorrat||{beer:5,bread:4,wild:3});
+ let vw,vh,run=true,last=performance.now(),cam=[0,0],z=null,shown=false,t=0;
+ const size=()=>{const m=$('.sc-main').getBoundingClientRect();vh=240;vw=Math.round(Math.max(160,Math.min(320,vh*m.width/Math.max(1,m.height))));cv.width=vw;cv.height=vh;
+  const k=Math.max(1,Math.min(m.width/vw,m.height/vh));cv.style.width=vw*k+'px';cv.style.height=vh*k+'px'};
+ size();addEventListener('resize',size);
+ /* ---------- Eingabe ---------- */
+ const inp={mx:0,my:0,grab:false,use:false,useP:false},kd=new Set();
+ const joy=$('.sc-joy'),knob=joy.querySelector('i');let jid=null,j0=null;
+ joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(e.pointerId);const r=joy.getBoundingClientRect();j0=[r.left+r.width/2,r.top+r.height/2];jmove(e)});
+ const jmove=e=>{if(e.pointerId!==jid)return;let dx=(e.clientX-j0[0])/40,dy=(e.clientY-j0[1])/40;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l}inp.mx=dx;inp.my=dy;knob.style.transform=`translate(${dx*34}px,${dy*34}px)`};
+ joy.addEventListener('pointermove',jmove);
+ const jup=e=>{if(e.pointerId!==jid)return;jid=null;inp.mx=inp.my=0;knob.style.transform=''};joy.addEventListener('pointerup',jup);joy.addEventListener('pointercancel',jup);
+ $('.sc-grab').addEventListener('pointerdown',e=>{e.preventDefault();inp.grab=true});
+ const ub=$('.sc-use');ub.addEventListener('pointerdown',e=>{e.preventDefault();ub.setPointerCapture(e.pointerId);inp.use=true;inp.useP=true});
+ for(const n of['pointerup','pointercancel'])ub.addEventListener(n,()=>{inp.use=false});
+ const MV={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
+ const kdn=e=>{if(z){if(e.code==='Escape'||e.code==='KeyE')zapfZu();return}
+  if(MV[e.code]||['KeyE','KeyJ','Space','KeyF','KeyK'].includes(e.code))e.preventDefault();if(kd.has(e.code))return;kd.add(e.code);
+  if(e.code==='KeyE'||e.code==='KeyJ')inp.grab=true;if(['Space','KeyF','KeyK'].includes(e.code)){inp.use=true;inp.useP=true}};
+ const kup=e=>{kd.delete(e.code);if(['Space','KeyF','KeyK'].includes(e.code))inp.use=false};
+ addEventListener('keydown',kdn);addEventListener('keyup',kup);
+ const keyMove=()=>{let x=0,y=0;for(const c of kd)if(MV[c]){x+=MV[c][0];y+=MV[c][1]}return[x,y]};
+ /* ---------- Zapfen ---------- */
+ function zapfAuf(p){
+  const a=zapfApi(S,p),box=$('.sc-zapf');box.style.display='flex';inp.use=false;
+  z=mountZapfen($('.sc-zz'),{fass:12,rest:a.rest,fluss:a.fluss,glas:a.glas,kranz:a.kranz(),sound:n=>snd.play(n),
+   blocked:()=>a.rest()<.01?'Fass leer! Wechseln.':'',kranzVoll:()=>setTimeout(()=>{if(z)zapfZu()},700)});
+  z.api=a;
+ }
+ function zapfZu(){if(!z)return;z.api.zu(z.kranz(),z.offen());z.stop();z=null;$('.sc-zapf').style.display='none'}
+ $('.sc-zx').onclick=zapfZu;
+ /* ---------- Schleife ---------- */
+ const say=(text,x,y,c='#fff')=>{const s=document.createElement('span'),r=cv.getBoundingClientRect(),m=$('.sc-main').getBoundingClientRect(),k=r.width/vw;
+  s.textContent=text;s.style.cssText=`position:absolute;left:${r.left-m.left+(x-cam[0])*k}px;top:${r.top-m.top+(y-cam[1])*k}px;transform:translate(-50%,-50%);transition:transform 1.2s ease-out,opacity 1.2s;color:${c};white-space:nowrap`;
+  fx.append(s);requestAnimationFrame(()=>requestAnimationFrame(()=>{s.style.transform='translate(-50%,-180%)';s.style.opacity='0'}));setTimeout(()=>s.remove(),1300)};
+ function frame(now){
+  if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
+  const[kx,ky]=keyMove();const e={mx:inp.mx||kx,my:inp.my||ky,grab:inp.grab,use:inp.use,useP:inp.useP};inp.grab=inp.useP=false;
+  if(!o.pause)schritt(S,dt,[e]);
+  for(const f of S.fx.splice(0)){if(f.t==='say')say(f.text,f.x,f.y,f.c);else if(f.t==='snd')snd.play(f.n);else if(f.t==='zapf')zapfAuf(f.p);else if(f.t==='ende')ende()}
+  cam=malen(g,bg,S,vw,vh,0,t);hud();requestAnimationFrame(frame);
+ }
+ let lastH='';
+ function hud(){
+  const r=Math.max(0,DAUER-S.t),st=sterne(S),p=S.pl[0],[tx,ty]=ziel(p),c=at(tx,ty),wart=S.gaeste.filter(g=>g.ph==='wartet').length;
+  const tip=p.zapf?'':c==='Z'?(S.st['7,1'].fass?S.st['7,1'].fass.rest<.5?'Fass leer: ✋ nehmen, ab in den Keller':S.st['7,1'].fass.an?'🔨 Zapfen':'🔨 Anstechen! (4×)':'Kein Fass: ✋ im Keller (links) ein neues holen'):NAME[c]?NAME[c]+(c==='S'&&S.spuele?' · 🔨 halten = spülen':c==='H'?' · Käse drauf, 🔨 halten = schneiden':c==='P'?' · 🔨 = kochen, Teller = Püree':c==='t'?' · Kranz/Teller = bedienen, ✋ = Gläser abräumen':''):'';
+  const h=[r|0,S.pkt,st,tip,wart].join();if(h===lastH)return;lastH=h;
+  $('.sc-time').textContent=`${r/60|0}:${String(r%60|0).padStart(2,'0')}`;$('.sc-time').style.color=r<20?'#ff8070':'#fbe48a';
+  $('.sc-p').textContent=S.pkt;$('.sc-st').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);$('.sc-bar em').style.width=Math.min(100,S.pkt/STERNE[2]/1.15*100)+'%';
+  $('.sc-tip').textContent=tip;$('.sc-zw').textContent=wart?`· ${wart} Gäste warten!`:'';
+ }
+ function ende(){
+  if(shown)return;shown=true;zapfZu();const r=ergebnis(S);
+  $('.sc-es').textContent='⭐'.repeat(r.sterne)+'☆'.repeat(3-r.sterne);
+  $('.sc-er').innerHTML=`${r.pkt} Punkte<br>🍺 ${r.koelsch} Kölsch · 🍽️ ${r.essen} Essen · 😠 ${r.sauer}<br><small>Verbraucht: ${r.fass} Fass · ${r.brot} 🍞 · ${r.wild} 🍖</small>`;
+  $('.sc-end').style.display='flex';snd.play(r.sterne?'up':'fail');
+  $('.sc-ok').onclick=()=>{close();o.ende?.(r)};
+ }
+ function close(){run=false;if(z){z.stop();z=null}removeEventListener('keydown',kdn);removeEventListener('keyup',kup);removeEventListener('resize',size);el.remove()}
+ $('.sc-x').onclick=()=>{if(confirm('Schicht abbrechen? Dann zählt sie nicht.'))close()};
+ requestAnimationFrame(frame);
+ return{S,close,inp,zapfZu,zapf:()=>z,TS};
+}

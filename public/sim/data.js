@@ -100,6 +100,7 @@ export const KOEBES=[
 export const FEST={cost:{beer:12},dur:90,cool:150};
 /* Köbes-Metaspiel: Aktionen an der Theke (Abklingzeit in s) */
 export const KACT={verz:{cd:30,m:8},lied:{cd:90,m:15,need:60}};
+export const SCHICHT={pause:300,wirkt:600,mood:[30,60,75,90],fame:[0,1,2.5,5]}; /* Schänken-Schicht: Pause, Wirkdauer, Stimmung und Beliebtheit je Sterne */
 export const KRANZ=11; /* so viele Stangen passen in den Kölschkranz */
 export const VERZ=['Wat fott es, es fott.','Et hätt noch immer jot jejange.','Drink doch eine met!','Et kütt wie et kütt.','Jede Jeck es anders.','Wat wellste maache?','Kenne mer nit, bruche mer nit, fott domet!'];
 export const FAME=[[85,3],[65,2],[0,1]]; /* ab Beliebtheit → Familien je Zuzug */

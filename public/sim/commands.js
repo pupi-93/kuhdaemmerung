@@ -1,5 +1,5 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,SCHICHT,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
@@ -98,6 +98,17 @@ export function command(state,p,m,online=[]){
   const qs=kz.splice(0,z),avg=z?qs.reduce((a,q)=>a+q,0)/z:0;G.st.beer-=r;
   b.ord=o.filter(q=>q.d!=='beer');b.combo=(b.combo||0)+w;mood(b,3*w+Math.round(z*3*avg)+(w>=3?4:0));qadd('serve',w);qadd('streak',w);
   say(`🍻 Kranz! ${w} Kölsch auf einen Schlag${z&&avg>=.85?', frisch gezapft mit schönem Krönchen':''}.`,p);return;
+ }
+ /* Schänke: eine gespielte Schicht (Minispiel public/schaenke/). Sterne → Stimmung + Beliebtheit für 10 Min., Waren aus dem Lager */
+ if(m.c==='schicht'){
+  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern')return;
+  if((b.sc||0)>G.time){say(`🍻 Köbes: „Eets ens verschnauve!“ Nächste Schicht in ${Math.ceil(b.sc-G.time)} s.`,p);return}
+  const n=(v,max)=>Math.max(0,Math.min(max,+v|0)),s=n(m.sterne,3),k=n(m.koelsch,200),e=n(m.essen,100);
+  G.st.beer=Math.max(0,G.st.beer-Math.max(1,n(m.fass,30)));G.st.bread=Math.max(0,G.st.bread-n(m.brot,50));G.st.wild=Math.max(0,G.st.wild-n(m.wild,50));
+  b.sc=G.time+SCHICHT.pause;b.sb=G.time+SCHICHT.wirkt;b.sbm=SCHICHT.mood[s];b.mood=s?Math.max(b.mood??50,b.sbm):Math.max(0,(b.mood??50)-10);
+  if(s){G.fbv=SCHICHT.fame[s];G.fbu=G.time+SCHICHT.wirkt}
+  if(k)qadd('serve',k);if(s===3)qadd('krone');
+  say(`🍻 Feierabend in der Schänke: ${'⭐'.repeat(s)||'kein Stern'} – ${k} Kölsch, ${e} Essen.${s===3?' Ganz Köln spricht drüber!':''}`,p);return;
  }
  /* Theke: Zapfen (Minispiel) – eine Stange aus dem Fass in den Kranz */
  if(m.c==='zapf'){
