@@ -1,5 +1,5 @@
-/* Ewig Kölle – Schänke: Spiellogik einer Schicht (ohne DOM). Läuft im Solo im Browser, online später auf dem Gastgeber-Handy.
-   Zustand S ist reines JSON. schritt(S,dt,eingaben) – eingaben je Spieler {mx,my,grab,use,useP}. Ereignisse für die Oberfläche in S.fx. */
+/* Ewig Kölle – Schänke: Spiellogik einer Schicht (ohne DOM). Läuft im Browser: solo, online auf dem Handy des Köbes (netz.js).
+   Zustand S ist reines JSON. schritt(S,dt,eingaben) – eingaben je Spieler {mx,my,grab,use,useP}; Mitspieler schicken statt mx/my ihren Platz pos. Ereignisse für die Oberfläche in S.fx. */
 export const TS=16,MW=20,MH=15,DAUER=180,FASS=60,STERNE=[90,200,330];
 export const MAP=[
  '####################',
@@ -17,9 +17,14 @@ export const MAP=[
  '#....tt....tt......#',
  '#....hh....hh......#',
  '#########D##########'];
+/* Schwierigkeit nach Spielerzahl: allein ruhig, zu viert voll. gast = Andrang, max = Gäste zugleich, pat = Geduld, st = Sterne-Grenzen */
+export const STUFE=[null,{gast:1,max:1,pat:1,st:1,gr:0},{gast:1.6,max:1.35,pat:.95,st:1.6,gr:0},{gast:2.2,max:1.6,pat:.9,st:2.2,gr:1},{gast:2.8,max:1.8,pat:.85,st:2.8,gr:1}];
+export const grenzen=n=>STERNE.map(s=>Math.round(s*STUFE[n].st/10)*10);
 export const NAME={K:'Keller (Fässer)',S:'Spüle',T:'Ablage',R:'Gläserregal',Z:'Zapfstelle',B:'Röggelchen',C:'Käse',H:'Schneidbrett',F:'Pfanne',L:'Teller',W:'Fischkiste',X:'Abfall',t:'Tisch'};
 export const DISH={hahn:{n:'Halve Hahn',need:['roegg','kaese']},fisch:{n:'Bratfisch',need:['fisch']}};
-const at=(x,y)=>(MAP[y]||'')[x]||'#';
+/* ab 3 Spielern gibt es eine zweite Zapfstelle (statt der Ablage bei 9,1) */
+let zwei=false;export const richte=n=>{zwei=n>2};
+const at=(x,y)=>zwei&&x===9&&y===1?'Z':(MAP[y]||'')[x]||'#';
 export const frei=(x,y)=>'.hD'.includes(at(x,y));
 const key=(x,y)=>x+','+y;
 /* Tische: zusammenhängende t-Felder, Plätze h darüber und darunter */
@@ -27,12 +32,16 @@ const TISCHE=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(at(x,y)==='t'&&at(x
 const tischAn=(x,y)=>TISCHE.findIndex(t=>y===t.y&&x>=t.x&&x<t.x+t.w);
 
 export function neueSchicht(v={},spieler=1){
- const S={t:0,ende:false,pkt:0,koelsch:0,essen:0,sauer:0,fass:1,brot:0,fisch:0,gid:0,spawn:6,fx:[],
+ richte(spieler);
+ const S={n:spieler,t:0,ende:false,pkt:0,koelsch:0,essen:0,sauer:0,fass:1,brot:0,fisch:0,gid:0,spawn:6,fx:[],
   vorrat:{beer:Math.max(0,(v.beer|0)-1),bread:(v.bread|0)*2,fisch:(v.fish|0)*2},
   pl:[...Array(spieler)].map((_,i)=>({x:(7.5+i*2)*TS,y:2.5*TS,dx:0,dy:1,item:null,zapf:false,bob:0})),
-  st:{},gaeste:[],tische:TISCHE.map(()=>({dreck:0,teller:0})),R:14,spuele:0,wasch:0};
+  st:{},gaeste:[],tische:TISCHE.map(()=>({dreck:0,teller:0})),R:10+spieler*4,spuele:0,wasch:0};
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=at(x,y);if('ZSTHPFK'.includes(c))S.st[key(x,y)]={c,item:null,p:0}}
  const z=zst(S);z.fass={rest:FASS,an:true,hit:4};z.kranz=[];S.st[key(8,1)].item={k:'kranz',g:[]};
+ if(spieler>1)S.st[key(9,5)].item={k:'kranz',g:[]};
+ /* zweite Zapfstelle: eigenes Fass, wenn die Stadt noch eins hat */
+ if(spieler>2){const y=S.st[key(9,1)];y.kranz=[];if(S.vorrat.beer>0){S.vorrat.beer--;S.fass++;y.fass={rest:FASS,an:true,hit:4}}}
  S.st[key(17,1)].brat=null;
  return S;
 }
@@ -46,14 +55,17 @@ export function schritt(S,dt,inp){
 }
 /* ---------- Spieler ---------- */
 function spieler(S,p,e,dt){
- if(p.zapf)return;
+ if(p.zapf||p.off)return;
+ if(e.pos){const q=e.pos;if(frei(Math.floor(q.x/TS),Math.floor(q.y/TS)))Object.assign(p,q)}else laufen(p,e,dt);
+ const[tx,ty]=ziel(p);
+ if(e.grab)greifen(S,p,tx,ty);
+ benutzen(S,p,tx,ty,e.use,e.useP,dt);
+}
+export function laufen(p,e,dt){
  let mx=e.mx||0,my=e.my||0;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l}
  if(l>.15){p.dx=Math.abs(mx)>Math.abs(my)?Math.sign(mx):0;p.dy=p.dx?0:Math.sign(my);p.bob+=dt*10}
  const sp=78*dt,r=5,ok=(x,y)=>frei(Math.floor((x-r)/TS),Math.floor((y-r)/TS))&&frei(Math.floor((x+r)/TS),Math.floor((y-r)/TS))&&frei(Math.floor((x-r)/TS),Math.floor((y+r)/TS))&&frei(Math.floor((x+r)/TS),Math.floor((y+r)/TS));
  if(ok(p.x+mx*sp,p.y))p.x+=mx*sp;if(ok(p.x,p.y+my*sp))p.y+=my*sp;
- const[tx,ty]=ziel(p);p.tx=tx;p.ty=ty;
- if(e.grab)greifen(S,p,tx,ty);
- benutzen(S,p,tx,ty,e.use,e.useP,dt);
 }
 /* Ziel: das Feld in Blickrichtung, sonst das nächste Nachbarfeld mit Station oder Tisch */
 export function ziel(p){
@@ -88,6 +100,7 @@ function greifen(S,p,x,y){
  if(c==='R')return;
  if(!s)return;
  if(c==='Z'){
+  if(s.wer!=null){say(S,'Hee zapp ald einer!',(x+.5)*TS,py,'#ffb0a0');return}
   if(it&&it.k==='kranz'&&!s.kranz){if(it.d){say(S,'Eets die leere Jläser in de Spüle!',(x+.5)*TS,py,'#ffb0a0');return}s.kranz=it.g;p.item=null;return}
   if(it&&it.k==='fass'&&!it.leer&&!s.fass){s.fass={rest:FASS,an:false,hit:0};p.item=null;say(S,'Anstechen! 🔨',(x+.5)*TS,py);return}
   if(!it&&s.fass&&s.fass.rest<.5){s.fass=null;p.item={k:'fass',leer:true};say(S,'Ab in dä Keller damit',(x+.5)*TS,py);return}
@@ -101,23 +114,31 @@ function greifen(S,p,x,y){
 function benutzen(S,p,x,y,use,useP,dt){
  const c=at(x,y),s=S.st[key(x,y)];p.work=0;
  if(c==='Z'&&useP&&s){
+  if(s.wer!=null){say(S,'Hee zapp ald einer!',(x+.5)*TS,y*TS,'#ffb0a0');return}
   if(!s.fass){say(S,'Kein Fass! Aus dem Keller holen',(x+.5)*TS,y*TS,'#ffb0a0');return}
   if(!s.fass.an){s.fass.hit++;snd(S,'tap');if(s.fass.hit>=4){s.fass.an=true;say(S,'Ozapft! 🍺',(x+.5)*TS,y*TS,'#fff6c8');snd(S,'up')}return}
   if(s.fass.rest<.5){say(S,'Fass leer! Wechseln',(x+.5)*TS,y*TS,'#ffb0a0');return}
   if(!s.kranz){say(S,'Kein Kranz an der Zapfstelle',(x+.5)*TS,y*TS,'#ffb0a0');return}
   if(s.kranz.length>=11){say(S,'Dä Kranz es voll! Erömjonn',(x+.5)*TS,y*TS,'#ffb0a0');return}
   if(p.item){say(S,'Hände frei zum Zapfen',(x+.5)*TS,y*TS,'#ffb0a0');return}
-  p.zapf=true;S.fx.push({t:'zapf',p:S.pl.indexOf(p)});return}
+  const i=S.pl.indexOf(p);p.zapf=true;p.zk=key(x,y);p.zg=0;s.wer=i;S.fx.push({t:'zapf',p:i});return}
  if(!use)return;
  if(c==='S'&&S.spuele>0){S.wasch+=dt;p.work=S.wasch/.45;if(S.wasch>=.45){S.wasch=0;S.spuele--;S.R++;S.gespuelt=(S.gespuelt||0)+1;snd(S,'tap')}return}
  if(c==='H'&&s&&s.item&&s.item.k==='kaese'&&!s.item.cut){s.p+=dt/1.2;p.work=s.p;if(s.p>=1){s.item.cut=true;s.p=0;snd(S,'tap')}}
 }
-/* Zapf-Nahansicht: Fass, Gläser und Kranz kommen aus S */
-export function zapfApi(S,p){const z=zst(S);return{
+/* Zapf-Nahansicht: Fass, Gläser und Kranz kommen aus S. p.zg = Gläser, die der Zapfer gerade hat */
+export function zapfApi(S,i){const p=S.pl[i],z=S.st[p.zk];return{
  rest:()=>z.fass&&z.fass.an?z.fass.rest:0,fluss:q=>{if(z.fass)z.fass.rest=Math.max(0,z.fass.rest-q)},
- glas:()=>S.R>0?(S.R--,true):false,kranz:()=>z.kranz||[],
- dreckig:()=>{S.spuele++},
- zu(kz,leer,dreck=0){z.kranz=kz;S.R+=leer;S.spuele+=dreck;S.pl[p].zapf=false}}}
+ glas:()=>S.R>0?(S.R--,p.zg++,true):false,kranz:()=>z.kranz||[],
+ dreckig:()=>{S.spuele++;p.zg--},
+ zu(kz,leer,dreck=0){z.kranz=kz;S.R+=leer;S.spuele+=dreck;p.zapf=false;p.zg=0;z.wer=null}}}
+/* Mitspieler weg (Netz): Zapfstelle frei, Gläser zurück, Kranz auf eine freie Ablage – nichts geht verloren */
+export function raus(S,i){const p=S.pl[i];if(p.off)return;p.off=true;
+ if(p.zapf){S.st[p.zk].wer=null;S.R+=p.zg;p.zg=0;p.zapf=false}
+ const it=p.item;p.item=null;if(!it)return;
+ if(it.k==='dreck')S.spuele+=it.n;
+ else if(it.k==='kranz'){S.spuele+=it.d||0;it.d=0;const t=Object.values(S.st).find(s=>s.c==='T'&&!s.item)||Object.values(S.st).find(s=>s.c==='H'&&!s.item);if(t)t.item=it;else S.spuele+=it.g.length}
+ else if(it.k==='fass'&&!it.leer){S.vorrat.beer++;S.fass--}}
 /* ---------- Gäste ---------- */
 const LOOK=['#b04030','#3a6ab0','#4a8a3a','#8a4a9a','#c08a30','#407a7a'],HAAR=['#2a1a0a','#8a5a2a','#d8c070','#5a3a1a','#aaaaaa'];
 function weg(fx,fy,tx,ty){ /* Breitensuche über freie Felder */
@@ -126,29 +147,29 @@ function weg(fx,fy,tx,ty){ /* Breitensuche über freie Felder */
  const out=[];let c=[tx,ty];while(c){out.unshift(c);c=prev.get(key(...c))}return out;
 }
 function gaeste(S,dt){
- const prog=S.t/DAUER;
+ const prog=S.t/DAUER,sf=STUFE[S.n];
  /* sanft anfangen: erst einzelne Gäste, alle ~15 s; gegen Ende Gruppen alle ~6 s. Nie mehr Gäste als die Zeit erlaubt */
- if(!S.tut&&(S.spawn-=dt)<=0&&S.gaeste.length<3+Math.floor(prog*10)){S.spawn=(15-prog*9)*(.8+Math.random()*.4);
+ if(!S.tut&&(S.spawn-=dt)<=0&&S.gaeste.length<Math.floor((3+prog*10)*sf.max)){S.spawn=(15-prog*9)/sf.gast*(.8+Math.random()*.4);
   const besetzt=new Set(S.gaeste.map(g=>key(...g.seat))),opts=TISCHE.map((t,i)=>[i,t.seats.filter(s=>!besetzt.has(key(...s)))]).filter(([,f])=>f.length);
-  if(opts.length){const[ti,f]=opts[Math.random()*opts.length|0],n=Math.min(f.length,1+(Math.random()*(prog<.3?1:prog<.65?2:3)|0));
+  if(opts.length){const[ti,f]=opts[Math.random()*opts.length|0],n=Math.min(f.length,1+(Math.random()*(prog<.3?1+sf.gr:prog<.65?2:3)|0));
    for(let k=0;k<n;k++){const s=f[k],w=weg(9,14,...s);S.gaeste.push({id:S.gid++,ti,seat:s,path:w,x:9.5*TS,y:14.5*TS,ph:'gehen',want:null,pat:0,max:1,t:k*.6,n:0,
     look:LOOK[S.gid%LOOK.length],haar:HAAR[(S.gid*7)%HAAR.length]})}}}
  for(const g of S.gaeste){
   if(g.ph==='gehen'||g.ph==='raus'){if((g.t-=dt)>0)continue;const nx=g.path[0];if(!nx){g.ph=g.ph==='raus'?'fort':'sitzt';g.t=.8;continue}
    const tx=(nx[0]+.5)*TS,ty=(nx[1]+.5)*TS,d=Math.hypot(tx-g.x,ty-g.y),v=60*dt;if(d<=v){g.x=tx;g.y=ty;g.path.shift()}else{g.x+=(tx-g.x)/d*v;g.y+=(ty-g.y)/d*v}continue}
-  if(g.ph==='sitzt'&&(g.t-=dt)<=0){bestellt(g,g.fix||(Math.random()<(prog<.25?.9:.72)||g.n?'koelsch':Math.random()<.5?'hahn':'fisch'),prog);continue}
+  if(g.ph==='sitzt'&&(g.t-=dt)<=0){bestellt(g,g.fix||(Math.random()<(prog<.25?.9:.72)||g.n?'koelsch':Math.random()<.5?'hahn':'fisch'),prog,sf.pat);continue}
   if(g.ph==='wartet'){if(!S.tut)g.pat-=dt;if(g.pat<=0){g.ph='raus';g.path=weg(...g.seat,9,14);S.sauer++;S.pkt=Math.max(0,S.pkt-10);say(S,'😠',g.x,g.y-12,'#ffb0a0');snd(S,'fail')}continue}
   if(g.ph==='trinkt'||g.ph==='isst'){if((g.t-=dt)<=0){
    if(g.ph==='trinkt')S.tische[g.ti].dreck++;
    /* beim Köbes kommt dat nächste Kölsch von allein – bis der Deckel drauf liegt */
-   if(!S.tut&&Math.random()<(g.n<2?.75:g.n<4?.45:.15))bestellt(g,'koelsch',prog);else{g.ph='raus';g.path=weg(...g.seat,9,14);say(S,'💰',g.x,g.y-12,'#fff6c8')}}}
+   if(!S.tut&&Math.random()<(g.n<2?.75:g.n<4?.45:.15))bestellt(g,'koelsch',prog,sf.pat);else{g.ph='raus';g.path=weg(...g.seat,9,14);say(S,'💰',g.x,g.y-12,'#fff6c8')}}}
  }
  S.gaeste=S.gaeste.filter(g=>g.ph!=='fort');
 }
 /* ein bestimmter Gast an einen bestimmten Tisch (für die Einführung) */
 export function gastRein(S,ti,want){const besetzt=new Set(S.gaeste.map(g=>key(...g.seat))),s=TISCHE[ti].seats.find(q=>!besetzt.has(key(...q)));if(!s)return;
  S.gaeste.push({id:S.gid++,ti,seat:s,path:weg(9,14,...s),x:9.5*TS,y:14.5*TS,ph:'gehen',want:null,fix:want,pat:0,max:1,t:0,n:0,look:LOOK[S.gid%LOOK.length],haar:HAAR[0]})}
-function bestellt(g,w,prog){g.ph='wartet';g.want=w;g.max=g.pat=(w==='koelsch'?50:70)*(1-prog*.3)}
+function bestellt(g,w,prog,pat=1){g.ph='wartet';g.want=w;g.max=g.pat=(w==='koelsch'?50:70)*(1-prog*.3)*pat}
 function bedienen(S,p,ti,still){
  const it=p.item,gs=S.gaeste.filter(g=>g.ti===ti&&g.ph==='wartet');let n=0;
  if(it.k==='kranz'){it.g.sort((a,b)=>b.q-a.q);for(const g of gs)if(g.want==='koelsch'&&it.g.length){const gl=it.g.shift();g.ph='trinkt';g.t=6+Math.random()*4;g.n++;n++;
@@ -164,6 +185,6 @@ function kueche(S,dt){
  const f=S.st[key(17,1)];
  if(f.brat){const a=f.brat.t;f.brat.t+=dt;if(a<5&&f.brat.t>=5)snd(S,'tap');if(a<12&&f.brat.t>=12){say(S,'Aanjebrannt!',17.5*TS,TS,'#ffb0a0');snd(S,'fail')}}
 }
-export function sterne(S){return STERNE.filter(s=>S.pkt>=s).length}
-export function ergebnis(S){return{sterne:sterne(S),pkt:S.pkt,koelsch:S.koelsch,essen:S.essen,sauer:S.sauer,fass:S.fass,brot:Math.ceil(S.brot/2),fisch:Math.ceil(S.fisch/2)}}
+export function sterne(S){return grenzen(S.n).filter(s=>S.pkt>=s).length}
+export function ergebnis(S){return{spieler:S.n,sterne:sterne(S),pkt:S.pkt,koelsch:S.koelsch,essen:S.essen,sauer:S.sauer,fass:S.fass,brot:Math.ceil(S.brot/2),fisch:Math.ceil(S.fisch/2)}}
 export{TISCHE,at,key};

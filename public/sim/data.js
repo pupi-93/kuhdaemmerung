@@ -13,7 +13,9 @@ export const GNAME={wood:'Holz',clay:'Lehm',stone:'Stein',grain:'Getreide',fish:
 export const ROLES={bau:{n:'Baumeister',i:'📐'},handel:{n:'Händler',i:'⚖️'},feld:{n:'Feldherr',i:'⚔️'},priester:{n:'Priester',i:'🔥'},koebes:{n:'Köbes',i:'🍺'},jaeger:{n:'Jäger',i:'🏹'}};
 export const RK=Object.keys(ROLES);
 /* Zuständigkeit: nur wer gerade diese Rolle spielt, darf das tun. Wechsel jederzeit. */
-export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger',pferdestall:'feld',mauerturm:'feld',falle:'feld'};
+export const BROLE={market:'handel',harbor:'handel',watch:'feld',well:'priester',altar:'priester',tavern:'koebes',brauhaus:'koebes',weinhandel:'handel',oelhandel:'handel',nordtor:'feld',roemerturm:'feld',kapitol:'priester',jaeger:'jaeger',schneider:'jaeger',pferdestall:'feld',mauerturm:'feld',falle:'feld'};
+/* Kneipen: hier sitzen Gäste. Das Brauhaus ist die größte, nur dort gibt es die Schicht (Minispiel) */
+export const kneipe=k=>k==='tavern'||k==='brauhaus';
 export const broleOf=k=>BROLE[k]||(k==='wall'?'feld':'bau');
 export const roleOf=(roles,p)=>roles&&roles[p]||'bau';
 export const roleLock=(roles,p,r)=>roleOf(roles,p)!==r?`Das macht ${ROLES[r].i} ${ROLES[r].n}.`:'';
@@ -64,7 +66,8 @@ export const BUILD={
  pferdestall:{n:'Pferdestall',i:'🐎',s:2,hp:120,cost:{wood:50,stone:10},jobs:2,d:'Besetzt: zieht aus 3 🌾 je ein Pferd (bis 8). Bei 4 Pferden wird das nächste Regiment am Wachposten ein schnelles Reiter-Regiment'},
  /* Verteidigung an der Mauer: muss an Mauer oder Tor grenzen (Feld mauer) */
  mauerturm:{n:'Mauerturm',i:'🗼',s:1,hp:260,cost:{stone:40,wood:10},mauer:1,d:'mit der Mauer verbunden. Schießt Pfeile auf Germanen in Reichweite, auch ohne Besatzung. Ohne Mauer schießt er nicht'},
- falle:{n:'Baumstamm-Falle',i:'🪵',s:1,hp:90,cost:{wood:30,stone:5},mauer:1,d:'hängt an der Mauer. Auslösen: Baumstämme rollen die Germanen im Umkreis um. Dann lädt sie nach'}
+ falle:{n:'Baumstamm-Falle',i:'🪵',s:1,hp:90,cost:{wood:30,stone:5},mauer:1,d:'hängt an der Mauer. Auslösen: Baumstämme rollen die Germanen im Umkreis um. Dann lädt sie nach'},
+ brauhaus:{n:'Brauhaus',i:'🍻',s:2,hp:150,cost:{wood:80,clay:40,stone:20},jobs:5,inp:{grain:4},out:'beer',amt:10,t:18,cov:'joy',r:12,gast:10,d:'4 🌾 → 10 🍺, füllt das Lager. Größte Kneipe der Stadt, Geselligkeit im großen Umkreis. Nur hier: 🍻 Schicht für 1–4 Spieler'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */

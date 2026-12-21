@@ -51,6 +51,8 @@ function icon(R,w,x,y){
  if(w==='koelsch')spr(R,'stange',x,y+5);else if(w==='hahn')spr(R,'hahn',x,y+4);else teller(R,x,y+4,['fisch']);
 }
 /* ---------- Ein Bild ---------- */
+/* Farben der Wämser: Spieler 1–4 */
+export const FARBE=['#2a4a9a','#2a7a4a','#a83a2a','#7a4a9a'];
 export function malen(g,bg,S,vw,vh,me,t){
  const p0=S.pl[me]||S.pl[0],cx=Math.max(0,Math.min(MW*TS-vw,Math.round(p0.x-vw/2))),cy=Math.max(0,Math.min(MH*TS-vh,Math.round(p0.y-vh/2)));
  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect((x|0)-cx,(y|0)-cy,w,h)};
@@ -72,7 +74,7 @@ export function malen(g,bg,S,vw,vh,me,t){
  /* Tische: dreckige Gläser */
  TISCHE.forEach((tb,i)=>{const d=S.tische[i].dreck;for(let k=0;k<Math.min(d,7);k++)spr(R,'dreck',tb.x*TS+4+k*4,tb.y*TS+10+(k%2)*2)});
  /* Gäste und Spieler nach y sortiert */
- const fig=[...S.gaeste.map(gs=>({y:gs.y,f:()=>gast(R,gs,t)})),...S.pl.map((p,i)=>({y:p.y,f:()=>koebes(R,p,i,t)}))].sort((a,b)=>a.y-b.y);
+ const fig=[...S.gaeste.map(gs=>({y:gs.y,f:()=>gast(R,gs,t)})),...S.pl.map((p,i)=>({y:p.y,f:()=>{if(!p.off)koebes(R,p,i,t,S.pl.length>1&&i===me)}})) ].sort((a,b)=>a.y-b.y);
  for(const f of fig)f.f();
  /* Einführung: hüpfender Pfeil über dem nächsten Ziel */
  if(S.zeig){const[zx,zy]=S.zeig,x=zx*TS+8,y=zy*TS-3-Math.round(Math.abs(Math.sin(t*5))*4);
@@ -91,11 +93,12 @@ function gast(R,g,t){
  if(!sitz){R(x-3,y+1,2,2,K.ink);R(x+1,y+1,2,2,K.ink)}
  const dy=g.seat&&g.seat[1]<TISCHE[g.ti].y?12:-3;if(g.ph==='trinkt')spr(R,'stange',x+5,y+dy);if(g.ph==='isst')teller(R,x,y+dy,g.want==='hahn'?['roegg','kaese']:['fisch']);
 }
-function koebes(R,p,i,t){
+function koebes(R,p,i,t,ich){
  const x=p.x|0,y=p.y|0,b=(p.bob|0)%2;
  R(x-3,y+2,2,3,K.ink);R(x+1,y+2,2,3,K.ink); /* Beine */
- R(x-5,y-7+b,10,10,i?'#2a7a4a':K.wams);R(x-2,y-7+b,4,3,K.hemd);R(x-4,y-1+b,8,5,K.schuerze);R(x+2,y-2+b,3,3,K.leder); /* Wams, Schürze, Portemonnaie */
+ R(x-5,y-7+b,10,10,i?FARBE[i]:K.wams);R(x-2,y-7+b,4,3,K.hemd);R(x-4,y-1+b,8,5,K.schuerze);R(x+2,y-2+b,3,3,K.leder); /* Wams, Schürze, Portemonnaie */
  R(x-4,y-14+b,8,7,K.skin);R(x-4,y-14+b,8,2,'#3a2614');if(p.dy>=0){R(x-2,y-11+b,1,1,K.ink);R(x+1,y-11+b,1,1,K.ink)}
  if(p.item)ding(R,p.item,x,y-12+b+(p.dy<0?-2:4));
+ if(ich&&!p.item&&!(p.work>0)){R(x-3,y-20,6,1,'#ffe060');R(x-2,y-19,4,1,'#ffe060');R(x-1,y-18,2,1,'#ffe060')} /* das bin ich */
  if(p.work>0){R(x-6,y-20,12,2,K.ink);R(x-6,y-20,12*Math.min(1,p.work),2,'#7ccf5a')}
 }

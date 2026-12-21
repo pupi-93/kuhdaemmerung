@@ -1,10 +1,11 @@
-# Schänke – Kneipen-Minispiel (Plan)
+# Brauhaus – Kneipen-Minispiel (Schicht)
 
 Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Beliebtheit → Zuzug.
 
 | Thema | Entscheidung |
 |---|---|
-| Spieler | 1–2 online, je Handy: Köbes + 1 Zapfjung (beliebige Rolle) |
+| Ort | nur im 🍻 Brauhaus (2×2, 4 🌾 → 10 🍺, größte Kneipe, Geselligkeit Radius 12). Die Schänke behält Stimmung, Verzällche, Lied |
+| Spieler | 1–4 online, je eigenes Handy: der Köbes startet, bis zu 3 andere machen mit (beliebige Rolle) |
 | Netz | Gastgeber-Handy rechnet die Schicht, DO leitet weiter, Ergebnis an die Stadt |
 | Runde | Schicht 3 Min., danach 1–3 ⭐, neue Schicht frühestens nach 5 Min. |
 | Wirkung | 3 ⭐: Schänken-Stimmung ~90 %, +5 Beliebtheit, klingt in ~10 Min. ab |
@@ -20,7 +21,21 @@ Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Bel
 
 1. ✅ Zapf-Nahansicht `public/schaenke/zapfen.js`, Kranz-Probe `public/schaenke/probe.js`, Szene `?szene=zapfen`
 2. ✅ Kneipe top-down Solo: `kneipe.js` (Logik ohne DOM), `kmalen.js`, `schicht.js`, Befehl `schicht`, Szene `?szene=schicht`
-3. Online zu zweit
+3. ✅ Brauhaus + online zu 1–4: Lobby `public/client/brauhaus.js`, Protokoll `public/schaenke/netz.js`, Raum reicht `{t:'kn'}` weiter, Szene `?szene=brauhaus`, Tests `tests/schicht.test.mjs`
+
+## Schwierigkeit nach Spielerzahl (`STUFE` in `kneipe.js`)
+
+| Spieler | Andrang | Gäste zugleich (max.) | Geduld | Sterne ab | Zapfstellen |
+|---|---|---|---|---|---|
+| 1 | ×1 | 13 | 100 % | 90 / 200 / 330 | 1 |
+| 2 | ×1,6 | 17 | 95 % | 140 / 320 / 530 | 1 |
+| 3 | ×2,2 | 20 | 90 % | 200 / 440 / 730 | 2 |
+| 4 | ×2,8 | 20 | 85 % | 250 / 560 / 920 | 2 |
+
+## Netz
+
+- Das Handy des Köbes rechnet und schickt 10×/s ein Bild (≤ ~4 kB) an die Mitspieler. Mitspieler schicken ihren Platz (laufen ohne Verzögerung) und nummerierte Handlungen, bis sie bestätigt sind.
+- Mitspieler weg: nach 8 s ohne Nachricht frei gegeben (Zapfstelle, Gläser, Kranz), kommt er wieder, spielt er weiter. Köbes weg: nach 15 s Ende, die Schicht zählt nicht.
 
 Einführung beim ersten Start: `einfuehrung.js` (Uhr steht, ein Gast, Pfeil; `localStorage.ek_schicht_tut`).
 

@@ -40,13 +40,14 @@ export function suggest(){
    [C.S.evs.trader,'🍷 Der Händler ist da: Tausche Keramik gegen römische Waren.'],
    [true,'Sieh unter 🏛️ Ziele nach, welche Meilensteine noch fehlen.']],
   koebes:[
-   [!has('tavern'),'Köbes: „Ohne Schänke kein Bier. Bau ens en 🍺 Schänke mitten int Veedel!“'],
+   [!has('tavern')&&!has('brauhaus'),'Köbes: „Ohne Schänke kein Bier. Bau ens en 🍺 Schänke mitten int Veedel!“'],
    [C.S.hunger,'Köbes: „Ohne Brot kein Bier. Ihr braucht eets ens Fisch und Brot.“'],
    [!has('farm')&&st.grain<4,'Köbes: „Kein Getreide, kein Bier. Baumeister, dat 🌾 Gehöft muss her!“'],
    [st.beer>=FEST.cost.beer&&!C.S.evs.fest&&!C.S.evs.festCool&&C.S.val.happy<.85,`Köbes: „Zeit für en Rund!“ Tippe 🍺 Runde (${FEST.cost.beer} Bier, ${FEST.dur} s lang zufriedener).`],
+   [!has('brauhaus')&&huts.length>8,'Köbes: „Mir bruche en 🍻 Brauhaus!“ Es füllt das Bierlager, und nur dort gibt es die Schicht für 1–4 Spieler.'],
    [C.S.val.happy<.5,`😊 Zufriedenheit nur ${pct(C.S.val.happy)}: Brunnen, Wachposten und Schänken in die Wohnviertel.`],
    [C.S.val.joy<.6&&huts.length>4,'Köbes: „Die Hälfte vum Veedel sitzt drüsch. Noch en Schänke, wo nix los es!“ (Ansicht: 🍺 Geselligkeit)'],
-   [st.beer<5&&has('tavern'),'Köbes: „Dat Fass es leer! Mehr 🌾 Getreide für die Schänke.“'],
+   [st.beer<5&&(has('tavern')||has('brauhaus')),'Köbes: „Dat Fass es leer! Mehr 🌾 Getreide für die Schänke.“'],
    [true,'Köbes: „Allet jot. Zufriedene Ubier ziehen gern her und bauen größere Häuser.“']],
   jaeger:[
    [!has('jaeger'),'Bau eine 🏹 Jägerhütte direkt am Waldrand. Tief im Wald lebt mehr Wild.'],

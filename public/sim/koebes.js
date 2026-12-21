@@ -1,5 +1,5 @@
 /* Ewig Kölle – Schänke (Gäste, Stimmung) und Beliebtheit Kölns. */
-import {BUILD,DK,SCHICHT} from './data.js';
+import {BUILD,DK,SCHICHT,kneipe} from './data.js';
 import {G,rnd,say} from './state.js';
 
 /* ---------- Schänke: Minispiel des Köbes ---------- */
@@ -18,14 +18,14 @@ export function tavern(b,dt){
  /* nach einer guten Schicht: Stimmung bleibt oben und klingt in 10 Min. ab */
  if(b.sb>G.time)goal=Math.max(goal,goal+(b.sbm-goal)*(b.sb-G.time)/SCHICHT.wirkt);b.mood+=(goal-b.mood)*.006*dt;
  /* Stammgäste: je mehr Leute im Umkreis wohnen und je besser die Stimmung, desto mehr kommen */
- const near=G.blds.reduce((n,h)=>n+(h.k==='hut'&&Math.hypot(h.x-b.x,h.y-b.y)<=BUILD.tavern.r?h.res:0),0);
- const max=Math.min(6,2+Math.floor(near/25));
- if((b.oc=(b.oc??5)-dt)<=0){b.oc=rnd(3,7)*(1.3-b.mood/200)*(near>40?.8:1);
+ const near=G.blds.reduce((n,h)=>n+(h.k==='hut'&&Math.hypot(h.x-b.x,h.y-b.y)<=BUILD[b.k].r?h.res:0),0);
+ const gr=BUILD[b.k].gast||0,max=gr?Math.min(gr,4+Math.floor(near/25)):Math.min(6,2+Math.floor(near/25)); /* Brauhaus: mehr Plätze */
+ if((b.oc=(b.oc??5)-dt)<=0){b.oc=rnd(3,7)*(1.3-b.mood/200)*(near>40?.8:1)*(gr?.7:1);
   if(b.ord.length<max)b.ord.push({d:Math.random()<.5?'beer':DK[Math.random()*DK.length|0],t:14+b.mood/10})}
 }
 /* Beliebtheit Kölns: Kneipenstimmung, Zufriedenheit, Geselligkeit – ändert sich langsam */
 export function fameStep(){
- const tv=G.blds.filter(b=>b.k==='tavern'&&b.wk);
+ const tv=G.blds.filter(b=>kneipe(b.k)&&b.wk);
  const avg=tv.length?tv.reduce((a,b)=>a+(b.mood??50),0)/tv.length:0,best=tv.reduce((a,b)=>Math.max(a,b.mood??0),0);
  G.km=tv.length?avg:G.km+(50-G.km)*.004;const km=(avg+best)/2; /* eine richtig gute Kneipe spricht sich herum */
  const target=tv.length?.45*km+.35*G.val.happy*100+.2*G.val.joy*100:Math.min(40,G.val.happy*45);

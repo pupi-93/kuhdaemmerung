@@ -1,7 +1,9 @@
-/* Ewig Kölle – Schänke: eine Schicht spielen (Solo). Joystick + ✋ Nehmen/Ablegen + 🔨 Benutzen, am PC WASD/Pfeile, E, Leertaste.
+/* Ewig Kölle – Brauhaus: eine Schicht spielen, 1–4 Spieler. o.n Spielerzahl, o.ich eigener Platz (0 = Köbes), o.namen,
+   o.sitze + o.send (nur zu mehreren, Protokoll in netz.js). Joystick + ✋ Nehmen/Ablegen + 🔨 Benutzen, am PC WASD/Pfeile, E, Leertaste.
    An der Zapfstelle geht die Zapf-Nahansicht auf. Am Ende: Sterne → ende(ergebnis). */
-import {TS,DAUER,STERNE,FASS,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
-import {karte,malen} from './kmalen.js';
+import {TS,DAUER,FASS,grenzen,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
+import {karte,malen,FARBE} from './kmalen.js';
+import {gastgeber,gast} from './netz.js';
 import {mountZapfen} from './zapfen.js';
 import {einfuehrung,ersterStart} from './einfuehrung.js';
 import {snd} from '../sfx.js';
@@ -11,6 +13,7 @@ const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#
 #schicht .sc-time{font-size:22px;color:#fbe48a;min-width:64px}#schicht .sc-pk{flex:1;display:flex;flex-direction:column;gap:3px}
 #schicht .sc-bar{height:10px;background:#0008;border-radius:6px;position:relative;overflow:hidden}#schicht .sc-bar em{position:absolute;inset:0 auto 0 0;background:#e8c040}
 #schicht .sc-bar i{position:absolute;top:0;bottom:0;width:2px;background:#000a}
+#schicht .sc-wer{display:flex;gap:10px;padding:0 12px 6px;font-size:12px;overflow:hidden}#schicht .sc-wer span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#schicht .sc-wer i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
 #schicht .sc-main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 #schicht canvas.sc-cv{position:static;image-rendering:pixelated;max-width:100%;max-height:100%;width:auto;height:auto}
 #schicht .sc-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;font:700 13px system-ui;text-shadow:0 2px 0 #000a}
@@ -30,20 +33,24 @@ const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#
 #schicht .sc-end{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#000b;z-index:3}
 #schicht .sc-card{background:#3a2614;border:3px solid #b9782a;border-radius:16px;padding:18px 22px;text-align:center;display:flex;flex-direction:column;gap:8px;min-width:250px}
 #schicht .sc-card big{font-size:34px}#schicht .sc-card button{background:#d8a838;border:0;border-radius:10px;padding:10px;font:700 16px system-ui;color:#2a1808}`;
+const esc=s=>String(s).replace(/[<>&"]/g,'');
 export function startSchicht(o={}){
+ const n=o.n||1,ich=o.ich||0,STERNE=grenzen(n);
  document.getElementById('schicht')?.remove();
  if(!document.getElementById('schicht-css')){const s=document.createElement('style');s.id='schicht-css';s.textContent=css;document.head.append(s)}
  const el=document.createElement('div');el.id='schicht';
  el.innerHTML=`<div class="sc-h"><button class="sc-x">✕</button><b class="sc-time">3:00</b><div class="sc-pk"><span><b class="sc-p">0</b> Punkte <span class="sc-st">☆☆☆</span></span><div class="sc-bar"><em></em>${STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('')}</div></div></div>
+ ${n>1?`<div class="sc-wer">${o.namen.map((x,i)=>`<span data-i="${i}"><i style="background:${FARBE[i]}"></i>${esc(x)}</span>`).join('')}</div>`:''}
  <div class="sc-main"><canvas class="sc-cv"></canvas><div class="sc-fx"></div><div class="sc-tip"></div>
   <div class="sc-zapf"><div class="sc-zh"><b>🍺 Zapfen <span class="sc-zw"></span></b><button class="sc-zx">Fäädig ⬇</button></div><div class="sc-zz"></div></div></div>
  <div class="sc-ctl"><div class="sc-joy"><i></i></div><div class="sc-btns"><button class="sc-grab">✋<small>Nehmen</small></button><button class="sc-use">🔨<small>Benutzen</small></button></div></div>
  <div class="sc-end"><div class="sc-card"><b>Feierabend!</b><big class="sc-es"></big><div class="sc-er"></div><button class="sc-ok">Fäädig</button></div></div>`;
  document.body.append(el);
- const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),bg=karte(),fx=$('.sc-fx');
- const S=neueSchicht(o.vorrat||{beer:5,bread:4,fish:3});
+ const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),fx=$('.sc-fx');
+ const S=neueSchicht(o.vorrat||{beer:5,bread:4,fish:3},n);
+ const H=n>1&&!ich?gastgeber(S,o.sitze,o.send):null,J=ich?gast(S,ich,o.send):null;
  let lastH='';const ban=document.createElement('div');ban.className='sc-tu';$('.sc-main').append(ban);
- const tut=(o.tut??ersterStart())?einfuehrung(S,ban,()=>{lastH=''}):(ban.remove(),null);
+ const bg=karte(),tut=n===1&&(o.tut??ersterStart())?einfuehrung(S,ban,()=>{lastH=''}):(ban.remove(),null);
  let vw,vh,run=true,last=performance.now(),cam=[0,0],z=null,shown=false,t=0;
  const size=()=>{const m=$('.sc-main').getBoundingClientRect();vh=innerWidth>innerHeight?240:196;vw=Math.round(Math.max(140,Math.min(320,vh*m.width/Math.max(1,m.height))));cv.width=vw;cv.height=vh;
   const k=Math.max(1,Math.min(m.width/vw,m.height/vh));cv.style.width=vw*k+'px';cv.style.height=vh*k+'px'};
@@ -67,7 +74,7 @@ export function startSchicht(o={}){
  const keyMove=()=>{let x=0,y=0;for(const c of kd)if(MV[c]){x+=MV[c][0];y+=MV[c][1]}return[x,y]};
  /* ---------- Zapfen ---------- */
  function zapfAuf(p){
-  const a=zapfApi(S,p),box=$('.sc-zapf');box.style.display='flex';inp.use=false;
+  const a=J?J.zapf():zapfApi(S,p),box=$('.sc-zapf');box.style.display='flex';inp.use=false;
   z=mountZapfen($('.sc-zz'),{fass:FASS,rest:a.rest,fluss:a.fluss,glas:a.glas,dreckig:a.dreckig,kranz:a.kranz(),sound:n=>snd.play(n),
    blocked:()=>a.rest()<.01?'Fass leer! Wechseln.':'',kranzVoll:()=>setTimeout(()=>{if(z)zapfZu()},700)});
   z.api=a;
@@ -81,16 +88,21 @@ export function startSchicht(o={}){
  function frame(now){
   if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
   const[kx,ky]=keyMove();const e={mx:inp.mx||kx,my:inp.my||ky,grab:inp.grab,use:inp.use,useP:inp.useP};inp.grab=inp.useP=false;
-  if(!o.pause)schritt(S,dt,[e]);if(tut){tut.tick({zapf:!!z});ban.style.display=z?'none':'flex'}
-  for(const f of S.fx.splice(0)){if(f.t==='say')say(f.text,f.x,f.y,f.c);else if(f.t==='snd')snd.play(f.n);else if(f.t==='zapf')zapfAuf(f.p);else if(f.t==='ende')ende()}
-  cam=malen(g,bg,S,vw,vh,0,t);hud();requestAnimationFrame(frame);
+  let neu;
+  if(J){J.schritt(dt,e);neu=J.fx();const p=S.pl[ich];if(!z&&J.darfZapfen())zapfAuf(ich);else if(z&&!p.zapf){z.stop();z=null;$('.sc-zapf').style.display='none'}
+   if(S.ende)ende();else if(J.still()>15){schluss('📡 Verbindung zum Köbes weg.');return}}
+  else{if(!o.pause)schritt(S,dt,H?H.eingaben(e,dt):[e]);neu=S.fx.splice(0);if(H)H.senden(dt,neu)}
+  if(tut){tut.tick({zapf:!!z});ban.style.display=z?'none':'flex'}
+  for(const f of neu){if(f.t==='say')say(f.text,f.x,f.y,f.c);else if(f.t==='snd')snd.play(f.n);else if(f.t==='zapf'){if(f.p===ich)zapfAuf(f.p)}else if(f.t==='ende')ende()}
+  cam=malen(g,bg,S,vw,vh,ich,t);hud();requestAnimationFrame(frame);
  }
  function hud(){
-  const r=Math.max(0,DAUER-S.t),st=sterne(S),p=S.pl[0],[tx,ty]=ziel(p),c=at(tx,ty),wart=S.gaeste.filter(g=>g.ph==='wartet').length;
-  const tip=p.zapf?'':c==='Z'?(S.st['7,1'].fass?S.st['7,1'].fass.rest<.5?'Fass leer: ✋ nehmen, ab in den Keller':S.st['7,1'].fass.an?'🔨 Zapfen':'🔨 Anstechen! (4×)':'Kein Fass: ✋ im Keller (links) ein neues holen'):NAME[c]?NAME[c]+(c==='S'&&S.spuele?' · 🔨 halten = spülen':c==='H'?' · Käse drauf, 🔨 halten = schneiden':c==='F'?' · Fisch rein, goldbraun mit Teller abholen':c==='W'?' · ✋ Fisch nehmen, ab in die Pfanne':c==='t'?' · Kranz/Teller = bedienen, ✋ = Gläser abräumen':''):'';
-  const h=[r|0,S.pkt,st,tip,wart,S.tut,tut&&tut.zapfText()].join();if(h===lastH)return;lastH=h;
+  const r=Math.max(0,DAUER-S.t),st=sterne(S),p=S.pl[ich],[tx,ty]=ziel(p),c=at(tx,ty),wart=S.gaeste.filter(g=>g.ph==='wartet').length;
+  const zs=c==='Z'&&S.st[tx+','+ty],tip=J&&J.still()>2?'📡 Warte auf dä Köbes …':p.zapf?'':c==='Z'?(zs.wer!=null?'Hier zapft gerade '+(o.namen?.[zs.wer]||'jemand'):zs.fass?zs.fass.rest<.5?'Fass leer: ✋ nehmen, ab in den Keller':zs.fass.an?'🔨 Zapfen':'🔨 Anstechen! (4×)':'Kein Fass: ✋ im Keller (links) ein neues holen'):NAME[c]?NAME[c]+(c==='S'&&S.spuele?' · 🔨 halten = spülen':c==='H'?' · Käse drauf, 🔨 halten = schneiden':c==='F'?' · Fisch rein, goldbraun mit Teller abholen':c==='W'?' · ✋ Fisch nehmen, ab in die Pfanne':c==='t'?' · Kranz/Teller = bedienen, ✋ = Gläser abräumen':''):'';
+  const h=[r|0,S.pkt,st,tip,wart,S.tut,tut&&tut.zapfText(),S.pl.map(q=>q.off?1:0)].join();if(h===lastH)return;lastH=h;
   $('.sc-time').textContent=S.tut?'Übung':`${r/60|0}:${String(r%60|0).padStart(2,'0')}`;$('.sc-time').style.color=r<20?'#ff8070':'#fbe48a';
   $('.sc-p').textContent=S.pkt;$('.sc-st').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);$('.sc-bar em').style.width=Math.min(100,S.pkt/STERNE[2]/1.15*100)+'%';
+  for(const s of el.querySelectorAll('.sc-wer span'))s.style.opacity=S.pl[s.dataset.i].off?.35:1;
   $('.sc-tip').textContent=tip;$('.sc-zw').textContent=tut&&tut.zapfText()?'· '+tut.zapfText():wart?`· ${wart} Gäste warten!`:'';
  }
  function ende(){
@@ -98,10 +110,14 @@ export function startSchicht(o={}){
   $('.sc-es').textContent='⭐'.repeat(r.sterne)+'☆'.repeat(3-r.sterne);
   $('.sc-er').innerHTML=`${r.pkt} Punkte<br>🍺 ${r.koelsch} Kölsch · 🍽️ ${r.essen} Essen · 😠 ${r.sauer}<br><small>Verbraucht: ${r.fass} Fass · ${r.brot} 🍞 · ${r.fisch} 🐟</small>`;
   $('.sc-end').style.display='flex';snd.play(r.sterne?'up':'fail');
-  $('.sc-ok').onclick=()=>{close();o.ende?.(r)};
+  $('.sc-ok').onclick=()=>{close();if(!ich)o.ende?.(r)};
  }
- function close(){run=false;if(z){z.stop();z=null}removeEventListener('keydown',kdn);removeEventListener('keyup',kup);removeEventListener('resize',size);el.remove()}
- $('.sc-x').onclick=()=>{if(confirm('Schicht abbrechen? Dann zählt sie nicht.'))close()};
+ /* Abbruch von außen (Köbes weg oder hat abgebrochen) */
+ function schluss(text){if(shown)return;shown=true;run=false;if(z){z.stop();z=null}$('.sc-zapf').style.display='none';$('.sc-end').style.display='flex';$('.sc-card b').textContent=text;$('.sc-es').textContent='';$('.sc-er').textContent='Die Schicht zählt nicht.';$('.sc-ok').onclick=close}
+ function close(){run=false;if(z){z.stop();z=null}removeEventListener('keydown',kdn);removeEventListener('keyup',kup);removeEventListener('resize',size);el.remove();if(!shown){H?.stopp();J?.weg()}o.zu?.()}
+ $('.sc-x').onclick=()=>{if(confirm(J?'Schicht verlassen? Die anderen spielen weiter.':n>1?'Schicht für alle abbrechen? Dann zählt sie nicht.':'Schicht abbrechen? Dann zählt sie nicht.'))close()};
  requestAnimationFrame(frame);
- return{S,close,inp,zapfZu,zapf:()=>z,TS};
+ /* Nachrichten der anderen Handys */
+ const von=(seat,m)=>{if(H)H.von(seat,m);else if(J&&seat===o.sitze[0]){if(m.a==='stopp')schluss('Der Köbes hat abgebrochen.');else J.von(m)}};
+ return{S,von,close,inp,zapfZu,zapf:()=>z,TS};
 }

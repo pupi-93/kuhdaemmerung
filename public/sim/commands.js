@@ -1,5 +1,5 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,SCHICHT,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {kneipe,STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,SCHICHT,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
@@ -60,7 +60,7 @@ export function command(state,p,m,online=[]){
   b.fc=G.time+TRAP.cd;say(`🪵 Baumstämme rollen die Mauer hinab! ${hit.length} Haufen getroffen.`,p);return;
  }
  if(m.c==='serve'){
-  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk||!DRINK[m.d])return;
+  if(lock('koebes'))return;const b=E(m.b);if(!b||!kneipe(b.k)||!b.wk||!DRINK[m.d])return;
   const o=b.ord=b.ord||[],i=o.findIndex(q=>q.d===m.d);
   if(i<0){if(o.length){o.shift();mood(b,-5);b.combo=0;G.qst.streak=0;say('🤦 Köbes: „Dat hätt keiner bestellt!“ Der Gast geht beleidigt.',p)}return}
   if(G.st[m.d]<1&&!(m.d==='beer'&&b.kz&&b.kz.length)){say(`🍺 Köbes: „${DRINK[m.d][1]} es alle!“ Erst muss Nachschub in den Speicher.`,p);return}
@@ -85,11 +85,12 @@ export function command(state,p,m,online=[]){
   if(!can(G.st,d.cost)){say('Nicht genug Rohstoffe.',p);return}
   const first=k==='tavern'&&!G.blds.some(b=>b.k==='tavern');
   pay(d.cost);for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++)G.zn[id(x+i,y+j)]=0;addB(k,x,y);
-  if(first)say('🍺 Die erste Schänke! Der Köbes bindet sich die Schürze um.',-1,'koebes');return;
+  if(first)say('🍺 Die erste Schänke! Der Köbes bindet sich die Schürze um.',-1,'koebes');
+  if(k==='brauhaus')say('🍻 Das Brauhaus steht! Hier wird gebraut, und der Köbes kann eine Schicht starten.');return;
  }
  /* Theke: Kölschkranz bedient alle Bier-Bestellungen auf einmal */
  if(m.c==='kranz'){
-  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk)return;
+  if(lock('koebes'))return;const b=E(m.b);if(!b||!kneipe(b.k)||!b.wk)return;
   const o=b.ord=b.ord||[],kz=b.kz=b.kz||[],w=o.filter(q=>q.d==='beer').length;
   if(!w){say('🍻 Köbes: „Keiner will Kölsch? Dann bliev dä Kranz em Schaaf.“',p);return}
   /* der Köbes geht mit dem Kranz rum: erst gezapfte Stangen, der Rest wie früher aus dem Speicher */
@@ -101,18 +102,18 @@ export function command(state,p,m,online=[]){
  }
  /* Schänke: eine gespielte Schicht (Minispiel public/schaenke/). Sterne → Stimmung + Beliebtheit für 10 Min., Waren aus dem Lager */
  if(m.c==='schicht'){
-  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern')return;
+  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='brauhaus')return; /* nur im Brauhaus */
   if((b.sc||0)>G.time){say(`🍻 Köbes: „Eets ens verschnauve!“ Nächste Schicht in ${Math.ceil(b.sc-G.time)} s.`,p);return}
-  const n=(v,max)=>Math.max(0,Math.min(max,+v|0)),s=n(m.sterne,3),k=n(m.koelsch,200),e=n(m.essen,100);
+  const n=(v,max)=>Math.max(0,Math.min(max,+v|0)),s=n(m.sterne,3),k=n(m.koelsch,800),e=n(m.essen,400),wer=n(m.spieler,4);
   G.st.beer=Math.max(0,G.st.beer-Math.max(1,n(m.fass,30)));G.st.bread=Math.max(0,G.st.bread-n(m.brot,50));G.st.fish=Math.max(0,G.st.fish-n(m.fisch,50));
   b.sc=G.time+SCHICHT.pause;b.sb=G.time+SCHICHT.wirkt;b.sbm=SCHICHT.mood[s];b.mood=s?Math.max(b.mood??50,b.sbm):Math.max(0,(b.mood??50)-10);
   if(s){G.fbv=SCHICHT.fame[s];G.fbu=G.time+SCHICHT.wirkt}
   if(k)qadd('serve',k);if(s===3)qadd('krone');
-  say(`🍻 Feierabend in der Schänke: ${'⭐'.repeat(s)||'kein Stern'} – ${k} Kölsch, ${e} Essen.${s===3?' Ganz Köln spricht drüber!':''}`,p);return;
+  say(`🍻 Feierabend im Brauhaus${wer>1?` (${wer} Köbesse)`:''}: ${'⭐'.repeat(s)||'kein Stern'} – ${k} Kölsch, ${e} Essen.${s===3?' Ganz Köln spricht drüber!':''}`,p);return;
  }
  /* Theke: Zapfen (Minispiel) – eine Stange aus dem Fass in den Kranz */
  if(m.c==='zapf'){
-  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk)return;
+  if(lock('koebes'))return;const b=E(m.b);if(!b||!kneipe(b.k)||!b.wk)return;
   const kz=b.kz=b.kz||[],q=Math.max(0,Math.min(1,+m.q||0));
   if(kz.length>=KRANZ){say('🍻 Köbes: „Dä Kranz es voll! Eets ens erömjonn.“',p);return}
   if(G.st.beer<1){say('🍺 Köbes: „Dat Fass es leer!“',p);return}
@@ -122,18 +123,18 @@ export function command(state,p,m,online=[]){
   return;
  }
  if(m.c==='verz'||m.c==='lied'){
-  if(lock('koebes'))return;const b=E(m.b),a=KACT[m.c];if(!b||b.k!=='tavern'||!b.wk)return;b.cd=b.cd||{};
+  if(lock('koebes'))return;const b=E(m.b),a=KACT[m.c];if(!b||!kneipe(b.k)||!b.wk)return;b.cd=b.cd||{};
   if((b.cd[m.c]||0)>G.time){say(`Köbes: „Nit esu flöck! Noch ${Math.ceil(b.cd[m.c]-G.time)} s.“`,p);return}
   if(a.need&&(b.mood??50)<a.need){say(`🎶 Für ein Lied ist die Stimmung zu flau (${Math.round(b.mood)} %, braucht ${a.need} %). Erst flott bedienen!`,p);return}
   b.cd[m.c]=G.time+a.cd;
-  if(m.c==='lied'){for(const t of G.blds)if(t.k==='tavern'&&t.wk)mood(t,t===b?a.m:a.m/3);for(const q of b.ord)q.t+=6;
+  if(m.c==='lied'){for(const t of G.blds)if(kneipe(t.k)&&t.wk)mood(t,t===b?a.m:a.m/3);for(const q of b.ord)q.t+=6;
    say('🎶 Die ganze Schänke singt! Die Stimmung schwappt in die Nachbar-Kneipen, die Gäste warten gern.',p)}
   else{mood(b,a.m);for(const q of b.ord)q.t+=3;say(`🗣️ Köbes verzällt: „${VERZ[Math.random()*VERZ.length|0]}“`,p)}
   return;
  }
  if(m.c==='runde'){
   if(lock('koebes'))return;
-  if(!G.blds.some(b=>b.k==='tavern'&&b.wk)){say('Ohne besetzte Schänke kein Köbes, ohne Köbes keine Runde.',p);return}
+  if(!G.blds.some(b=>kneipe(b.k)&&b.wk)){say('Ohne besetzte Schänke kein Köbes, ohne Köbes keine Runde.',p);return}
   if((G.evs.festCool||0)>G.time){say(`🍺 Köbes: „Langsam! Die nächste Runde jitt et en ${Math.ceil(G.evs.festCool-G.time)} Sekunde.“`,p);return}
   if(!can(G.st,FEST.cost)){say('🍺 Köbes: „Kein Bier, kein Fest. Erst brauen, dann feiern.“',p);return}
   pay(FEST.cost);qadd('runde');G.evs.fest=G.time+FEST.dur;G.evs.festCool=G.time+FEST.cool;

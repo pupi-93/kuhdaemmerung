@@ -1,6 +1,6 @@
 /* Ewig Kölle – Client: Rollen: Übersicht (Avatar, Jetzt wichtig, Aufgaben, baubare Gebäude), Rollenleiste, rote Zahlen. */
 import {$,C,myRole} from './common.js';
-import {BK,BUILD,PAINT,RK,ROLES,broleOf} from '../sim.js';
+import {kneipe,BK,BUILD,PAINT,RK,ROLES,broleOf} from '../sim.js';
 import {avatar,avatarName,tile} from '../art.js';
 import {thumb} from '../render.js';
 import {cmd} from './net.js';
@@ -15,7 +15,7 @@ function nowFor(r){
  if(r==='handel'){if(S.evs.trader)L.push(`🍷 Ein römischer Händler ist da (noch ${S.evs.trader}s).`);if(v.food<.6)L.push('🍞 Nahrung wird knapp.')}
  if(r==='feld'){if(S.evs.raid)L.push('⚔️ Germanen greifen an!');else if(v.safety<.5)L.push('🛡️ Viele Häuser fühlen sich unsicher.')}
  if(r==='priester'){const w=C.R?C.R.regs.filter(g=>g.side===0&&g.men<g.max).length:0;if(w)L.push(`❤️ ${w} Regiment${w>1?'er':''} verwundet.`);if(v.happy<.4)L.push('😞 Die Leute sind unzufrieden.');if(v.health<.5)L.push('💧 Vielen Häusern fehlt Wasser.')}
- if(r==='koebes'){const n=urgent('koebes');if(n)L.push(`🍺 ${n} Gäste warten an der Theke.`);else if(!bl.some(b=>b.k==='tavern'))L.push('🍺 Noch keine Schänke: Bau eine!');if((v.joy??0)<.4)L.push('Wenig Geselligkeit in den Häusern.')}
+ if(r==='koebes'){const n=urgent('koebes');if(n)L.push(`🍺 ${n} Gäste warten an der Theke.`);else if(!bl.some(b=>kneipe(b.k)))L.push('🍺 Noch keine Schänke: Bau eine!');if((v.joy??0)<.4)L.push('Wenig Geselligkeit in den Häusern.')}
  if(r==='jaeger'){if(C.S.jg&&C.S.jg.wf)L.push('🐺 Wolfsrudel an der Stadt – auf die Jagd und vertreiben!');if(!bl.some(b=>b.k==='jaeger'))L.push('🏹 Noch keine Jägerhütte: Bau eine am Waldrand!');else if(v.food<.6)L.push('🍖 Nahrung wird knapp – auf die Pirsch!')}
  const q=(S.qs[r]||[]).find(([,c,n])=>c<n);
  if(!L.length)L.push(q?`Nächste Aufgabe: ${q[0]}`:'Alles ruhig.');
@@ -61,7 +61,7 @@ export function urgent(r){
  if(r==='handel')return C.S.evs.trader?1:0;
  if(r==='feld')return C.S.evs.raid?1:0;
  if(r==='priester')return (C.R?C.R.regs.filter(g=>g.side===0&&g.men<g.max).length:0)+(v.happy<.4?1:0);
- if(r==='koebes')return bl.filter(b=>b.k==='tavern').reduce((n,b)=>n+(C.S.ord.get(b.id)||[]).length,0);
+ if(r==='koebes')return bl.filter(b=>kneipe(b.k)).reduce((n,b)=>n+(C.S.ord.get(b.id)||[]).length,0);
  return 0;
 }
 C.lastRB='';
