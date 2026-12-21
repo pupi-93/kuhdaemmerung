@@ -10,9 +10,9 @@ export const SCHRITTE=[
   zapf:'Halten · zur Seite ziehen · gerade = Krönchen · 2 Stangen',ziel:()=>Z,ok:(S,p,c)=>!c.zapf&&(S.st['7,1'].kranz||[]).length>=2},
  {t:'Super! Nimm den Kranz: <b>✋ Nehmen</b> an der Zapfstelle.',ziel:()=>Z,ok:(S,p)=>p.item&&p.item.k==='kranz'},
  {t:'Dä Jass hät Doosch! Bring ihm ein Kölsch: am Tisch <b>✋</b> drücken.',ziel:()=>TISCH,ok:S=>S.koelsch>=1},
- {t:'Prost! Stell den Kranz zurück an die Zapfstelle (✋). Wenn er ausgetrunken hat: <b>✋ leeres Glas abräumen</b>.',
-  ziel:(S,p)=>p.item&&p.item.k==='kranz'?Z:TISCH,ok:(S,p)=>p.item&&p.item.k==='dreck'},
- {t:'Ab in die <b>Spüle</b>: ✋ reinstellen, dann <b>🔨 gedrückt halten</b>.',ziel:()=>SPUELE,ok:S=>(S.gespuelt||0)>=1},
+ {t:'Prost! Wenn er ausgetrunken hat: <b>✋ am Tisch</b> – das leere Glas kommt mit in den Kranz.',
+  ziel:()=>TISCH,ok:(S,p)=>p.item&&(p.item.k==='dreck'||p.item.k==='kranz'&&p.item.d>0)},
+ {t:'Ab in die <b>Spüle</b>: ✋ leere Gläser reinstellen (volle bleiben im Kranz), dann <b>🔨 gedrückt halten</b>.',ziel:()=>SPUELE,ok:S=>(S.gespuelt||0)>=1},
  {t:'Fast fertig! <b>Fass leer?</b> ✋ nehmen → Keller ganz links → neues Fass → 🔨 4× anstechen.<br><b>Küche rechts:</b> Teller, Zutaten drauf, zum Gast. Jetzt kommen mehr Gäste!',ende:true}];
 export function einfuehrung(S,banner,fertig){
  let i=-1,done=false;

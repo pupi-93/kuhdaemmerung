@@ -39,7 +39,7 @@ export function karte(){
 /* ---------- Kleine Dinge ---------- */
 function ding(R,it,x,y){ /* x,y = Mitte unten */
  if(!it)return;const k=it.k;
- if(k==='kranz')kranz(R,x,y,it.g);
+ if(k==='kranz')kranz(R,x,y,it.g,it.d);
  else if(k==='fass'){spr(R,'fass',x,y);if(it.leer)R(x-5,y-11,11,11,'rgba(0,0,0,.4)')}
  else if(k==='teller')teller(R,x,y,it.c);
  else if(k==='kaese')spr(R,it.cut?'kaeseS':'kaese',x,y);

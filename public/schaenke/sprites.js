@@ -38,11 +38,11 @@ export function teller(R,x,y,c){
  if(fi){spr(R,'fischG',x,y-1);spr(R,'zitrone',x+5,y-3)}
 }
 /* Kölschkranz von oben: Ring mit Griff, Gläser als runde Krönchen */
-export function kranz(R,x,y,g){
+export function kranz(R,x,y,g,d=0){
  const cx=x,cy=y-6;
  for(let j=-6;j<=6;j++)for(let i=-9;i<=9;i++){const e=(i/9.5)**2+(j/6.5)**2;if(e>1)continue;R(cx+i,cy+j,1,1,e>.8?PAL.k:e>.6?PAL.E:PAL.e)}
  for(let k=0;k<11;k++){const a=k/11*Math.PI*2-Math.PI/2,gx=Math.round(cx+Math.cos(a)*6.5),gy=Math.round(cy+Math.sin(a)*3.8),v=g[k];
-  if(v){R(gx-1,gy-1,3,3,PAL.k);R(gx-1,gy-1,3,3,PAL.z);R(gx,gy-1,1,2,PAL.f);R(gx-1,gy,3,1,PAL.f);R(gx-1,gy-1,1,1,PAL.w)}else R(gx,gy,1,1,PAL.D)}
+  if(!v&&k<g.length+d){R(gx-1,gy-1,3,3,PAL.k);R(gx-1,gy-1,3,3,PAL.q);R(gx,gy,1,1,PAL.Q)}else if(v){R(gx-1,gy-1,3,3,PAL.k);R(gx-1,gy-1,3,3,PAL.z);R(gx,gy-1,1,2,PAL.f);R(gx-1,gy,3,1,PAL.f);R(gx-1,gy-1,1,1,PAL.w)}else R(gx,gy,1,1,PAL.D)}
  R(cx-1,cy-5,3,6,PAL.k);R(cx,cy-5,1,5,PAL.E);R(cx-2,cy-7,5,2,PAL.k);R(cx-1,cy-7,3,1,PAL.H);
 }
 export {PAL};

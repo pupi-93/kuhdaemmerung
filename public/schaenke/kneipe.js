@@ -65,7 +65,11 @@ export function ziel(p){
 function greifen(S,p,x,y){
  const c=at(x,y),s=S.st[key(x,y)],it=p.item,px=(x+.5)*TS,py=y*TS;
  if(c==='t'){const ti=tischAn(x,y),t=S.tische[ti];
-  if(it&&(it.k==='kranz'||it.k==='teller')){bedienen(S,p,ti);return}
+  /* Kranz: erst Kölsch verteilen, dann leere Gläser in die freien Plätze */
+  if(it&&it.k==='kranz'){const n=bedienen(S,p,ti,true),frei=11-it.g.length-(it.d||0),m=Math.min(frei,t.dreck);
+   if(m){it.d=(it.d||0)+m;t.dreck-=m;snd(S,'tap');say(S,`+${m} leer`,(x+.5)*TS,y*TS-6)}
+   else if(!n)say(S,t.dreck?'Dä Kranz es voll!':'Hier will keiner Kölsch',(x+.5)*TS,y*TS,'#ffb0a0');return}
+  if(it&&it.k==='teller'){bedienen(S,p,ti);return}
   if((!it||it.k==='dreck')&&t.dreck){p.item={k:'dreck',n:(it?it.n:0)+t.dreck};t.dreck=0;snd(S,'tap');return}
   return}
  if(c==='K'){if(it&&it.k==='fass'&&it.leer){p.item=null;say(S,'Fass in dä Keller',px,py);return}
@@ -80,11 +84,11 @@ function greifen(S,p,x,y){
   if(s.brat&&s.brat.t>=12&&!it){s.brat=null;p.item={k:'kohle'};return}
   if(s.brat&&s.brat.t>=5&&it&&it.k==='teller'&&!it.c.length){s.brat=null;it.c.push('fisch');snd(S,'tap')}
   return}
- if(c==='S'){if(it&&it.k==='dreck'){S.spuele+=it.n;p.item=null;snd(S,'tap')}return}
+ if(c==='S'){if(it&&it.k==='dreck'){S.spuele+=it.n;p.item=null;snd(S,'tap')}else if(it&&it.k==='kranz'&&it.d){S.spuele+=it.d;it.d=0;snd(S,'tap')}return}
  if(c==='R')return;
  if(!s)return;
  if(c==='Z'){
-  if(it&&it.k==='kranz'&&!s.kranz){s.kranz=it.g;p.item=null;return}
+  if(it&&it.k==='kranz'&&!s.kranz){if(it.d){say(S,'Eets die leere Jläser in de Spüle!',(x+.5)*TS,py,'#ffb0a0');return}s.kranz=it.g;p.item=null;return}
   if(it&&it.k==='fass'&&!it.leer&&!s.fass){s.fass={rest:FASS,an:false,hit:0};p.item=null;say(S,'Anstechen! 🔨',(x+.5)*TS,py);return}
   if(!it&&s.fass&&s.fass.rest<.5){s.fass=null;p.item={k:'fass',leer:true};say(S,'Ab in dä Keller damit',(x+.5)*TS,py);return}
   if(!it&&s.kranz){p.item={k:'kranz',g:s.kranz};s.kranz=null;return}
@@ -144,11 +148,11 @@ function gaeste(S,dt){
 export function gastRein(S,ti,want){const besetzt=new Set(S.gaeste.map(g=>key(...g.seat))),s=TISCHE[ti].seats.find(q=>!besetzt.has(key(...q)));if(!s)return;
  S.gaeste.push({id:S.gid++,ti,seat:s,path:weg(9,14,...s),x:9.5*TS,y:14.5*TS,ph:'gehen',want:null,fix:want,pat:0,max:1,t:0,n:0,look:LOOK[S.gid%LOOK.length],haar:HAAR[0]})}
 function bestellt(g,w,prog){g.ph='wartet';g.want=w;g.max=g.pat=(w==='koelsch'?50:70)*(1-prog*.3)}
-function bedienen(S,p,ti){
+function bedienen(S,p,ti,still){
  const it=p.item,gs=S.gaeste.filter(g=>g.ti===ti&&g.ph==='wartet');let n=0;
  if(it.k==='kranz'){it.g.sort((a,b)=>b.q-a.q);for(const g of gs)if(g.want==='koelsch'&&it.g.length){const gl=it.g.shift();g.ph='trinkt';g.t=6+Math.random()*4;g.n++;n++;
    const pk=10+Math.round(gl.q*5)+(g.pat>g.max/2?3:0);S.pkt+=pk;S.koelsch++;say(S,'+'+pk,g.x,g.y-12,'#fff6c8')}
-  if(n)snd(S,'prost');else say(S,gs.length?'Hier will keiner Kölsch':'Keiner wartet',(TISCHE[ti].x+1)*TS,TISCHE[ti].y*TS);return}
+  if(n)snd(S,'prost');else if(!still)say(S,gs.length?'Hier will keiner Kölsch':'Keiner wartet',(TISCHE[ti].x+1)*TS,TISCHE[ti].y*TS);return n}
  if(it.k==='teller'){const d=Object.entries(DISH).find(([,v])=>v.need.every(c=>it.c.includes(c))&&it.c.length===v.need.length);
   const g=d&&gs.find(g=>g.want===d[0]);
   if(!g){say(S,d?'Dat hätt hee keiner bestellt':'Dä Teller es noch nit fäädig',(TISCHE[ti].x+1)*TS,TISCHE[ti].y*TS,'#ffb0a0');return}
