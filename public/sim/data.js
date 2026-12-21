@@ -101,6 +101,8 @@ export const FEST={cost:{beer:12},dur:90,cool:150};
 /* Köbes-Metaspiel: Aktionen an der Theke (Abklingzeit in s) */
 export const KACT={verz:{cd:30,m:8},lied:{cd:90,m:15,need:60}};
 export const KRANZ=11; /* so viele Stangen passen in den Kölschkranz */
+export const GLAS={n:6}; /* saubere + dreckige Gläser zusammen; Wein und Fass-Bier aus dem Speicher brauchen eins */
+export const KUECHE={t:12,max:3}; /* Teller braucht 12 s Kochzeit, höchstens 3 Teller fertig oder in Arbeit */
 export const VERZ=['Wat fott es, es fott.','Et hätt noch immer jot jejange.','Drink doch eine met!','Et kütt wie et kütt.','Jede Jeck es anders.','Wat wellste maache?','Kenne mer nit, bruche mer nit, fott domet!'];
 export const FAME=[[85,3],[65,2],[0,1]]; /* ab Beliebtheit → Familien je Zuzug */
 export const MSN={wall:'Holz-Erd-Wall (40 Felder)',altar:'Ara Ubiorum',harbor:'Rheinhafen',pop:'1.000 Einwohner'};

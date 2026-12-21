@@ -1,10 +1,10 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,KUECHE,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
 import {blessHut} from './priest.js';
-import {mood,tavern} from './koebes.js';
+import {ESSEN,kinit,mood,tavern} from './koebes.js';
 import {KOECHER,ausrKauf,jagdEnde,jagdStart,jagdZug} from './jagdgang.js';
 
 /* ---------- Befehle (vom Server geprüft). online: wer gerade da ist ---------- */
@@ -63,13 +63,33 @@ export function command(state,p,m,online=[]){
   if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk||!DRINK[m.d])return;
   const o=b.ord=b.ord||[],i=o.findIndex(q=>q.d===m.d);
   if(i<0){if(o.length){o.shift();mood(b,-5);b.combo=0;G.qst.streak=0;say('🤦 Köbes: „Dat hätt keiner bestellt!“ Der Gast geht beleidigt.',p)}return}
-  if(G.st[m.d]<1&&!(m.d==='beer'&&b.kz&&b.kz.length)){say(`🍺 Köbes: „${DRINK[m.d][1]} es alle!“ Erst muss Nachschub in den Speicher.`,p);return}
+  kinit(b);const food=ESSEN.includes(m.d);
   /* Kölsch kommt zuerst aus dem Kranz: frisch gezapft, gutes Krönchen = bessere Stimmung */
-  const kq=m.d==='beer'&&b.kz&&b.kz.length?b.kz.shift():null;
-  const q=o.splice(i,1)[0];if(kq==null)G.st[m.d]--;b.combo=(b.combo||0)+1;mood(b,4+Math.min(4,b.combo>>1)+(kq==null?0:Math.round(kq*3)));qadd('serve');qadd('streak');
+  const useKz=m.d==='beer'&&b.kz&&b.kz.length;
+  if(food){if(!b.teller[m.d]){say(`🍽️ Köbes: „Dä Teller för ${DRINK[m.d][1]} es noch nit fäedich!“ Erst en de Küche bestelle.`,p);return}}
+  else if(G.st[m.d]<1&&!useKz){say(`🍺 Köbes: „${DRINK[m.d][1]} es alle!“ Erst muss Nachschub in den Speicher.`,p);return}
+  /* Wein und Fass-Bier brauchen ein sauberes Glas; Kölsch aus dem Kranz ist schon im Glas */
+  if(!food&&!useKz&&b.glas<1){say('🫗 Köbes: „Kein sauber Jlas mih! Erst en de Spüül.“',p);return}
+  const kq=useKz?b.kz.shift():null;
+  const q=o.splice(i,1)[0];
+  if(food)b.teller[m.d]--;else if(kq==null){G.st[m.d]--;b.glas--;b.dreck++}
+  b.combo=(b.combo||0)+1;mood(b,4+Math.min(4,b.combo>>1)+(kq==null?0:Math.round(kq*3)));qadd('serve');qadd('streak');
   if(b.combo%5===0)say(`🔥 ${b.combo} in Folge! Köbes: „Läuft wie jeschmiert!“`,p);
   if(q.t>12){const g=['wood','clay','stone'][Math.random()*3|0];G.st[g]+=2;say(`🍺 Flott bedient! Trinkgeld: 2${ICON[g]}`,p)}
   return;
+ }
+ /* Spüle: ein dreckiges Glas wird sauber */
+ if(m.c==='spuel'){
+  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk)return;kinit(b);
+  if(b.dreck<1){say('🧽 Alle Gläser sind sauber.',p);return}
+  b.dreck--;b.glas++;return;
+ }
+ /* Küche: Teller für Brot oder Fisch, kostet Zeit und Vorrat */
+ if(m.c==='kueche'){
+  if(lock('koebes'))return;const b=E(m.b);if(!b||b.k!=='tavern'||!b.wk||!ESSEN.includes(m.d))return;kinit(b);
+  if(G.st[m.d]<1){say(`🍳 Küche: „${DRINK[m.d][1]} es alle!“`,p);return}
+  if(b.kochen.length+b.teller.bread+b.teller.fish>=KUECHE.max){say('🍳 Küche: „Die Pann es voll! Eets ens de Teller!“',p);return}
+  G.st[m.d]--;b.kochen.push({d:m.d,t:KUECHE.t});return;
  }
  if(m.c==='paint'&&PAINT[m.k]&&Array.isArray(m.cells)){
   if(lock(broleOf(m.k)))return;

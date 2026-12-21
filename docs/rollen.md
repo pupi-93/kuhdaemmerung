@@ -31,3 +31,6 @@ Unten in der Theke steht eine gemütliche Kölsch-Kneipe in Pixel Art: Fass mit 
 - Jede Stange kostet 1 🍺 und wandert in den Kranz (höchstens 11). Spülwasser (schlecht gezapft) ist verloren.
 - Bier-Gäste werden zuerst aus dem Kranz bedient: je besser gezapft, desto mehr Stimmung. **🍻 Kranz** nimmt erst die gezapften Stangen, den Rest wie früher aus dem Speicher.
 - Neue Aufgabe: Kölsch mit schönem Krönchen zapfen.
+- **Spüle und Küche (Prototyp):** Wein und Fass-Bier aus dem Speicher brauchen ein sauberes Glas (6 Stück). Jedes benutzte Glas wird schmutzig; 🧽 Spüle macht es wieder sauber. Kölsch aus dem Kranz braucht kein Glas.
+- Brot und Fisch kommen nicht mehr direkt aus dem Speicher: 🍳 Küche macht einen Teller (12 s, höchstens 3 Teller fertig oder in Arbeit). Ohne Teller sagt der Köbes „Dä Teller es noch nit fäedich“.
+- Noch offen: Köbes läuft nicht durch den Raum, Fass öffnen und wechseln fehlt, Mehrspieler an der Theke fehlt.
