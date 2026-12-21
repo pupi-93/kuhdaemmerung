@@ -67,7 +67,7 @@ export const BUILD={
  /* Verteidigung an der Mauer: muss an Mauer oder Tor grenzen (Feld mauer) */
  mauerturm:{n:'Mauerturm',i:'🗼',s:1,hp:260,cost:{stone:40,wood:10},mauer:1,d:'mit der Mauer verbunden. Schießt Pfeile auf Germanen in Reichweite, auch ohne Besatzung. Ohne Mauer schießt er nicht'},
  falle:{n:'Baumstamm-Falle',i:'🪵',s:1,hp:90,cost:{wood:30,stone:5},mauer:1,d:'hängt an der Mauer. Auslösen: Baumstämme rollen die Germanen im Umkreis um. Dann lädt sie nach'},
- brauhaus:{n:'Brauhaus',i:'🍻',s:2,hp:150,cost:{wood:80,clay:40,stone:20},jobs:5,inp:{grain:4},out:'beer',amt:10,t:18,cov:'joy',r:12,gast:10,d:'4 🌾 → 10 🍺, füllt das Lager. Größte Kneipe der Stadt, Geselligkeit im großen Umkreis. Nur hier: 🍻 Schicht für 1–4 Spieler'}
+ brauhaus:{n:'Brauhaus',i:'🍻',s:2,hp:150,cost:{wood:80,clay:40,stone:20},jobs:5,inp:{grain:4},out:'beer',amt:10,t:18,cov:'joy',r:12,gast:10,d:'4 🌾 → 10 🍺, füllt das Lager. Jedes weitere ist im Spiel schwerer und bringt mehr Beliebtheit. Größte Kneipe der Stadt, Geselligkeit im großen Umkreis. Nur hier: 🍻 Schicht für 1–4 Spieler'}
 };
 export const BK=Object.keys(BUILD);
 /* Flächen, die man mit dem Finger zieht */
@@ -103,6 +103,9 @@ export const KOEBES=[
 export const FEST={cost:{beer:12},dur:90,cool:150};
 /* Köbes-Metaspiel: Aktionen an der Theke (Abklingzeit in s) */
 export const KACT={verz:{cd:30,m:8},lied:{cd:90,m:15,need:60}};
+/* Brauhäuser: jedes neue ist schwerer als das davor (b.nr, ab 1). Name und wie es dort zugeht */
+export const BRAUHAUS=[['Em kleine Köbes','gemütlich'],['Zum durstigen Legionär','gut besucht'],['Beim schääle Pitter','voll'],['Em wilde Kranz','rappelvoll'],['Zur letzten Stang','Wahnsinn'],['Em kölsche Himmel','unmöglich, sagt der Köbes']];
+export const brau=nr=>{const i=Math.max(1,nr|0||1),q=BRAUHAUS[i-1];return{nr:i,n:q?q[0]:`Brauhaus Nr. ${i}`,wie:(q||BRAUHAUS.at(-1))[1],stufe:'🔥'.repeat(Math.min(i,6))}};
 export const SCHICHT={pause:300,wirkt:600,mood:[30,60,75,90],fame:[0,1,2.5,5]}; /* Schänken-Schicht: Pause, Wirkdauer, Stimmung und Beliebtheit je Sterne */
 export const KRANZ=11; /* so viele Stangen passen in den Kölschkranz */
 export const VERZ=['Wat fott es, es fott.','Et hätt noch immer jot jejange.','Drink doch eine met!','Et kütt wie et kütt.','Jede Jeck es anders.','Wat wellste maache?','Kenne mer nit, bruche mer nit, fott domet!'];

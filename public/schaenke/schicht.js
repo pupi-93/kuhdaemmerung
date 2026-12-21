@@ -17,6 +17,7 @@ const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#
 #schicht .sc-main{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 #schicht canvas.sc-cv{position:static;image-rendering:pixelated;max-width:100%;max-height:100%;width:auto;height:auto}
 #schicht .sc-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;font:700 13px system-ui;text-shadow:0 2px 0 #000a}
+#schicht .sc-sag{position:absolute;max-width:170px;width:max-content;background:#fffaf0;color:#2a1a0a;border:2px solid #2a1a0a;border-radius:10px;padding:3px 8px;font:600 13px/1.25 system-ui;text-shadow:none;text-align:center;animation:scsag 2.6s both}#schicht .sc-sag.k{background:#2a4a9a;color:#fff}@keyframes scsag{0%{opacity:0;transform:scale(.6)}8%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0}}
 #schicht .sc-tip{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:12px;opacity:.85;pointer-events:none}
 #schicht .sc-zapf{position:absolute;inset:0;background:#1a0f07f0;display:none;flex-direction:column;justify-content:center;gap:6px;padding:4px}
 #schicht .sc-zapf .sc-zh{display:flex;justify-content:space-between;align-items:center;padding:0 6px}
@@ -35,19 +36,19 @@ const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#
 #schicht .sc-card big{font-size:34px}#schicht .sc-card button{background:#d8a838;border:0;border-radius:10px;padding:10px;font:700 16px system-ui;color:#2a1808}`;
 const esc=s=>String(s).replace(/[<>&"]/g,'');
 export function startSchicht(o={}){
- const n=o.n||1,ich=o.ich||0,STERNE=grenzen(n);
+ const n=o.n||1,ich=o.ich||0,STERNE=grenzen(n,o.nr);
  document.getElementById('schicht')?.remove();
  if(!document.getElementById('schicht-css')){const s=document.createElement('style');s.id='schicht-css';s.textContent=css;document.head.append(s)}
  const el=document.createElement('div');el.id='schicht';
- el.innerHTML=`<div class="sc-h"><button class="sc-x">✕</button><b class="sc-time">3:00</b><div class="sc-pk"><span><b class="sc-p">0</b> Punkte <span class="sc-st">☆☆☆</span></span><div class="sc-bar"><em></em>${STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('')}</div></div></div>
+ el.innerHTML=`<div class="sc-h"><button class="sc-x">✕</button><b class="sc-time">3:00</b><div class="sc-pk">${o.ort?`<small>${esc(o.ort)}</small>`:''}<span><b class="sc-p">0</b> Punkte <span class="sc-st">☆☆☆</span></span><div class="sc-bar"><em></em>${STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('')}</div></div></div>
  ${n>1?`<div class="sc-wer">${o.namen.map((x,i)=>`<span data-i="${i}"><i style="background:${FARBE[i]}"></i>${esc(x)}</span>`).join('')}</div>`:''}
  <div class="sc-main"><canvas class="sc-cv"></canvas><div class="sc-fx"></div><div class="sc-tip"></div>
   <div class="sc-zapf"><div class="sc-zh"><b>🍺 Zapfen <span class="sc-zw"></span></b><button class="sc-zx">Fäädig ⬇</button></div><div class="sc-zz"></div></div></div>
  <div class="sc-ctl"><div class="sc-joy"><i></i></div><div class="sc-btns"><button class="sc-grab">✋<small>Nehmen</small></button><button class="sc-use">🔨<small>Benutzen</small></button></div></div>
- <div class="sc-end"><div class="sc-card"><b>Feierabend!</b><big class="sc-es"></big><div class="sc-er"></div><button class="sc-ok">Fäädig</button></div></div>`;
+ <div class="sc-end"><div class="sc-card"><b>Feierabend!</b>${o.ort?`<small>${esc(o.ort)}</small>`:''}<big class="sc-es"></big><div class="sc-er"></div><button class="sc-ok">Fäädig</button></div></div>`;
  document.body.append(el);
  const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),fx=$('.sc-fx');
- const S=neueSchicht(o.vorrat||{beer:5,bread:4,fish:3},n);
+ const S=neueSchicht(o.vorrat||{beer:5,bread:4,fish:3},n,o.nr);
  const H=n>1&&!ich?gastgeber(S,o.sitze,o.send):null,J=ich?gast(S,ich,o.send):null;
  let lastH='';const ban=document.createElement('div');ban.className='sc-tu';$('.sc-main').append(ban);
  const bg=karte(),tut=n===1&&(o.tut??ersterStart())?einfuehrung(S,ban,()=>{lastH=''}):(ban.remove(),null);
@@ -85,6 +86,10 @@ export function startSchicht(o={}){
  const say=(text,x,y,c='#fff')=>{const s=document.createElement('span'),r=cv.getBoundingClientRect(),m=$('.sc-main').getBoundingClientRect(),k=r.width/vw;
   s.textContent=text;s.style.cssText=`position:absolute;left:${r.left-m.left+(x-cam[0])*k}px;top:${r.top-m.top+(y-cam[1])*k}px;transform:translate(-50%,-50%);transition:transform 1.2s ease-out,opacity 1.2s;color:${c};white-space:nowrap`;
   fx.append(s);requestAnimationFrame(()=>requestAnimationFrame(()=>{s.style.transform='translate(-50%,-180%)';s.style.opacity='0'}));setTimeout(()=>s.remove(),1300)};
+ /* Sprechblase: länger lesbar, bleibt im Bild; wer außerhalb steht, wird nicht gehört */
+ const sag=(text,x,y,k)=>{const r=cv.getBoundingClientRect(),m=$('.sc-main').getBoundingClientRect(),q=r.width/vw,sx=x-cam[0],sy=y-cam[1];if(sx<-8||sy<-8||sx>vw+8||sy>vh+8)return;
+  const s=document.createElement('span');s.className='sc-sag'+(k?' k':'');s.textContent=text;fx.append(s);const b={width:s.offsetWidth,height:s.offsetHeight},X=r.left-m.left+sx*q,Y=r.top-m.top+sy*q;
+  s.style.left=Math.max(4,Math.min(m.width-b.width-4,X-b.width/2))+'px';s.style.top=Math.max(4,Y-b.height)+'px';setTimeout(()=>s.remove(),2600)};
  function frame(now){
   if(!run)return;const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;
   const[kx,ky]=keyMove();const e={mx:inp.mx||kx,my:inp.my||ky,grab:inp.grab,use:inp.use,useP:inp.useP};inp.grab=inp.useP=false;
@@ -93,7 +98,7 @@ export function startSchicht(o={}){
    if(S.ende)ende();else if(J.still()>15){schluss('📡 Verbindung zum Köbes weg.');return}}
   else{if(!o.pause)schritt(S,dt,H?H.eingaben(e,dt):[e]);neu=S.fx.splice(0);if(H)H.senden(dt,neu)}
   if(tut){tut.tick({zapf:!!z});ban.style.display=z?'none':'flex'}
-  for(const f of neu){if(f.t==='say')say(f.text,f.x,f.y,f.c);else if(f.t==='snd')snd.play(f.n);else if(f.t==='zapf'){if(f.p===ich)zapfAuf(f.p)}else if(f.t==='ende')ende()}
+  for(const f of neu){if(f.t==='say')say(f.text,f.x,f.y,f.c);else if(f.t==='sag')sag(f.text,f.x,f.y,f.k);else if(f.t==='snd')snd.play(f.n);else if(f.t==='zapf'){if(f.p===ich)zapfAuf(f.p)}else if(f.t==='ende')ende()}
   cam=malen(g,bg,S,vw,vh,ich,t);hud();requestAnimationFrame(frame);
  }
  function hud(){

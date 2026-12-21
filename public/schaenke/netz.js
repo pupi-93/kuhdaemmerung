@@ -27,7 +27,7 @@ export function gastgeber(S,sitze,send){
   eingaben(ich,dt){return sitze.map((_,i)=>{if(!i)return ich;const e=M[i],p=S.pl[i];if((e.still+=dt)>WEG)raus(S,i);
    while(e.q.length){const o=e.q.shift();op(i,o);if((o.k==='g'||o.k==='u')&&!p.zapf)return{pos:{...e.pos,x:zahl(o.x,0,400),y:zahl(o.y,0,400),dx:Math.sign(o.dx)||0,dy:Math.sign(o.dy)||0},grab:o.k==='g',useP:o.k==='u',use:e.use}}
    return e.pos?{pos:e.pos,use:e.use}:{}})},
-  senden(dt,neu){fx.push(...neu.filter(f=>f.t==='say'||f.t==='snd'));if((acc+=dt)<TAKT)return;acc=0;if(fx.length>24)fx.splice(0,fx.length-24);
+  senden(dt,neu){fx.push(...neu.filter(f=>f.t==='say'||f.t==='sag'||f.t==='snd'));if((acc+=dt)<TAKT)return;acc=0;if(fx.length>24)fx.splice(0,fx.length-24);
    send(andere,{a:'s',S:packe(S),fx});fx=[]},
   stopp(){send(andere,{a:'stopp'})}};
 }

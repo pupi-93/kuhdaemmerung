@@ -62,7 +62,7 @@ export function onSnap(m){
  for(const [to,t,h] of m.ev){if(to>=0&&to!==C.me)continue;if(t){say(names(t));evSound(t)}if(h){C.histQ.push(h);snd.play('goal')}}
  const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs,kp:m.kp||(C.S&&C.S.kp)||null,jg:m.jg||(C.S&&C.S.jg)||{g:{},r:{},w:{}},km:m.km??50,rep:m.rep||{},qs:m.qs||{},
   pr:m.pr?{x:m.pr[0],y:m.pr[1],cd:m.pr[2],mv:m.pr[3],fx:m.pr[4]}:null,ord:new Map((m.ord||[]).map(([i,o])=>[i,o.map(([d,t])=>[DK[d],t])])),fame:m.fame??30,
-  tv:new Map((m.tv||[]).map(([i,mo,c,v,l,kz,sc])=>[i,{mood:mo,combo:c,verz:v,lied:l,kz:[...(kz||'')].map(d=>+d/9),sc:sc||0}]))};
+  tv:new Map((m.tv||[]).map(([i,mo,c,v,l,kz,sc,nr])=>[i,{mood:mo,combo:c,verz:v,lied:l,kz:[...(kz||'')].map(d=>+d/9),sc:sc||0,nr:nr||0}]))};
  const last=C.snaps[C.snaps.length-1];
  if(last&&last.ts>=s.ts)C.snaps[C.snaps.length-1]=s;else C.snaps.push(s);
  if(C.snaps.length>30)C.snaps.shift();

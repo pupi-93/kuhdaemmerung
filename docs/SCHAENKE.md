@@ -32,6 +32,14 @@ Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Bel
 | 3 | ×2,2 | 20 | 90 % | 200 / 440 / 730 | 2 |
 | 4 | ×2,8 | 20 | 85 % | 250 / 560 / 920 | 2 |
 
+## Brauhäuser: Name und Stufe (`BRAUHAUS` in `sim/data.js`, `stufe()` in `kneipe.js`)
+
+Jedes neue Brauhaus bekommt die kleinste freie Nummer `b.nr`. Je Nummer: Andrang +25 %, Gäste zugleich +12 %, Geduld −8 %, mehr Essen, Sterne-Grenzen +20 %, Beliebtheit +25 %. Ab Nr. 6 gleich schwer.
+
+## Sprüche
+
+`public/schaenke/sprueche.js`, nach Anlass. Höchstens einer alle 2,5 s (eilige nach 1 s).
+
 ## Netz
 
 - Das Handy des Köbes rechnet und schickt 10×/s ein Bild (≤ ~4 kB) an die Mitspieler. Mitspieler schicken ihren Platz (laufen ohne Verzögerung) und nummerierte Handlungen, bis sie bestätigt sind.

@@ -1,5 +1,5 @@
 /* Ewig Kölle – Befehle der Spieler (vom Server geprüft). */
-import {kneipe,STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,SCHICHT,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
+import {brau,kneipe,STANCE,BACH,BRIDGE,BRUECKE,FORD,PFL,BUILD,DIKE,DRINK,FEST,FORMS,GATE,H,ICON,KACT,KRANZ,LV,PAINT,REG,RK,ROAD,ROLES,TRADES,TRAP,VERZ,SCHICHT,W,WALL,broleOf,buildable,can,id,inb,roleLock,siteErr} from './data.js';
 import {E,G,IDX,addB,delB,pay,pop,qadd,say,setT,use} from './state.js';
 import {astar} from './path.js';
 import {addReg} from './combat.js';
@@ -84,9 +84,10 @@ export function command(state,p,m,online=[]){
   if(d.ms&&G.blds.some(b=>b.k===k)){say(`${d.n} gibt es nur einmal.`,p);return}
   if(!can(G.st,d.cost)){say('Nicht genug Rohstoffe.',p);return}
   const first=k==='tavern'&&!G.blds.some(b=>b.k==='tavern');
-  pay(d.cost);for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++)G.zn[id(x+i,y+j)]=0;addB(k,x,y);
-  if(first)say('🍺 Die erste Schänke! Der Köbes bindet sich die Schürze um.',-1,'koebes');
-  if(k==='brauhaus')say('🍻 Das Brauhaus steht! Hier wird gebraut, und der Köbes kann eine Schicht starten.');return;
+  pay(d.cost);for(let j=0;j<d.s;j++)for(let i=0;i<d.s;i++)G.zn[id(x+i,y+j)]=0;const neu=addB(k,x,y);
+  /* Brauhaus: kleinste freie Nummer = Name und Schwierigkeit */
+  if(k==='brauhaus'){let nr=1;while(G.blds.some(b=>b.k===k&&b.nr===nr))nr++;neu.nr=nr;const q=brau(nr);say(`🍻 Das Brauhaus „${q.n}“ steht! ${nr>1?`Hier ist es schwerer als im letzten: ${q.wie} ${q.stufe}`:'Hier wird gebraut, und der Köbes kann eine Schicht starten.'}`)}
+  if(first)say('🍺 Die erste Schänke! Der Köbes bindet sich die Schürze um.',-1,'koebes');return;
  }
  /* Theke: Kölschkranz bedient alle Bier-Bestellungen auf einmal */
  if(m.c==='kranz'){
@@ -107,9 +108,9 @@ export function command(state,p,m,online=[]){
   const n=(v,max)=>Math.max(0,Math.min(max,+v|0)),s=n(m.sterne,3),k=n(m.koelsch,800),e=n(m.essen,400),wer=n(m.spieler,4);
   G.st.beer=Math.max(0,G.st.beer-Math.max(1,n(m.fass,30)));G.st.bread=Math.max(0,G.st.bread-n(m.brot,50));G.st.fish=Math.max(0,G.st.fish-n(m.fisch,50));
   b.sc=G.time+SCHICHT.pause;b.sb=G.time+SCHICHT.wirkt;b.sbm=SCHICHT.mood[s];b.mood=s?Math.max(b.mood??50,b.sbm):Math.max(0,(b.mood??50)-10);
-  if(s){G.fbv=SCHICHT.fame[s];G.fbu=G.time+SCHICHT.wirkt}
+  if(s){G.fbv=SCHICHT.fame[s]*(1+.25*((b.nr||1)-1));G.fbu=G.time+SCHICHT.wirkt}
   if(k)qadd('serve',k);if(s===3)qadd('krone');
-  say(`🍻 Feierabend im Brauhaus${wer>1?` (${wer} Köbesse)`:''}: ${'⭐'.repeat(s)||'kein Stern'} – ${k} Kölsch, ${e} Essen.${s===3?' Ganz Köln spricht drüber!':''}`,p);return;
+  say(`🍻 Feierabend „${brau(b.nr).n}“${wer>1?` (${wer} Köbesse)`:''}: ${'⭐'.repeat(s)||'kein Stern'} – ${k} Kölsch, ${e} Essen.${s===3?' Ganz Köln spricht drüber!':''}`,p);return;
  }
  /* Theke: Zapfen (Minispiel) – eine Stange aus dem Fass in den Kranz */
  if(m.c==='zapf'){

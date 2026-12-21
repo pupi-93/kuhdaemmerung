@@ -1,8 +1,9 @@
 /* Ewig Kölle – Client: Schicht im Brauhaus starten. Solo sofort; online mit Lobby: der Köbes ruft, bis zu 3 andere machen mit (jede Rolle).
    Nachrichten {t:'kn',to?,d} reicht der Raum nur weiter. Lobby (d.a): ruf {b,wer} · dabei · raus · aus · los {wer}. Im Spiel: schaenke/netz.js. */
 import {$,C} from './common.js';
+import {brau} from '../sim.js';
 import {cmd} from './net.js';
-import {closeTheke} from './theke.js';
+import {closeTheke,tvOf} from './theke.js';
 import {snd} from '../sfx.js';
 const MAX=4;let L=null,ruf=null,iv=0; /* L: eigene Lobby (Köbes) · ruf: Einladung eines anderen */
 const send=(to,d)=>C.net.send({t:'kn',...(to?{to}:{}),d});
@@ -15,23 +16,23 @@ async function los(o){
 }
 /* Knopf „Schicht starten“: allein im Köln geht es gleich los, sonst Lobby */
 export async function schichtStart(id){
- if(C.schicht)return;const ende=r=>cmd({c:'schicht',b:id,...r});
- if(!andere()){await los({ende});return}
- closeTheke();L={b:id,wer:[C.me],ende};rufen();clearInterval(iv);iv=setInterval(rufen,3000);
+ if(C.schicht)return;const nr=tvOf(id).nr||1,ende=r=>cmd({c:'schicht',b:id,...r});
+ if(!andere()){await los({ende,nr,ort:brau(nr).n});return}
+ closeTheke();L={b:id,nr,wer:[C.me],ende};rufen();clearInterval(iv);iv=setInterval(rufen,3000);
 }
-function rufen(){if(!L)return;L.wer=L.wer.filter(s=>s===C.me||C.lobby?.seats[s]?.on);send(null,{a:'ruf',b:L.b,wer:L.wer});zeig()}
+function rufen(){if(!L)return;L.wer=L.wer.filter(s=>s===C.me||C.lobby?.seats[s]?.on);send(null,{a:'ruf',b:L.b,nr:L.nr,wer:L.wer});zeig()}
 function aus(){clearInterval(iv);L=null}
 function zeig(){
  if(!L)return;const frei=MAX-L.wer.length;
- box(`<b>🍻 Schicht im Brauhaus</b><p>${L.wer.map(s=>'🍺 '+esc(name(s))).join('<br>')}${frei?`<br><i>… noch ${frei} ${frei>1?'Plätze':'Platz'} frei</i>`:''}</p>
+ box(`<b>🍻 ${brau(L.nr).n} ${brau(L.nr).stufe}</b><p>${L.wer.map(s=>'🍺 '+esc(name(s))).join('<br>')}${frei?`<br><i>… noch ${frei} ${frei>1?'Plätze':'Platz'} frei</i>`:''}</p>
   <small>Mehr Köbesse = mehr Gäste und höhere Sterne-Grenzen</small><div><button data-a="los">${L.wer.length>1?`Los zu ${['','','zweit','dritt','viert'][L.wer.length]}! ▶`:'Allein los ▶'}</button><button data-a="weg" class="zu">Abbrechen</button></div>`,
   a=>{if(a==='weg'){send(null,{a:'aus'});aus();box(null);return}
-   const {wer,ende}=L;aus();if(wer.length>1)send(null,{a:'los',wer});else send(null,{a:'aus'});snd.play('goal');
-   los({n:wer.length,ich:0,sitze:wer,namen:wer.map(name),send,ende})});
+   const {wer,ende,nr}=L;aus();if(wer.length>1)send(null,{a:'los',wer,nr});else send(null,{a:'aus'});snd.play('goal');
+   los({n:wer.length,ich:0,sitze:wer,namen:wer.map(name),send,ende,nr,ort:brau(nr).n})});
 }
 function zeigRuf(){
  const r=ruf;if(!r||C.schicht||L)return;const drin=r.wer.includes(C.me),voll=!drin&&r.wer.length>=MAX;
- box(`<b>🍻 ${esc(name(r.s))} sucht Köbesse!</b><p>${r.wer.map(s=>'🍺 '+esc(name(s))).join('<br>')}</p><div>${drin?'<small>Du bist dabei – gleich geht’s los …</small><button data-a="raus" class="zu">Doch nicht</button>':voll?'<small>Schon voll</small><button data-a="nein" class="zu">✕</button>':'<button data-a="ja">Mitmachen</button><button data-a="nein" class="zu">Nein</button>'}</div>`,
+ box(`<b>🍻 ${esc(name(r.s))} sucht Köbesse!</b><p><i>${brau(r.nr).n} ${brau(r.nr).stufe}</i><br>${r.wer.map(s=>'🍺 '+esc(name(s))).join('<br>')}</p><div>${drin?'<small>Du bist dabei – gleich geht’s los …</small><button data-a="raus" class="zu">Doch nicht</button>':voll?'<small>Schon voll</small><button data-a="nein" class="zu">✕</button>':'<button data-a="ja">Mitmachen</button><button data-a="nein" class="zu">Nein</button>'}</div>`,
   a=>{if(a==='nein'){ruf.nein=true;box(null);return}send([r.s],{a:a==='ja'?'dabei':'raus'});snd.play('tap')});
 }
 let html='';
@@ -44,9 +45,9 @@ export function onKn(m){
  const s=m.s,d=m.d||{};
  if(d.a==='dabei'){if(L&&L.wer.length<MAX&&!L.wer.includes(s)){L.wer.push(s);snd.play('up')}rufen();return}
  if(d.a==='raus'){if(L)L.wer=L.wer.filter(x=>x!==s);rufen();return}
- if(d.a==='ruf'&&Array.isArray(d.wer)){if(!ruf&&!C.schicht)snd.play('goal');const nein=ruf&&ruf.s===s&&ruf.nein;ruf={s,b:d.b,wer:d.wer,t:performance.now(),nein};if(!nein)zeigRuf();return}
+ if(d.a==='ruf'&&Array.isArray(d.wer)){if(!ruf&&!C.schicht)snd.play('goal');const nein=ruf&&ruf.s===s&&ruf.nein;ruf={s,b:d.b,nr:+d.nr||1,wer:d.wer,t:performance.now(),nein};if(!nein)zeigRuf();return}
  if(d.a==='aus'){if(ruf?.s===s){ruf=null;if(!L)box(null)}return}
  if(d.a==='los'&&Array.isArray(d.wer)){ruf=null;if(!L)box(null);const i=d.wer.indexOf(C.me);if(i<1||C.schicht)return;if(L){send(null,{a:'aus'});aus()}
-  los({n:d.wer.length,ich:i,sitze:d.wer,namen:d.wer.map(name),send:x=>send([d.wer[0]],x)});return}
+  los({n:d.wer.length,ich:i,sitze:d.wer,namen:d.wer.map(name),nr:+d.nr||1,ort:brau(+d.nr||1).n,send:x=>send([d.wer[0]],x)});return}
  C.schicht?.von?.(s,d);
 }

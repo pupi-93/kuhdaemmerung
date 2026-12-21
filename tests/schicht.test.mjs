@@ -1,10 +1,12 @@
 /* Schicht im Brauhaus: Schwierigkeit nach Spielerzahl, Netzprotokoll mit Verzögerung und Verlust (ohne Browser). */
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {seed} from './run.mjs';
+import {seed,loadSave} from './run.mjs';
 import * as SIM from '../public/sim.js';
-import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,raus} from '../public/schaenke/kneipe.js';
+import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,stufe,raus} from '../public/schaenke/kneipe.js';
 import {gastgeber,gast,packe} from '../public/schaenke/netz.js';
+import {stelleBrauhaus} from '../public/szenen/schicht.js';
+import {SPRUCH} from '../public/schaenke/sprueche.js';
 const dt=1/30;
 /* Gläser im Spiel: Regal, Spüle, Tische, Hände, Kränze, beim Gast */
 const glaeser=S=>S.R+S.spuele+S.tische.reduce((a,t)=>a+t.dreck,0)+S.gaeste.filter(g=>g.ph==='trinkt').length
@@ -53,4 +55,17 @@ test('Schicht zählt nur im Brauhaus',()=>{
  const t={id:901,k:'tavern',s:1,wk:2,mood:50},b={id:902,k:'brauhaus',s:2,wk:5,mood:50};G.blds.push(t,b);
  for(const q of[t,b])SIM.command(G,0,{c:'schicht',b:q.id,sterne:3,koelsch:50,fass:2,spieler:4},[true]);
  assert.equal(t.sc,undefined);assert.equal(b.mood,90);assert.equal(G.st.beer,7);
+});
+test('jedes weitere Brauhaus ist schwerer und hat einen eigenen Namen',()=>{
+ seed(5);const G=SIM.unpack(SIM.pack(loadSave()));G.roles=['koebes'];const b=[1,2,3].map(()=>stelleBrauhaus(G));
+ assert.deepEqual(b.map(q=>q.nr),[1,2,3]);assert.equal(new Set(b.map(q=>SIM.brau(q.nr).n)).size,3);
+ assert.deepEqual(SIM.snapshot(G,true).tv.filter(t=>t.length>7).map(t=>t[7]),[1,2,3]);
+ assert.deepEqual(SIM.unpack(JSON.parse(JSON.stringify(SIM.pack(G)))).blds.filter(q=>q.nr).map(q=>q.nr),[1,2,3]);
+ for(const n of[1,2,3,4])for(let nr=1;nr<6;nr++){const a=stufe(n,nr),c=stufe(n,nr+1);assert.ok(c.gast>a.gast&&c.pat<a.pat&&c.st>a.st)}
+ assert.deepEqual(grenzen(1,1),[90,200,330]);
+});
+test('Sprüche kommen, aber nicht zu dicht, und passen in die Blase',()=>{
+ seed(9);const S=neueSchicht({beer:9,bread:9,fish:9},1),z=[];while(!S.ende){schritt(S,dt,[]);for(const f of S.fx.splice(0))if(f.t==='sag')z.push(S.t)}
+ console.log('Sprüche je Schicht:',z.length);assert.ok(z.length>15);for(let i=1;i<z.length;i++)assert.ok(z[i]-z[i-1]>=.99);
+ for(const l of Object.values(SPRUCH))for(const t of l)assert.ok(t.length<=52,t);
 });
