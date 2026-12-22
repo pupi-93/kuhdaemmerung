@@ -11,7 +11,7 @@ import {music} from '../music.js';
 import {netMsg,showTmp} from './sync.js';
 import {avatar,ico,tile} from '../art.js';
 /* Waren-Symbole: Schlüssel im Spiel → Name im Pixel-Atlas */
-const GI={wood:'wood',clay:'clay',stone:'stone',grain:'grain',fish:'fish',bread:'bread',pottery:'pottery',roman:'wine',beer:'beer',wine:'trauben',oil:'olive'};
+const GI={wood:'wood',clay:'clay',stone:'stone',grain:'grain',fish:'fish',bread:'bread',pottery:'pottery',roman:'wine',beer:'beer',wine:'trauben',oil:'olive',glass:'glas',wild:'wild',fell:'fell',kleid:'kleid'};
 import {thumb} from '../render.js';
 import {flying} from './fly.js';
 import {openTheke,tvOf} from './theke.js';

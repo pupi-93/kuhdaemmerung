@@ -110,6 +110,10 @@ const ICON={
  /* Wein (Trauben) und Öl (Olive mit Tropfen); „wine“ oben ist die Flasche der römischen Waren */
  trauben:['.....KK.....','..KKKBKKK...','.KGGGBGGGK..','.KKKKKKKKKK.','KVvVKVvVKVvK','KVVVKVVVKVVK','.KKKKKKKKKK.','..KVvVKVvK..','..KVVVKVVK..','...KKKKKK...','....KVvK....','.....KK.....'],
  olive:['......KKKK..','....KKGGGK..','...KBKGGK...','..KKBKKK....','.KOoOOOK....','KOooOOOOK...','KOoOOOOOK.K.','KOOOOOOOKKYK','KOOOOOgOKYWK','.KOOOgOKKYYK','..KKKKK..KK.'],
+ glas:['...KKKKKK...','...KllllK...','....KllK....','....KLLK....','...KLLLLK...','..KLWLLLLK..','.KLWLLLLLLK.','.KLWLLLLLLK.','.KLLLLLLLLK.','..KLLLLLLK..','...KKKKKK...'],
+ wild:['......KKKK..','....KKAAAAK.','...KAApAAAAK','...KApAAAAAK','...KAAAAAAaK','...KAAAAAaK.','...KaAAaaK..','..KWKKKKK...','KKWWK.......','KWWK........','KKWK........','..K.........'],
+ fell:['.KK......KK.','KAAK.KK.KAAK','KAAAKAAKAAAK','.KAAAAAAAAK.','..KAAWWAAK..','..KAWWWWAK..','..KAWWWWAK..','.KAAAWWAAAK.','KAAAKAAKAAAK','KaaK.KaK.KaK','.KK..KaK..K.','......K.....'],
+ kleid:['..KKK..KKK..','.KRRRKKRRRK.','KRRRRRRRRRRK','KRRRRRRRRRRK','KrRKRRRRKRrK','.KKKRRRRKKK.','...KRRRRK...','...KYYYYK...','...KRRRRK...','..KRRRRRRK..','..KrrrrrrK..','..KKKKKKKK..'],
  beer:['..WWWWWW....','.WWWWWWWW...','.KKKKKKKKK..','.KAAAAAAAK..','.KAaAaAAAKK.','.KAaAAAAAK..','.KAaAAAAAK..','.KAAAAAAAK..','.KKKKKKKKK..'],
  people:['....BBBB....','...BBBBBB...','...pppppp...','...pKppKp...','...pppppp...','....pppp....','..RRRRRRRR..','.RRRRRRRRRR.','.RRRRRRRRRR.'],
  house:['....RR....','...RRRR...','..RRRRRR..','.RRRRRRRR.','WWWWWWWWWW','.WbbbbbbW.','.WbbLLbbW.','.WbbLLbbW.','.WWWWWWWW.'],
