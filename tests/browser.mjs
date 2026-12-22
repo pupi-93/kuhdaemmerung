@@ -48,6 +48,10 @@ for(const sz of szenen){
  try{await p.waitForSelector('body[data-szene=bereit]',{timeout:10000})}catch{errs.push(`[${sz}] wird nicht bereit`)}
  await p.waitForTimeout(800);
  if(dir)await p.screenshot({path:`${dir}/${sz}.png`});
+ /* einmal antippen öffnet den Bau-Kreis und er bleibt offen (Android klickt nach dem Loslassen auf das, was dann unter dem Finger liegt) */
+ if(sz==='hier-bauen'){const rd=()=>p.locator('#rad .rd').count();
+  await p.locator('#rad .cx').tap();await p.waitForTimeout(400);if(await rd())errs.push('[hier-bauen] ✕ schließt den Kreis nicht');
+  await p.touchscreen.tap(200,400);await p.waitForTimeout(400);if(!await rd())errs.push('[hier-bauen] Antippen: Kreis bleibt nicht offen')}
  await p.close();
 }
 await br.close();srv.close();

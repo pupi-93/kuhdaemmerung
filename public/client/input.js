@@ -71,6 +71,11 @@ cv.addEventListener('pointerup',e=>{if(flyUp(e))return;
  C.drag=null;C.gh=null;C.finger=null;C.edge=null;ptr.delete(e.pointerId)});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(flying()){const dy=e.deltaY*(e.deltaMode===1?33:1);C.bird.altShare=C.bird.altShare+dy*.0012;return}const dy=e.deltaY*(e.deltaMode===1?33:1);zoomAt(e.offsetX,e.offsetY,Math.exp(-dy*.0015))},{passive:false});
 cv.addEventListener('pointercancel',e=>{FP.delete(e.pointerId);stkShow();clearTimeout(C.holdT);C.paint=null;C.drag=null;C.gh=null;ptr.delete(e.pointerId)});
+/* Android schickt den Klick nach dem Loslassen an das, was dann unter dem Finger liegt – also an das ✕ (oder einen Bauknopf)
+   des Kreises, der gerade erst aufgegangen ist. Ein Klick, der auf der Karte begann, drückt deshalb keinen Knopf. detail 0 = Tastatur. */
+C.downCv=false;
+addEventListener('pointerdown',e=>{C.downCv=e.target===cv},true);
+addEventListener('click',e=>{if(C.downCv&&e.detail&&e.target!==cv){e.stopPropagation();e.preventDefault()}},true);
 /* Leertaste an der Theke = Zapfhahn gedrückt halten */
 addEventListener('keydown',e=>{if(C.kOpen&&C.zapf&&e.code==='Space'){e.preventDefault();if(!e.repeat)C.zapf.press(true)}});
 addEventListener('keyup',e=>{if(C.zapf&&e.code==='Space'){e.preventDefault();C.zapf.press(false)}});
