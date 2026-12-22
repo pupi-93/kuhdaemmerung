@@ -2,6 +2,7 @@
 import {$,C} from './common.js';
 import {BUILD,brau,FAME,KACT,kneipe,roleLock} from '../sim.js';
 import {cmd} from './net.js';
+import {plan} from '../schaenke/grundrisse.js';
 import {schichtStart} from './brauhaus.js';
 import {snd} from '../sfx.js';
 C.kOpen=null;C.lastTK='';
@@ -24,7 +25,7 @@ export function theke(){
  <div class="tk-bar"><span>${face} Stimmung</span><i><em style="width:${t.mood}%;background:${t.mood>=60?'#4caf50':t.mood>=30?'#e0a030':'#d04030'}"></em></i><b>${t.mood} %</b></div>
  <div class="tk-bar"><span>⭐ Beliebtheit</span><i><em style="width:${C.S.fame}%;background:#e8c040"></em></i><b>${C.S.fame} %</b></div>
  <p class="tk-sub">${fam>1?`Köln ist beliebt: ${fam} Familien je Zuzug`:'Gute Schicht → Stimmung → Köln wird beliebter → mehr Zuzug'}</p>
- <button class="tk-go" data-a="go" ${no?'disabled':''}>${gross?'🍻 Schicht starten '+ich.stufe:'🍻 Schicht nur im Brauhaus'}<small>${no||(gross?`3 Minuten, 1–4 Spieler · hier ist es ${ich.wie}`:'Antippen: rüber zum Brauhaus')}</small></button>
+ <button class="tk-go" data-a="go" ${no?'disabled':''}>${gross?'🍻 Schicht starten '+ich.stufe:'🍻 Schicht nur im Brauhaus'}<small>${no||(gross?`1–4 Spieler · ${ich.wie} · ${plan(ich.nr).was}`:'Antippen: rüber zum Brauhaus')}</small></button>
  ${alle.length>(gross?1:0)?`<div class="tk-br">${alle.map(q=>`<button data-a="b" data-b="${q.id}" class="${q.id===b.id?'on':''}">${q.n}<small>${q.stufe}${q.sc?' · Pause':''}</small></button>`).join('')}</div>`:''}
  <div class="tk-act">
   <button data-a="v" ${t.verz?'disabled':''}>🗣️ Verzällche<small>${t.verz?`in ${t.verz} s`:'+Stimmung'}</small></button>
