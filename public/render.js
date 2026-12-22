@@ -6,6 +6,7 @@ import {GFX} from './gfx.js';
 import {PAVE} from './sim.js';
 import {BAU,BAU_H,drawVehicle,paveTile,rasterGuide} from './draw/strassen.js';
 import {DRAW_WASSER,GCOL_WASSER} from './draw/wasser.js';
+import {DRAW_BRAU} from './draw/brauhaus.js';
 import {DRAW_VERT} from './draw/verteidigung.js';
 import {drawRider,drawStall} from './draw/reiter.js';
 import {drawPost} from './draw/posten.js';
@@ -24,7 +25,7 @@ export const toWorld=(sx,sy)=>{const a=sx/(TW/2),b=sy/(TH/2*VIEW.k),rx=(a+b)/2,r
 export const D=(x,y)=>{const dx=x-CX,dy=y-CY,c=Math.cos(VIEW.a),s=Math.sin(VIEW.a);return dx*(c+s)+dy*(c-s)};
 export function bounds(){const p=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>iso(x,y));return[Math.min(...p.map(q=>q[0])),Math.max(...p.map(q=>q[0])),Math.min(...p.map(q=>q[1])),Math.max(...p.map(q=>q[1]))]}
 /* ungefähre Gebäudehöhe in px (für Antippen und Lebensbalken) */
-export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50,leitung:6,jaeger:24,schneider:26,pferdestall:26};
+export const BH={hut:28,lager:40,fisher:26,wood:30,farm:26,bakery:30,clay:22,potter:30,quarry:28,well:22,tavern:32,brauhaus:48,market:24,watch:60,harbor:40,altar:44,glass:30,weinhandel:32,oelhandel:32,thermen:34,aqua:46,praet:50,nordtor:60,kapitol:56,roemerturm:50,leitung:6,jaeger:24,schneider:26,pferdestall:26};
 
 export const hs=(x,y,n=0)=>{const v=Math.sin(x*127.1+y*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const SH=new Map();
@@ -248,7 +249,7 @@ const PLASTER='#efe6d2',TILE='#b5533a',TUFF='#c8bca2';
 function column(x,y,z,h,c='#fbf7ee'){prism(x-.06,y-.06,x+.06,y+.06,z,h,c);prism(x-.09,y-.09,x+.09,y+.09,z+h,2,shade(c,-.08))}
 function amphora(x,y,z,col='#c8643a'){const p=P(x,y,z);ell(p[0],p[1]-5,3,5,col);rect(p[0]-1,p[1]-12,2,3,shade(col,-.2))}
 /* Zeichnungen aus public/draw/<feature>.js: k → fn(b,o,h). Neue Features hier nur registrieren */
-const DRAW={...DRAW_WASSER,...DRAW_VERT};
+const DRAW={...DRAW_WASSER,...DRAW_VERT,...DRAW_BRAU};
 const DH={get g(){return g},P,poly,line,circ,ell,rect,prism,gable,pyramid,faceX,faceY,smoke,shade,mix};
 export function drawBuilding(b,o){
  const {time,season}=o,x=b.x,y=b.y,s=b.s,v=hs(b.id,3);

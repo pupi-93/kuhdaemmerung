@@ -15,7 +15,7 @@ const api={C,cmd,warte,focus,showRoles,
  bau:k=>[...C.BL.values()].find(b=>b.k===k),
  waehle:k=>{const b=api.bau(k);if(b){C.sel={t:'b',id:b.id};C.menuOpen=false;focus(b.x+b.s/2,b.y+b.s/2);C.lastUI=''}return b},
  menue:(m=null)=>{C.menuOpen=true;C.menu=m;C.lastUI=''},
- theke:()=>{const b=api.bau('tavern');if(b)openTheke(b.id);return b}};
+ theke:()=>{const b=api.bau('brauhaus')||api.bau('tavern');if(b)openTheke(b.id);return b}};
 export async function startSzene(name){
  let S;
  try{if(!/^[a-z0-9-]+$/.test(name))throw 0;S=(await import(`../szenen/${name}.js`)).default}

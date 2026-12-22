@@ -117,6 +117,10 @@ export class Room extends DurableObject{
   /* Vögel der Mitspieler: nur weiterreichen, nicht speichern */
   if(m.t==='bird'&&Array.isArray(m.b)&&m.b.length===6&&m.b.every(Number.isFinite)){
    this.bcast({t:'bird',s:seat,b:m.b},ws);return}
+  /* Schicht im Brauhaus (Minispiel): das Handy des Köbes rechnet, der Raum reicht nur weiter – an alle oder an die Mitspieler */
+  if(m.t==='kn'&&m.d&&typeof m.d==='object'){const s=JSON.stringify({t:'kn',s:seat,d:m.d});
+   for(const w of this.socks(ws))if(!Array.isArray(m.to)||m.to.includes(this.seatOf(w)))try{w.send(s)}catch{}
+   return}
   if(m.t==='start'&&!this.meta.started)this.start();
   if(m.t==='cmd'&&this.G&&this.meta.started){
    command(this.G,seat,m,this.meta.seats.map((_,i)=>this.online(i)));this.dirty=true; /* Bauten binnen 1 s sichern */

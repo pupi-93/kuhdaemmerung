@@ -1,6 +1,13 @@
-/* Schänke: eine Schicht als Köbes, Kneipe von oben. Gäste kommen gleich rein. */
-export default {titel:'Schicht in der Schänke',stand:'CCAA-2026-12-16',rolle:'koebes',
- vorher(G){G.st.beer=Math.max(G.st.beer,8);G.st.bread=Math.max(G.st.bread,6);G.st.fish=Math.max(G.st.fish,4)},
+/* Brauhaus: eine Schicht als Köbes, Kneipe von oben. Gäste kommen gleich rein. */
+import {command,siteErr} from '../sim.js';
+/* Brauhaus auf den ersten freien Platz am Speicher stellen, Lager füllen */
+export function stelleBrauhaus(G){
+ Object.assign(G.st,{wood:G.st.wood+80,clay:G.st.clay+40,stone:G.st.stone+20,beer:Math.max(G.st.beer,8),bread:Math.max(G.st.bread,6),fish:Math.max(G.st.fish,4),grain:Math.max(G.st.grain,60)});
+ const l=G.blds.find(b=>b.k==='lager');
+ for(let r=2;r<40;r++)for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)if(Math.max(Math.abs(i),Math.abs(j))===r&&!siteErr(G.tt,G.tb,G.fl,'brauhaus',l.x+i,l.y+j)){
+  command(G,0,{c:'build',k:'brauhaus',x:l.x+i,y:l.y+j},[true]);const b=G.blds.at(-1);if(b.k==='brauhaus'){b.wk=5;return b}}
+}
+export default {titel:'Schicht im Brauhaus',stand:'CCAA-2026-12-16',rolle:'koebes',vorher:stelleBrauhaus,
  async los(a){
-  const b=a.bau('tavern');const {schichtStart}=await import('../client/theke.js');await schichtStart(b.id);
+  const b=a.bau('brauhaus');const {schichtStart}=await import('../client/brauhaus.js');await schichtStart(b.id);
  }};

@@ -1,10 +1,11 @@
-# Schänke – Kneipen-Minispiel (Plan)
+# Brauhaus – Kneipen-Minispiel (Schicht)
 
 Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Beliebtheit → Zuzug.
 
 | Thema | Entscheidung |
 |---|---|
-| Spieler | 1–2 online, je Handy: Köbes + 1 Zapfjung (beliebige Rolle) |
+| Ort | nur im 🍻 Brauhaus (2×2, 4 🌾 → 10 🍺, größte Kneipe, Geselligkeit Radius 12). Die Schänke behält Stimmung, Verzällche, Lied |
+| Spieler | 1–4 online, je eigenes Handy: der Köbes startet, bis zu 3 andere machen mit (beliebige Rolle) |
 | Netz | Gastgeber-Handy rechnet die Schicht, DO leitet weiter, Ergebnis an die Stadt |
 | Runde | Schicht 3 Min., danach 1–3 ⭐, neue Schicht frühestens nach 5 Min. |
 | Wirkung | 3 ⭐: Schänken-Stimmung ~90 %, +5 Beliebtheit, klingt in ~10 Min. ab |
@@ -20,7 +21,50 @@ Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Bel
 
 1. ✅ Zapf-Nahansicht `public/schaenke/zapfen.js`, Kranz-Probe `public/schaenke/probe.js`, Szene `?szene=zapfen`
 2. ✅ Kneipe top-down Solo: `kneipe.js` (Logik ohne DOM), `kmalen.js`, `schicht.js`, Befehl `schicht`, Szene `?szene=schicht`
-3. Online zu zweit
+3. ✅ Brauhaus + online zu 1–4: Lobby `public/client/brauhaus.js`, Protokoll `public/schaenke/netz.js`, Raum reicht `{t:'kn'}` weiter, Szene `?szene=brauhaus`, Tests `tests/schicht.test.mjs`
+
+## Schwierigkeit: Spielerzahl × Brauhaus (`STUFE`, `stufe()` in `kneipe.js`, Namen `BRAUHAUS` in `sim/data.js`)
+
+Ziele: Nr. 1 allein ist leicht. Jeder Mitspieler und jedes weitere Brauhaus macht es schwerer. Jedes neue Brauhaus bekommt die kleinste freie Nummer `b.nr`, ab Nr. 6 bleibt es gleich schwer. Beliebtheit +25 % je Nummer. Ab 3 Spielern zwei Zapfstellen.
+
+Sterne-Grenzen (Punkte für 1 / 2 / 3 ⭐):
+
+| Haus | 1 Spieler | 2 | 3 | 4 |
+|---|---|---|---|---|
+| 1 | 90 / 200 / 330 | 160 / 360 / 590 | 300 / 660 / 1090 | 410 / 900 / 1490 |
+| 2 | 100 / 230 / 370 | 170 / 390 / 640 | 310 / 700 / 1150 | 420 / 940 / 1540 |
+| 3 | 110 / 250 / 420 | 190 / 420 / 690 | 330 / 740 / 1220 | 440 / 970 / 1600 |
+| 4 | 130 / 280 / 460 | 200 / 450 / 740 | 350 / 780 / 1290 | 450 / 1010 / 1660 |
+| 6 | 150 / 330 / 540 | 230 / 500 / 830 | 390 / 860 / 1420 | 490 / 1080 / 1780 |
+
+Gemessen mit Testspielern (`node tools/testspieler.mjs 40`): Durchschnitt Sterne und Gäste, die sauer gehen. Reaktionszeit und Absprache sind Annahmen, Zapfzeiten an der echten Nahansicht gemessen. Ersetzt keine echten Spieler.
+
+| Typ | Haus | 1 Spieler | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Anfänger | 1 | 2.4 ⭐ · 1.0 😠 | 2.0 ⭐ · 5.6 😠 | 1.9 ⭐ · 8.2 😠 | 1.6 ⭐ · 10.8 😠 |
+| Anfänger | 2 | 2.1 ⭐ · 1.6 😠 | 1.9 ⭐ · 9.3 😠 | 1.7 ⭐ · 12.6 😠 | 1.3 ⭐ · 15.2 😠 |
+| Anfänger | 3 | 1.9 ⭐ · 3.3 😠 | 1.7 ⭐ · 12.9 😠 | 1.4 ⭐ · 16.0 😠 | 1.2 ⭐ · 19.6 😠 |
+| Anfänger | 4 | 1.8 ⭐ · 4.6 😠 | 1.4 ⭐ · 16.4 😠 | 1.0 ⭐ · 20.6 😠 | 1.1 ⭐ · 25.2 😠 |
+| Anfänger | 6 | 1.2 ⭐ · 7.9 😠 | 1.0 ⭐ · 25.0 😠 | 1.0 ⭐ · 27.4 😠 | 1.0 ⭐ · 33.2 😠 |
+| Gelegentlich | 1 | 2.9 ⭐ · 0.5 😠 | 2.8 ⭐ · 3.4 😠 | 2.1 ⭐ · 5.8 😠 | 2.0 ⭐ · 7.0 😠 |
+| Gelegentlich | 2 | 2.7 ⭐ · 1.3 😠 | 2.4 ⭐ · 6.1 😠 | 2.0 ⭐ · 8.6 😠 | 2.0 ⭐ · 8.5 😠 |
+| Gelegentlich | 3 | 2.4 ⭐ · 2.3 😠 | 2.3 ⭐ · 8.4 😠 | 2.0 ⭐ · 11.9 😠 | 1.9 ⭐ · 12.9 😠 |
+| Gelegentlich | 4 | 2.1 ⭐ · 3.1 😠 | 2.0 ⭐ · 11.8 😠 | 2.0 ⭐ · 13.7 😠 | 1.8 ⭐ · 15.6 😠 |
+| Gelegentlich | 6 | 1.9 ⭐ · 6.3 😠 | 1.8 ⭐ · 18.4 😠 | 1.5 ⭐ · 20.9 😠 | 1.4 ⭐ · 24.5 😠 |
+| Geübt | 1 | 3.0 ⭐ · 0.1 😠 | 3.0 ⭐ · 1.3 😠 | 3.0 ⭐ · 4.1 😠 | 2.9 ⭐ · 4.3 😠 |
+| Geübt | 2 | 3.0 ⭐ · 0.5 😠 | 3.0 ⭐ · 3.0 😠 | 2.9 ⭐ · 5.8 😠 | 2.7 ⭐ · 7.0 😠 |
+| Geübt | 3 | 3.0 ⭐ · 1.3 😠 | 3.0 ⭐ · 5.3 😠 | 2.8 ⭐ · 8.8 😠 | 2.4 ⭐ · 9.3 😠 |
+| Geübt | 4 | 3.0 ⭐ · 1.9 😠 | 3.0 ⭐ · 7.8 😠 | 2.5 ⭐ · 11.1 😠 | 2.3 ⭐ · 11.8 😠 |
+| Geübt | 6 | 2.7 ⭐ · 4.6 😠 | 2.6 ⭐ · 13.9 😠 | 2.0 ⭐ · 16.3 😠 | 2.0 ⭐ · 16.3 😠 |
+
+## Sprüche
+
+`public/schaenke/sprueche.js`, nach Anlass. Höchstens einer alle 2,5 s (eilige nach 1 s).
+
+## Netz
+
+- Das Handy des Köbes rechnet und schickt 10×/s ein Bild (≤ ~4 kB) an die Mitspieler. Mitspieler schicken ihren Platz (laufen ohne Verzögerung) und nummerierte Handlungen, bis sie bestätigt sind.
+- Mitspieler weg: nach 8 s ohne Nachricht frei gegeben (Zapfstelle, Gläser, Kranz), kommt er wieder, spielt er weiter. Köbes weg: nach 15 s Ende, die Schicht zählt nicht.
 
 Einführung beim ersten Start: `einfuehrung.js` (Uhr steht, ein Gast, Pfeil; `localStorage.ek_schicht_tut`).
 

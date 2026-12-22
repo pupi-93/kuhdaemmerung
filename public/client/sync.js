@@ -8,6 +8,7 @@ import {music} from '../music.js';
 import {reloadNew} from './net.js';
 import {snd} from '../sfx.js';
 import {theke} from './theke.js';
+import {onKn} from './brauhaus.js';
 import {jagdUI,jagdSchmuck} from './jagd.js';
 export function onMsg(m){
  if(m.t==='sleep'){C.asleep=true;netMsg(m.m);return}
@@ -18,6 +19,7 @@ export function onMsg(m){
  if(m.t==='err'){showStart(m.m);C.net=null;return}
  if(m.t==='lobby'){C.lobby=m;if(!m.started)showLobby();return}
  if(m.t==='bird'){const o=OB.get(m.s);OB.set(m.s,{a:o?o.b:m.b,b:m.b,t:performance.now()});return} /* a→b weich überblenden */
+ if(m.t==='kn'){onKn(m);return}
  if(m.t==='s')onSnap(m);
 }
 export const bObj=a=>{const k=BK[a[1]];return{id:a[0],k,x:a[2],y:a[3],s:BUILD[k].s,hp:a[4],max:a[5],lv:a[6],res:a[7],wk:a[8],prog:a[9],st:a[10],ok:a[11]}};
@@ -60,7 +62,7 @@ export function onSnap(m){
  for(const [to,t,h] of m.ev){if(to>=0&&to!==C.me)continue;if(t){say(names(t));evSound(t)}if(h){C.histQ.push(h);snd.play('goal')}}
  const s={ts:m.ts,sp:m.sp,paused:m.paused,pop:m.pop,force:m.force,jobs:m.jobs,st:m.st,val:m.val,dem:m.dem,hunger:m.hunger,ms:m.ms,era:m.era,roles:m.roles,wall:m.wall,evs:m.evs,regs,kp:m.kp||(C.S&&C.S.kp)||null,jg:m.jg||(C.S&&C.S.jg)||{g:{},r:{},w:{}},km:m.km??50,rep:m.rep||{},qs:m.qs||{},
   pr:m.pr?{x:m.pr[0],y:m.pr[1],cd:m.pr[2],mv:m.pr[3],fx:m.pr[4]}:null,ord:new Map((m.ord||[]).map(([i,o])=>[i,o.map(([d,t])=>[DK[d],t])])),fame:m.fame??30,
-  tv:new Map((m.tv||[]).map(([i,mo,c,v,l,kz,sc])=>[i,{mood:mo,combo:c,verz:v,lied:l,kz:[...(kz||'')].map(d=>+d/9),sc:sc||0}]))};
+  tv:new Map((m.tv||[]).map(([i,mo,c,v,l,kz,sc,nr])=>[i,{mood:mo,combo:c,verz:v,lied:l,kz:[...(kz||'')].map(d=>+d/9),sc:sc||0,nr:nr||0}]))};
  const last=C.snaps[C.snaps.length-1];
  if(last&&last.ts>=s.ts)C.snaps[C.snaps.length-1]=s;else C.snaps.push(s);
  if(C.snaps.length>30)C.snaps.shift();

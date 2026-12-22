@@ -1,5 +1,5 @@
 /* Ewig Kölle – Schnappschüsse fürs Netz, Speichern und Laden. */
-import {BK,DK,GOODS,H,PAVE,PFL,RK,ROAD,W,id} from './data.js';
+import {kneipe,BK,DK,GOODS,H,PAVE,PFL,RK,ROAD,W,id} from './data.js';
 import {OFF,OLD,genMap} from './map.js';
 import {E,G,pop,setG,use} from './state.js';
 import {flood} from './events.js';
@@ -22,8 +22,8 @@ export function snapshot(state,full){
   pr:[r2(G.pr.x),r2(G.pr.y),Math.ceil(G.pr.cd),G.pr.path.length?1:0,G.pr.fx],
   kp:full||G.camp?._d?G.camp:undefined,
   jg:G.jg&&Object.keys(G.jg).length||full||G._jgW||Math.floor(G.time/5)!==Math.floor((G.time-.1)/5)?jgSnap():undefined, /* Jagd-Minigame, einmal mehr nach dem Ende */
-  ord:G.blds.filter(b=>b.k==='tavern'&&b.ord&&b.ord.length).map(b=>[b.id,b.ord.map(o=>[DK.indexOf(o.d),Math.ceil(o.t)])]),
-  tv:G.blds.filter(b=>b.k==='tavern').map(b=>[b.id,Math.round(b.mood??50),b.combo||0,Math.max(0,Math.ceil(((b.cd||{}).verz||0)-G.time)),Math.max(0,Math.ceil(((b.cd||{}).lied||0)-G.time)),(b.kz||[]).map(q=>Math.round(q*9)).join(''),Math.max(0,Math.ceil((b.sc||0)-G.time))]),
+  ord:G.blds.filter(b=>kneipe(b.k)&&b.ord&&b.ord.length).map(b=>[b.id,b.ord.map(o=>[DK.indexOf(o.d),Math.ceil(o.t)])]),
+  tv:G.blds.filter(b=>kneipe(b.k)).map(b=>[b.id,Math.round(b.mood??50),b.combo||0,Math.max(0,Math.ceil(((b.cd||{}).verz||0)-G.time)),Math.max(0,Math.ceil(((b.cd||{}).lied||0)-G.time)),(b.kz||[]).map(q=>Math.round(q*9)).join(''),Math.max(0,Math.ceil((b.sc||0)-G.time)),...(b.k==='brauhaus'?[b.nr||1]:[])]),
   evs:{flood:G.evs.flood>G.time?1:0,blight:G.evs.blight>G.time?Math.ceil(G.evs.blight-G.time):0,trader:G.evs.trader>G.time?Math.ceil(G.evs.trader-G.time):0,tradeAt:G.evs.tradeAt,raid:G.evs.raid?1:0,fert:G.evs.fert>G.time?1:0,fest:G.evs.fest>G.time?Math.ceil(G.evs.fest-G.time):0,festCool:G.evs.festCool>G.time?Math.ceil(G.evs.festCool-G.time):0,next:Math.ceil(G.evT-G.time)},
   u:G.regs.map(r=>[r.id,r.side,r.owner,r2(r.x),r2(r.y),r.men,r.max,r2(r.fx),r2(r.fy),(r.form==='wedge'?1:0)+(r.st?2*(r.st==='agg'?1:2):0),Math.round(r.morale),r.rout,r.eng?1:0,r.hit?1:0,...(r.reit?[1]:[])]),
   ev:full?[]:G.ev,...(G._ar&&G._ar.length?{ar:G._ar}:{})};

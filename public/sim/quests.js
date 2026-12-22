@@ -1,11 +1,12 @@
 /* Ewig Kölle – Aufgaben je Rolle. */
-import {BRIDGE,BUILD,GATE,RK,ROAD,ROLES,WALL,costStr} from './data.js';
+import {kneipe,BRIDGE,BUILD,GATE,RK,ROAD,ROLES,WALL,costStr} from './data.js';
 import {G,pop,qv,say} from './state.js';
 import {tavern} from './koebes.js';
 import {kampagne} from './kampagne.js';
 
 /* ---------- Aufgaben je Rolle (gehören der Rolle, nicht dem Spieler) ---------- */
 export const cntB=k=>G.blds.filter(b=>b.k===k).length;
+const kn=()=>G.blds.some(b=>kneipe(b.k));
 export const cntT=(...t)=>G.tt.reduce((n,v)=>n+(t.includes(v)?1:0),0);
 export const huts=()=>G.blds.filter(b=>b.k==='hut');
 export const newB=(r,list)=>({r,t:q=>`Baue ${BUILD[q.a].i} ${BUILD[q.a].n}`,m:q=>cntB(q.a),mk:()=>{const a=list.find(k=>!cntB(k)&&(k!=='altar'||G.st.roman>=20));return a&&{a,n:1}},rw:{wood:30,stone:10}});
@@ -28,13 +29,13 @@ export const QUEST={
  p_heal:{r:'priester',t:q=>`Heile ${q.n} Soldaten`,m:()=>qv('heal'),mk:()=>G.regs.some(r=>r.side===0)&&{n:4},rw:{stone:15}},
  p_new:newB('priester',['well','altar']),
  p_water:{r:'priester',abs:1,t:q=>`Wasser für ${q.n} % der Häuser`,m:()=>Math.round(G.val.health*100),mk:()=>cntB('well')&&G.val.health<.95&&{n:Math.min(100,up(G.val.health*100,20))},rw:{clay:15}},
- k_new:newB('koebes',['tavern']),
- k_serve:{r:'koebes',t:q=>`Bediene ${q.n} Gäste`,m:()=>qv('serve'),mk:()=>cntB('tavern')&&{n:5},rw:{grain:15,wood:15}},
- k_streak:{r:'koebes',abs:1,t:q=>`${q.n} Gäste in Folge richtig bedienen`,m:()=>qv('streak'),mk:()=>cntB('tavern')&&{n:4},rw:{roman:3}},
- k_krone:{r:'koebes',t:q=>`Zapfe ${q.n} Kölsch mit schönem Krönchen`,m:()=>qv('krone'),mk:()=>cntB('tavern')&&{n:4},rw:{wood:20,clay:10}},
- k_runde:{r:'koebes',t:()=>'Schmeiß eine Runde',m:()=>qv('runde'),mk:()=>cntB('tavern')&&{n:1},rw:{grain:20}},
- k_fame:{r:'koebes',abs:1,t:q=>`Bring Kölns ⭐ Beliebtheit auf ${q.n} %`,m:()=>Math.round(G.fame),mk:()=>cntB('tavern')&&G.fame<95&&{n:Math.min(100,up(G.fame,15))},rw:{roman:4,wood:20}},
- k_beer:{r:'koebes',abs:1,t:q=>`Lagere ${q.n} 🍺 Bier`,m:()=>G.st.beer,mk:()=>cntB('tavern')&&{n:up(G.st.beer,10)},rw:{fish:25}},
+ k_new:newB('koebes',['tavern','brauhaus']),
+ k_serve:{r:'koebes',t:q=>`Bediene ${q.n} Gäste`,m:()=>qv('serve'),mk:()=>kn()&&{n:5},rw:{grain:15,wood:15}},
+ k_streak:{r:'koebes',abs:1,t:q=>`${q.n} Gäste in Folge richtig bedienen`,m:()=>qv('streak'),mk:()=>kn()&&{n:4},rw:{roman:3}},
+ k_krone:{r:'koebes',t:q=>`Zapfe ${q.n} Kölsch mit schönem Krönchen`,m:()=>qv('krone'),mk:()=>kn()&&{n:4},rw:{wood:20,clay:10}},
+ k_runde:{r:'koebes',t:()=>'Schmeiß eine Runde',m:()=>qv('runde'),mk:()=>kn()&&{n:1},rw:{grain:20}},
+ k_fame:{r:'koebes',abs:1,t:q=>`Bring Kölns ⭐ Beliebtheit auf ${q.n} %`,m:()=>Math.round(G.fame),mk:()=>kn()&&G.fame<95&&{n:Math.min(100,up(G.fame,15))},rw:{roman:4,wood:20}},
+ k_beer:{r:'koebes',abs:1,t:q=>`Lagere ${q.n} 🍺 Bier`,m:()=>G.st.beer,mk:()=>kn()&&{n:up(G.st.beer,10)},rw:{fish:25}},
  /* Jäger (Jagd-Minigame, sim/jagdgang.js) */
  j_new:newB('jaeger',['jaeger','schneider']),
  j_tiere:{r:'jaeger',t:q=>`Erlege ${q.n} Tiere bei der Jagd`,m:()=>qv('jagd'),mk:()=>cntB('jaeger')&&{n:10},rw:{wood:30}},

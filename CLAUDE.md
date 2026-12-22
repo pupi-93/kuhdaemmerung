@@ -39,7 +39,8 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `panel.js` | Menü unten (`ui()`), obere Leiste |
 | `roles.js` | Rollen-Übersicht, Rollenleiste |
 | `screens.js` | Start, Lobby, Ziele, Geschichte |
-| `theke.js` | Theke des Köbes (dazu `public/zapf.js`) |
+| `theke.js` | Theke des Köbes (Stimmung, Verzällche, Lied) |
+| `brauhaus.js` | Schicht im Brauhaus starten, Lobby für 1–4 Spieler (Minispiel: `public/schaenke/`, siehe `docs/SCHAENKE.md`) |
 | `input.js` | Antippen, Gesten, Hotkeys |
 | `dnd.js` | Drag & Drop aus dem Baumenü |
 | `fly.js` | Vogelflug (dazu `public/bird.js`, `public/gyro.js`) |
@@ -62,6 +63,7 @@ Regeln: Eine Datei bleibt unter ~400 Zeilen, sonst teilen. Veränderliche Client
 | `UPDATE=1 npm test` | Fingerabdruck neu schreiben – **nur** wenn sich der Spielablauf absichtlich ändert (Balance, Regeln). Im Commit sagen, warum |
 | `npm run test:browser` | Rauchtest in Chromium: Solo mit CCAA-Stand, Menüs, Theke, Vogelflug, keine Konsolenfehler. `SHOT=bild.png` speichert ein Bild |
 | `npm run test:episode1` | Episode 1 bleibt spielbar: alter Code (Commit `c5d9543`) lädt den Endstand `saves/episode-1-ende.json` und startet neu. Spielen: `npm run episode1`, siehe `docs/EPISODE-1.md` |
+| `node tools/testspieler.mjs 12` | Balance der Schicht: Testspieler (Anfänger bis geübt) spielen alle Brauhäuser zu 1–4 |
 | `npm run serve` | lokal spielen (Solo) auf http://localhost:8787, Szenen mit `/?szene=<name>` |
 
 Reine Umbauten (Aufteilen, Aufräumen) dürfen den Fingerabdruck **nicht** ändern.

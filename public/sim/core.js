@@ -1,5 +1,5 @@
 /* Ewig Kölle – Neues Spiel und ein Simulationsschritt (tick). */
-import {DT,H,KOEBES,VERSION,W} from './data.js';
+import {kneipe,DT,H,KOEBES,VERSION,W} from './data.js';
 import {E,G,IDX,addB,rnd,say,setG,setIDX,use} from './state.js';
 import {OFF,genMap} from './map.js';
 import {produce,staff} from './economy.js';
@@ -44,13 +44,13 @@ export function tick(state){
  G.trips=G.trips.filter(t=>!t.done);
  for(const r of [...G.regs])if(r.men>0)moveReg(r,dt);
  combat(dt);flood(dt);
- priestStep(dt);for(const b of G.blds)if(b.k==='tavern')tavern(b,dt);
+ priestStep(dt);for(const b of G.blds)if(kneipe(b.k))tavern(b,dt);
  if((G.t1+=dt)>=1){G.t1=0;staff();houses(1);strassen(1);fameStep();milestones();quests()}
  if((G.t10+=dt)>=10){G.t10=0;eat()}
  if(Math.floor(G.time/2.5)!==Math.floor((G.time-dt)/2.5))immigrate();
  if(G.time>=G.evT)nextEvent();
  if(G.evs.raidAt&&G.time>=G.evs.raidAt)startRaid();
  if(G.evs.trader&&G.evs.trader<G.time){G.evs.trader=0;say('🍷 Der Händler zieht weiter.')}
- if((G.kbT=(G.kbT??200)-dt)<=0){G.kbT=rnd(180,360);if(G.blds.some(b=>b.k==='tavern'&&b.wk))say('🍺 Köbes: „'+KOEBES[(Math.random()*KOEBES.length)|0]+'“')}
+ if((G.kbT=(G.kbT??200)-dt)<=0){G.kbT=rnd(180,360);if(G.blds.some(b=>kneipe(b.k)&&b.wk))say('🍺 Köbes: „'+KOEBES[(Math.random()*KOEBES.length)|0]+'“')}
  if((G.cowT-=dt)<=0){G.cowT=rnd(500,900);say(G.wallN?'🐄 Eine Kuh ist auf den Wall geklettert und muht Richtung Deutz. Niemand weiß, warum.':'🐄 Muuuh. Eine Kuh bestaunt den Rhein. Sie wird hier noch lange bleiben.')}
 }
