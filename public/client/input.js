@@ -93,6 +93,8 @@ export function hotkey(e){
  const b=[...document.querySelectorAll('#btns button')].find(x=>x.dataset.hk===k&&!x.disabled);
  if(!b)return false;b.click();return true;
 }
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(!e.repeat&&hotkey(e)){e.preventDefault();return}keys.add(e.code);if(flying()&&/^(Arrow|Space)/.test(e.code))e.preventDefault()});
+/* Schicht oder Kranz-Probe offen: Tasten gehören dem Minispiel, die Stadt dahinter hört weg */
+const minispiel=()=>!!document.querySelector('#schicht,#probe');
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||minispiel())return;if(!e.repeat&&hotkey(e)){e.preventDefault();return}keys.add(e.code);if(flying()&&/^(Arrow|Space)/.test(e.code))e.preventDefault()});
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
