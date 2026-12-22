@@ -54,13 +54,28 @@ for(const sz of szenen){
  if(sz==='hier-bauen'){const rd=()=>p.locator('#rad .rd').count();
   await p.locator('#rad .cx').tap();await p.waitForTimeout(400);if(await rd())errs.push('[hier-bauen] ✕ schließt den Kreis nicht');
   await p.touchscreen.tap(200,400);await p.waitForTimeout(400);if(!await rd())errs.push('[hier-bauen] Antippen: Kreis bleibt nicht offen')}
- /* Gebäude bleibt nach dem Bauen gewählt; ✓ Fertig führt in die Gebäude-Liste */
+ /* Gebäude bleibt nach dem Bauen gewählt; ↩ Zurück führt in die Gebäude-Liste */
  if(sz==='weiterbauen'){const n=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js');return{n:[...C.BL.values()].filter(b=>b.k==='lager').length,mode:C.mode,menu:C.menu}});
   const baue=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js'),{placeErr}=await import('/client/view.js'),{placeGhost}=await import('/client/input.js'),l=[...C.BL.values()].find(b=>b.k==='lager');
    for(let r=2;r<30;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(!placeErr('lager',l.x+x,l.y+y)){C.gh={k:'lager',x:l.x+x,y:l.y+y};placeGhost();return}});
   const a=await n();for(let i=0;i<2;i++){await baue();await p.waitForTimeout(1200)}const b=await n();
   if(b.n!==a.n+2||b.mode!=='lager')errs.push('[weiterbauen] Gebäude bleibt nicht gewählt: '+JSON.stringify([a,b]));
-  await p.locator('#btns button:has-text("Fertig")').click();const c=await n();if(c.mode||c.menu!=='build')errs.push('[weiterbauen] Fertig führt nicht zur Liste')}
+  await p.locator('#btns button:has-text("Zurück")').click();const c=await n();if(c.mode||c.menu!=='build')errs.push('[weiterbauen] Zurück führt nicht zur Liste')}
+ /* Baumenü: Tippen daneben und ✕ schließen ganz; nach dem Bauen (Tippen, Ziehen, Kreis) bleibt das Gebäude in der Hand */
+ if(sz==='baumenue'){const z=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js');return{offen:document.getElementById('panel').classList.contains('on'),mode:C.mode,sel:!!C.sel,spot:!!C.spot,x:document.getElementById('menuBtn').textContent}});
+  const soll=async(was,o)=>{await p.waitForTimeout(350);const i=await z();for(const k in o)if(i[k]!==o[k])errs.push(`[baumenue] ${was}: ${JSON.stringify(i)}`)};
+  const zu={offen:false,mode:null,sel:false,spot:false,x:'☰'},hof=p.locator('#btns button:has-text("Speicher")'),liste=async()=>{await p.locator('#menuBtn').click();await p.locator('#btns button:has-text("Gebäude")').click()};
+  await p.touchscreen.tap(200,300);await soll('Tippen daneben schließt nicht',zu);
+  await liste();await hof.tap();await soll('Gebäude wählen',{offen:true,mode:'lager',x:'✕'});
+  if(dir)await p.screenshot({path:`${dir}/${sz}-leiste.png`});
+  await p.touchscreen.tap(200,300);await soll('nach dem Bauen',{offen:true,mode:'lager',x:'✕'});
+  await p.locator('#menuBtn').click();await soll('✕ schließt nicht alles',zu);
+  await liste();const b=await p.evaluate(()=>{const e=[...document.querySelectorAll('#btns button')].find(e=>e.textContent.includes('Speicher'));e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return{x:r.x,y:r.y}});await p.mouse.move(b.x+30,b.y+30);await p.mouse.down();await p.mouse.move(b.x+30,b.y-60,{steps:4});await p.mouse.move(150,300,{steps:4});await p.mouse.up();await soll('nach dem Ziehen',{offen:true,mode:'lager'});
+  await p.locator('#btns button:has-text("Zurück")').click();await soll('Zurück',{offen:true,mode:null});await p.locator('#menuBtn').click();await soll('✕ in der Liste',zu);
+  await liste();await p.locator('#btns button:has-text("Zurück")').click();await p.locator('#btns button:has-text("Weg")').first().click();await soll('Weg wählen',{offen:true,mode:'road',x:'✕'});
+  if(dir)await p.screenshot({path:`${dir}/${sz}-weg.png`});
+  await p.mouse.move(200,300);await p.mouse.down();await p.mouse.move(200,360,{steps:4});await p.mouse.up();await p.waitForTimeout(300);if(dir)await p.screenshot({path:`${dir}/${sz}-plan.png`});
+  await p.locator('#menuBtn').click();await soll('✕ im Plan',zu)}
  /* Menüsteuerung: nur ☰ = kein Kreis; nur Karte = kein ☰, dafür „Mehr“ im Kreis */
  if(sz==='steuerung'){const rd=()=>p.locator('#rad .rd').count(),um=async k=>{await p.locator(`[data-steuer=${k}]`).click();await p.locator('#gfxX').click();await p.waitForTimeout(300);await p.touchscreen.tap(190,185);await p.waitForTimeout(400)};
   await um('menu');if(await rd())errs.push('[steuerung] ☰: Kreis geht trotzdem auf');if(!await p.locator('#menuBtn').isVisible())errs.push('[steuerung] ☰ fehlt');

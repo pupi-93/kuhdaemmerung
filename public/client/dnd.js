@@ -3,7 +3,7 @@ import {$,C,say} from './common.js';
 import {BUILD,costStr} from '../sim.js';
 import {LIFT,cam,cv,ghostAt,placeErr} from './view.js';
 import {placeGhost} from './input.js';
-import {ui} from './panel.js';
+import {setMode,ui} from './panel.js';
 /* ---------- Gebäude per Drag & Drop aus dem Baumenü ---------- */
 C.dnd=null;C.dndDone=false;C.edge=null;C.edgeT=0;
 export function dndStart(e,k,fn){
@@ -20,7 +20,9 @@ export function dndInfo(){
 addEventListener('pointermove',e=>{
  if(!C.dnd||e.pointerId!==C.dnd.id)return;
  if(!C.dnd.on&&Math.hypot(e.clientX-C.dnd.x0,e.clientY-C.dnd.y0)<12)return;
- if(!C.dnd.on){C.dnd.on=true;C.mode=C.dnd.k;C.menu='build';C.sel=null}
+ /* in der Leiste blättert quer wischen, nur hochziehen nimmt das Gebäude */
+ if(!C.dnd.on&&C.mode&&Math.abs(e.clientX-C.dnd.x0)>C.dnd.y0-e.clientY){C.dnd=null;return}
+ if(!C.dnd.on){C.dnd.on=true;C.dnd.vor=C.mode;C.mode=C.dnd.k;C.sel=null}
  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
  if(px>=0&&py>=0&&px<=r.width&&py<=r.height){C.gh=ghostAt(px,py,C.dnd.k,C.dnd.touch?LIFT:0);C.edge=[px,py]}else{C.gh=null;C.finger=null;C.edge=null}
  $('info').textContent=dndInfo();
@@ -29,8 +31,8 @@ export const dndEnd=e=>{
  if(!C.dnd||e.pointerId!==C.dnd.id)return;
  const was=C.dnd;C.dnd=null;C.edge=null;
  if(was.on){C.dndDone=true;setTimeout(()=>C.dndDone=false,400);
-  if(C.gh&&e.type==='pointerup')placeGhost(false);
-  else{C.gh=null;C.finger=null;C.mode=null;say('Abgebrochen: zum Bauen auf der Karte loslassen.')}}
+  if(C.gh&&e.type==='pointerup'){setMode(was.k);placeGhost()}
+  else{C.gh=null;C.finger=null;C.mode=was.vor;say('Abgebrochen: zum Bauen auf der Karte loslassen.')}}
  else if(e.type==='pointerup'){
   /* Antippen: hier auswählen, den nachfolgenden Klick schlucken –
      sonst trifft er nach dem Neuaufbau des Menüs evtl. den Nachbarknopf */

@@ -48,15 +48,19 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
  if(C.spot&&!C.mode&&!C.sel){info=spotButtons(add,addB,addP)}
  else if(C.mode){
   const d=BUILD[C.mode]||PAINT[C.mode];
-  if(BUILD[C.mode]&&!d.line)info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):`${d.i} ${d.n}: antippen oder mit dem Finger schieben, die Vorschau zeigt den Platz. Loslassen baut, danach gleich das nächste. ${d.d||''}`;
+  if(BUILD[C.mode]&&!d.line)info=C.gh?(placeErr(C.gh.k,C.gh.x,C.gh.y)||`✓ ${d.n} hier loslassen`):can(st,d.cost)?`${d.i} ${d.n}: Karte antippen baut, so oft du willst. ${d.d||''}`:`${d.i} ${d.n}: ❗ Rohstoffe reichen gerade nicht (${costStr(d.cost)}).`;
   else if(C.paint)info=`${d.i} ${C.paint.cells.filter(c=>paintOk(C.mode,c)).length} Felder${Object.keys(d.cost).length?' · je '+costStr(d.cost):''} – loslassen zum Planen`;
   else if(planCells().length){const n=planCells().length,c=planCost();info=`${d.i} ${n} Felder geplant${Object.keys(c).length?' · '+costStr(c):''}${can(st,c)?'':' · ❗ reicht nicht für alle'} – weiter ziehen, bauen oder verwerfen`}
   else info=`${d.i} ${d.n}: mit dem Finger ziehen. ${d.d} Zwei Finger verschieben die Karte.`;
   if((PAINT[C.mode]||d.line)&&C.plan&&C.plan.segs.length){const c=planCost();
    add(`✓ ${C.mode==='clear'?'Abreißen':'Bauen'}`,Object.keys(c).length?costStr(c):`${planCells().length} Felder`,()=>{const cells=planCells();if(cells.length){if(d.line)for(const x of cells.slice(0,Math.min(80,...Object.entries(d.cost).map(([g,v])=>Math.floor(st[g]/v)))))cmd({c:'build',k:C.mode,x:x%W,y:x/W|0});else cmd({c:'paint',k:C.mode,cells});snd.play('paint')}C.plan=null},!planCells().length);
    add('↶ Rückgängig','letzter Zug',()=>{C.plan.segs.pop()});
-   add('✕ Verwerfen','nichts bauen',modeEnd);
-  }else add('✓ Fertig',BUILD[C.mode]?'zur Liste':'',modeEnd);
+   add('🗑️ Verwerfen','neu planen',()=>C.plan=null);
+  }else{ /* die Auswahl bleibt als Leiste offen: gleich weiterbauen oder direkt wechseln */
+   add('↩ Zurück',BUILD[C.mode]?'alle Gebäude':'Menü',modeEnd);
+   if(BUILD[C.mode])buildList(addB,'');
+   else for(const k of FLAECHEN)if(broleOf(k)===(myRole()||'bau'))addP(k,k==='clear'?'':costStr(PAINT[k].cost),()=>k===C.mode?modeEnd():setMode(k),false,k===C.mode);
+  }
  }else if(o&&C.sel.t==='p'){
   const L=RL('priester');
   info=L?`🔥 Der Priester. ${L}`:'🔥 Priester · Boden oder Haus antippen: er geht hin, auch in Häuser hinein, und segnet die Familie. Soldaten in seiner Nähe heilt er.';
@@ -101,9 +105,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   info='Gebäude auf die Karte ziehen oder antippen. Kreise zeigen, wie weit es versorgt.';
   const others=RK.filter(r=>r!==(myRole()||'bau')&&BK.some(k=>!BUILD[k].auto&&broleOf(k)===r));
   info+=` Weitere Gebäude bauen: ${others.map(r=>ROLES[r].i+' '+ROLES[r].n).join(', ')}.`;
-  for(const [k,d] of Object.entries(BUILD).sort((a,b)=>BGRP.indexOf(BGR[a[0]])-BGRP.indexOf(BGR[b[0]]))){if(d.auto||broleOf(k)!==(myRole()||'bau'))continue;const once=d.ms&&[...C.BL.values()].some(b=>b.k===k);
-   grp=BGR[k];addB(k,once?'✅ gebaut':costStr(d.cost),()=>{C.mode=k;C.menu=null},once||!can(st,d.cost))}
-  grp='';add('↩ Zurück','',()=>C.menu=null);
+  buildList(addB,k=>grp=BGR[k]);grp='';add('↩ Zurück','',()=>C.menu=null);
  }else if(C.menu==='mil'){
   const own=C.R.regs.filter(r=>r.side===0),foe=C.R.regs.filter(r=>r.side===1);
   info=(foe.length?`⚔️ ${foe.length} Kriegerhaufen der Germanen auf der Karte!`:'Regimenter stellst du am 🛡️ Wachposten auf.')+(RL('feld')?` Befehlen kann nur der ${ROLES.feld.i} ${ROLES.feld.n}; hier siehst du nur.`:'');
@@ -120,9 +122,9 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   const role=myRole()||'bau',bl=[...C.BL.values()];
   if(C.menuOpen){
   grp='🏗️ Bauen';
-  for(const k of ['road','pave','zone'])if(broleOf(k)===role)addP(k,costStr(PAINT[k].cost)+(k!=='zone'?' je Feld':''),()=>{C.mode=k;C.sel=null});
+  for(const k of ['road','pave','zone'])if(broleOf(k)===role)addP(k,costStr(PAINT[k].cost)+(k!=='zone'?' je Feld':''),()=>setMode(k));
   if(BK.some(k=>!BUILD[k].auto&&broleOf(k)===role))add('🏗️ Gebäude',BK.filter(k=>!BUILD[k].auto&&broleOf(k)===role).map(k=>BUILD[k].i).join(''),()=>C.menu='build');
-  for(const k of ['wall','dike','clear'])if(broleOf(k)===role)addP(k,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>{C.mode=k;C.sel=null});
+  for(const k of ['wall','dike','clear'])if(broleOf(k)===role)addP(k,k==='clear'?'':costStr(PAINT[k].cost)+' je Feld',()=>setMode(k));
   if(role==='priester')add('🔥 Priester',C.S.pr&&C.S.pr.cd?`Segen in ${C.S.pr.cd}s`:'segnen und heilen',()=>{C.sel={t:'p',id:'pr'};if(C.R&&C.R.pr)focus(C.R.pr.x,C.R.pr.y)});
   if(role==='koebes'){const tv=bl.filter(b=>kneipe(b.k)),n=tv.reduce((a,b)=>a+(C.S.ord.get(b.id)||[]).length,0);
    add('🍺 Theke',tv.length?`${n} Gäste warten`:'noch keine',()=>openTheke((tv.find(b=>(C.S.ord.get(b.id)||[]).length)||tv.find(b=>b.k==='brauhaus')||tv[0]).id),!tv.length,n>0)}
@@ -162,25 +164,45 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
  const key=C.steuer+info+sh+(radial?'R'+C.radAt:'-')+showPanel+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
  if(key===C.lastUI)return;C.lastUI=key;
  $('info').textContent=info;
- $('menuBtn').textContent=C.menuOpen?'✕':'☰';$('menuBtn').style.display=C.steuer==='pin'&&!C.menuOpen?'none':'';$('cityBtn').textContent=C.cityOpen?'✕':'🏛️';
+ const zu=showPanel&&!C.cityOpen;/* ✕ steht nur da, wo es auch alles schließt */
+ $('menuBtn').textContent=zu?'✕':'☰';$('menuBtn').style.display=C.steuer==='pin'&&!zu?'none':'';$('cityBtn').textContent=C.cityOpen?'✕':'🏛️';
  $('stat').innerHTML=sh;$('stat').classList.toggle('big',big);
  $('panel').classList.toggle('on',showPanel);document.body.classList.toggle('pon',showPanel);
  const rad=$('rad');rad.textContent='';
  if(radial)placeRadial(rad,B);
- const box=$('btns');box.textContent='';box.className=C.cityOpen&&!C.menuOpen&&!C.menu&&!C.mode&&!C.sel&&!C.spot?'strip':'';
+ const box=$('btns');box.textContent='';box.className=C.mode?'strip bau':C.cityOpen&&!C.menuOpen&&!C.menu&&!C.sel&&!C.spot?'strip':'';
  if(showPanel){let lg='';for(const b of B){if(b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;box.appendChild(mkBtn(b,''))}}
+ /* neu gewähltes Werkzeug in die Mitte der Leiste holen */
+ if(C.mode!==C.lastMode){C.lastMode=C.mode;const a=C.mode&&box.querySelector('button.on');if(a)box.scrollLeft=a.offsetLeft-(box.clientWidth-a.offsetWidth)/2}
 }
-/* Bauen beenden: nach einem Gebäude zurück in die Gebäude-Liste, nach einer Fläche Menü zu */
-export function modeEnd(){if(BUILD[C.mode]){C.menu='build';C.menuOpen=true}C.mode=null;C.paint=null;C.gh=null;C.plan=null}
+const FLAECHEN=['road','pave','zone','wall','dike','clear'];
+/* Gebäude der eigenen Rolle: als Liste (Menü „Gebäude“) und als Leiste, solange eins gewählt ist */
+function buildList(addB,grp){
+ for(const [k,d] of Object.entries(BUILD).sort((a,b)=>BGRP.indexOf(BGR[a[0]])-BGRP.indexOf(BGR[b[0]]))){if(d.auto||broleOf(k)!==(myRole()||'bau'))continue;
+  const once=d.ms&&[...C.BL.values()].some(b=>b.k===k),an=k===C.mode;if(grp)grp(k);
+  addB(k,once?'✅ gebaut':costStr(d.cost),()=>an?modeEnd():setMode(k),!an&&(once||!can(C.S.st,d.cost)),an)}
+}
+/* Gebäude oder Fläche in die Hand nehmen: bleibt gewählt, bis man wechselt oder schließt */
+export function setMode(k){C.mode=k;C.menu=null;C.menuOpen=false;C.cityOpen=false;C.sel=null;C.spot=null;C.paint=null;C.plan=null}
+/* alles zu: ✕, Esc, Tippen neben das Menü */
+export function menuZu(){if(C.plan&&C.plan.segs.length)say('Planung verworfen.');setMode(null);C.gh=null;C.lastUI=''}
+/* Karte angetippt, während ein Menü offen ist: nur schließen (true = Tipp verbraucht). Der Bau-Kreis geht zu, ein Gebäude darunter wird gewählt */
+export function tapOutside(){
+ const g=$('gfxp');if(g.style.display==='block'){g.style.display='none';return true}
+ if(C.menuOpen||C.cityOpen||C.menu){snd.play('back');menuZu();return true}
+ C.spot=null;return false;
+}
+/* eine Ebene zurück: vom Gebäude in die Gebäude-Liste, von der Fläche ins Menü */
+export function modeEnd(){const m=BUILD[C.mode]?'build':null;setMode(null);C.gh=null;C.menu=m;C.menuOpen=true}
 /* Knopf im Menü unten (cls='') oder am Finger (cls='rd') */
 function mkBtn(b,cls){
- const e=document.createElement('button');if(cls)e.className=cls;
+ const e=document.createElement('button');if(cls)e.className=cls;else if(BACKRE.test(b.label))e.className='back';
  e.innerHTML=face(b);e.disabled=!!b.off;
  if(b.hk&&!b.off&&!cls){e.dataset.hk=b.hk;e.insertAdjacentHTML('beforeend',`<kbd>${b.hk}</kbd>`)}
  if(b.on)e.classList.add('on');
  const t=b.tip||(b.dnd&&buildTip(b.dnd));if(t)e.dataset.tip=t;
  e.onclick=()=>{if(C.dndDone){C.dndDone=false;return}snd.play(/Zurück|Abwählen|Verwerfen|Menü zu|Schließen/.test(b.label)?'back':'tap');b.fn();if(C.mode||C.sel)C.menuOpen=false;C.lastUI='';ui()};
- if(b.dnd&&!b.off&&!b.nodnd&&!cls){e.style.touchAction='none';e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}
+ if(b.dnd&&!b.off&&!b.nodnd&&!cls){e.style.touchAction=C.mode?'pan-x':'none';/* Leiste: quer wischen blättert, hochziehen baut */e.onpointerdown=ev=>dndStart(ev,b.dnd,b.fn)}
  return e;
 }
 /* Kreis um den Finger: Mitte ✕ zum Schließen, Knöpfe auf einem Ring (ab 9 Stück zweiter Ring) */
@@ -199,22 +221,23 @@ export function pressAt(px,py){
  const [wx,wy]=scrToWorld(px,py),x=Math.floor(wx),y=Math.floor(wy);
  C.held=true;C.radAt=[px,py];
  const b=C.TB[id(x,y)]?C.BL.get(C.TB[id(x,y)]):buildingAt([...C.BL.values()],px,py);
- if(b){C.sel={t:'b',id:b.id};C.spot=null;C.menu=null;C.menuOpen=false}
+ if(b){C.sel={t:'b',id:b.id};C.spot=null;C.menu=null;C.menuOpen=C.cityOpen=false}
  else if(!openSpot(x,y)&&C.steuer!=='menu')say('Hier kannst du gerade nichts bauen.');
  C.lastUI='';ui();
 }
 $('stat').onclick=()=>{C.statUntil=Date.now()+3500;C.lastUI='';ui()};
-$('menuBtn').onclick=()=>{C.menuOpen=!C.menuOpen;C.cityOpen=false;C.menu=null;C.lastUI='';ui()};
-$('cityBtn').onclick=()=>{C.cityOpen=!C.cityOpen;C.menuOpen=false;C.menu=null;C.sel=null;C.spot=null;C.mode=null;C.lastUI='';ui()};
+$('menuBtn').onclick=()=>{const auf=C.cityOpen||!$('panel').classList.contains('on');menuZu();C.menuOpen=auf;ui()};
+$('cityBtn').onclick=()=>{const auf=!C.cityOpen;menuZu();C.cityOpen=auf;ui()};
+$('btns').addEventListener('wheel',e=>{const b=$('btns');if(b.classList.contains('strip')&&!e.deltaX)b.scrollLeft+=e.deltaY},{passive:true});
 /* Knopf: großes Bild (Spielbild, Pixel-Kachel oder Emoji), darunter kleine Schrift */
 function face(b){
  const m=b.label.match(/^(\S+)\s+(.+)$/),ic=m&&!/^[\d\wÄÖÜäöü]/.test(m[1])?m[1]:'',t=ic?m[2]:b.label;
- const pic=b.img?`<img${b.px?' class="px"':''} src="${b.img}" alt="">`:ic;
+ const pic=b.img?`<img draggable="false"${b.px?' class="px"':''} src="${b.img}" alt="">`:ic;
  return(pic?`<span class="ic${b.img?'':' em'}">${pic}</span>`:'')+`<b>${t}</b>`+(b.sub?`<small>${b.sub}</small>`:'');
 }
 /* ---------- Freie Fläche antippen: dort direkt bauen ---------- */
 /* input.js ruft nach dem Antippen ui() auf; vorher merkt sich dieser Zuhörer, ob schon etwas gewählt war */
-$('c').addEventListener('pointerup',e=>{C.tapPend={t:performance.now(),px:e.offsetX,py:e.offsetY,had:!!(C.sel||C.mode||C.paint||C.gh)}});
+$('c').addEventListener('pointerup',e=>{C.tapPend={t:performance.now(),px:e.offsetX,py:e.offsetY,had:!!(C.sel||C.mode||C.paint||C.gh||C.spot||C.menuOpen||C.cityOpen||C.menu||$('gfxp').style.display==='block')}});
 function spotTap(){
  const p=C.tapPend;if(!p)return;C.tapPend=null;
  if(performance.now()-p.t>80||p.had||C.sel||C.mode||C.moved>8||C.tipShown||flying())return;
@@ -230,14 +253,14 @@ export function openSpot(x,y){
  const ok=spotKeys(role).some(k=>{const s=siteFor(k,x,y);return!s.err||s.err==='Nicht genug Rohstoffe.'})||['road','zone','wall','dike'].some(k=>broleOf(k)===role&&paintOk(k,c));
  const other=RK.filter(r=>r!==role).some(r=>spotKeys(r).some(k=>!siteFor(k,x,y).err));
  if(!ok&&!other&&C.steuer!=='pin')return false;
- C.spot={x,y};C.sel=null;C.menuOpen=false;C.menu=null;C.lastUI='';fxText(x+.5,y+.5,4,'📍','#ffe066');return true;
+ C.spot={x,y};C.sel=null;C.menuOpen=C.cityOpen=false;C.menu=null;C.lastUI='';fxText(x+.5,y+.5,4,'📍','#ffe066');return true;
 }
 function spotButtons(add,addB,addP){
  const {x,y}=C.spot,role=myRole()||'bau',c=id(x,y),st=C.S.st;localStorage.ek_spot=1;
  for(const k of spotKeys(role)){const s=siteFor(k,x,y);if(s.err&&s.err!=='Nicht genug Rohstoffe.')continue;
   addB(k,costStr(BUILD[k].cost),()=>{const q=siteFor(k,x,y);if(q.err){snd.play('fail');return}
-   cmd({c:'build',k,x:q.x,y:q.y});if(C.net instanceof Online)showTmp(k,q.x,q.y);const z=BUILD[k].s;fxAt(q.x+z/2,q.y+z/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});C.spot=null},!!s.err||!can(st,BUILD[k].cost),false,{nodnd:1})}
- for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&paintOk(k,c))addP(k,'ab hier ziehen',()=>{C.mode=k;C.spot=null});
+   cmd({c:'build',k,x:q.x,y:q.y});if(C.net instanceof Online)showTmp(k,q.x,q.y);const z=BUILD[k].s;fxAt(q.x+z/2,q.y+z/2,4,16,{c:'#c8a070',s:1.3,up:1.4,g:4,l:.7,r:2.5});if(BUILD[k].ms)C.spot=null;else setMode(k)},!!s.err||!can(st,BUILD[k].cost),false,{nodnd:1})}
+ for(const k of ['road','zone','wall','dike'])if(broleOf(k)===role&&paintOk(k,c))addP(k,'ab hier ziehen',()=>setMode(k));
  const n=spotKeys(role).filter(k=>!siteFor(k,x,y).err).length;
  const oth=RK.filter(r=>r!==role).map(r=>[r,spotKeys(r).filter(k=>!siteFor(k,x,y).err)]).filter(([,l])=>l.length);
  for(const [r] of oth)add(`${ROLES[r].i} ${ROLES[r].n} werden`,'dann hier bauen',()=>pickRole(r));
