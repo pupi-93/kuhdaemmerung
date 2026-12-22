@@ -85,6 +85,7 @@ Deploy: Workers Builds baut `main` mit `npm run build` – rote Tests = kein Dep
 ⚠️ **Bekannt:** <Lücken>
 
 Baut Cloudflare nicht (Fehler in Workers Builds): `CLOUDFLARE_API_TOKEN=dummy npm run preview` deployt die Vorschau direkt aus der Session.
+Cloudflares eigene „Preview Builds“ sind beim Worker `ewig-koelle` absichtlich aus (sonst rotes ❌ an jedem Branch); Vorschauen baut nur `ewig-koelle-vorschau`.
 Die Sandbox darf `*.workers.dev`-Vorschauen nicht selbst öffnen; `npm run link` prüft über die Cloudflare-API. Nach dem Merge
 räumt `npm run prune` Vorschau-Worker ohne Branch weg (löscht Worker, vorher fragen).
 
