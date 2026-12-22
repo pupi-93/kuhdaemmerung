@@ -1,7 +1,8 @@
 /* Rauchtest im echten Browser: Solo mit dem Spielstand vom Ende der Episode 1, Menüs durchklicken, danach jede Szene starten. Keine Fehler.
    Aufruf: npm run test:browser
    SHOT=datei.png      Bild vom Rundgang      BILDER=ordner   je Szene ein Bild <ordner>/<szene>.png
-   SZENE=theke         nur diese Szene (ohne Rundgang), z. B. für das Bild am Ende einer Session */
+   SZENE=theke         nur diese Szene (ohne Rundgang), z. B. für das Bild am Ende einer Session.
+                       Mehrere mit Komma, „rundgang“ zählt mit – so lässt sich der Test auf mehrere Prozesse aufteilen */
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'); /* vorinstalliert, sonst: npm i -D playwright */
 import {readFileSync,readdirSync,mkdirSync} from 'node:fs';
@@ -12,8 +13,8 @@ const page=await br.newPage({viewport:{width:400,height:800},deviceScaleFactor:1
 page.on('pageerror',e=>errs.push('Seitenfehler: '+e.message));
 page.on('console',m=>{if(m.type()==='error')errs.push('Konsole: '+m.text())});
 await page.addInitScript(s=>{if(!sessionStorage.done){localStorage.ek_solo=s;localStorage.kd_name='Test';localStorage.ek_fly='0';sessionStorage.done=1}},JSON.stringify(save));
-const only=process.env.SZENE;
-if(!only){
+const only=process.env.SZENE?.split(',');
+if(!only||only.includes('rundgang')){
 await page.goto(srv.url);
 const click=async(sel,what)=>{try{await page.locator(sel).first().click({timeout:4000});await page.waitForTimeout(350)}catch(e){errs.push(`nicht klickbar: ${what||sel}`)}};
 const btn=t=>`#btns button:has-text("${t}")`;
@@ -39,11 +40,12 @@ if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
 }
 /* Szenen: jede startet, wird „bereit“, ohne Fehler */
 const dir=process.env.BILDER;if(dir)mkdirSync(dir,{recursive:true});
-const szenen=readdirSync(new URL('../public/szenen/',import.meta.url)).filter(f=>f.endsWith('.js')).map(f=>f.slice(0,-3)).filter(n=>!only||n===only);
-if(only&&!szenen.length)errs.push(`Szene ${only} gibt es nicht`);
+const szenen=readdirSync(new URL('../public/szenen/',import.meta.url)).filter(f=>f.endsWith('.js')).map(f=>f.slice(0,-3)).filter(n=>!only||only.includes(n));
+for(const n of only||[])if(n!=='rundgang'&&!szenen.includes(n))errs.push(`Szene ${n} gibt es nicht`);
 for(const sz of szenen){
  const p=await br.newPage({viewport:{width:400,height:800},deviceScaleFactor:dir||only?2:1,hasTouch:true});
  p.on('pageerror',e=>errs.push(`[${sz}] Seitenfehler: `+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(`[${sz}] Konsole: `+m.text())});
+ p.setDefaultTimeout(10000);
  await p.goto(`${srv.url}/?szene=${sz}`);
  try{await p.waitForSelector('body[data-szene=bereit]',{timeout:10000})}catch{errs.push(`[${sz}] wird nicht bereit`)}
  await p.waitForTimeout(800);
@@ -52,6 +54,23 @@ for(const sz of szenen){
  if(sz==='hier-bauen'){const rd=()=>p.locator('#rad .rd').count();
   await p.locator('#rad .cx').tap();await p.waitForTimeout(400);if(await rd())errs.push('[hier-bauen] ✕ schließt den Kreis nicht');
   await p.touchscreen.tap(200,400);await p.waitForTimeout(400);if(!await rd())errs.push('[hier-bauen] Antippen: Kreis bleibt nicht offen')}
+ /* Gebäude bleibt nach dem Bauen gewählt; ✓ Fertig führt in die Gebäude-Liste */
+ if(sz==='weiterbauen'){const n=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js');return{n:[...C.BL.values()].filter(b=>b.k==='lager').length,mode:C.mode,menu:C.menu}});
+  const baue=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js'),{placeErr}=await import('/client/view.js'),{placeGhost}=await import('/client/input.js'),l=[...C.BL.values()].find(b=>b.k==='lager');
+   for(let r=2;r<30;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(!placeErr('lager',l.x+x,l.y+y)){C.gh={k:'lager',x:l.x+x,y:l.y+y};placeGhost();return}});
+  const a=await n();for(let i=0;i<2;i++){await baue();await p.waitForTimeout(1200)}const b=await n();
+  if(b.n!==a.n+2||b.mode!=='lager')errs.push('[weiterbauen] Gebäude bleibt nicht gewählt: '+JSON.stringify([a,b]));
+  await p.locator('#btns button:has-text("Fertig")').click();const c=await n();if(c.mode||c.menu!=='build')errs.push('[weiterbauen] Fertig führt nicht zur Liste')}
+ /* Menüsteuerung: nur ☰ = kein Kreis; nur Karte = kein ☰, dafür „Mehr“ im Kreis */
+ if(sz==='steuerung'){const rd=()=>p.locator('#rad .rd').count(),um=async k=>{await p.locator(`[data-steuer=${k}]`).click();await p.locator('#gfxX').click();await p.waitForTimeout(300);await p.touchscreen.tap(190,185);await p.waitForTimeout(400)};
+  await um('menu');if(await rd())errs.push('[steuerung] ☰: Kreis geht trotzdem auf');if(!await p.locator('#menuBtn').isVisible())errs.push('[steuerung] ☰ fehlt');
+  await p.evaluate(async()=>{const {C}=await import('/client/common.js');C.sel={t:'b',id:[...C.BL.values()].find(b=>b.k==='lager').id};C.lastUI=''});await p.waitForTimeout(400);
+  if(await rd()||!await p.locator('#btns button:has-text("Abreißen")').isVisible())errs.push('[steuerung] ☰: Gebäude-Aktionen nicht unten');
+  if(dir)await p.screenshot({path:`${dir}/${sz}-menu.png`});
+  await p.locator('#btns button:has-text("Abwählen")').click();await p.evaluate(()=>document.getElementById('gfxBtn').click());
+  await um('pin');if(await p.locator('#menuBtn').isVisible())errs.push('[steuerung] Karte: ☰ noch da');if(!await rd())errs.push('[steuerung] Karte: kein Kreis');
+  if(dir)await p.screenshot({path:`${dir}/${sz}-karte.png`});
+  await p.locator('#rad .rd:has-text("Mehr")').tap();await p.waitForTimeout(300);if(!await p.locator('#btns button:has-text("Gebäude")').isVisible())errs.push('[steuerung] Mehr öffnet das Menü nicht')}
  await p.close();
 }
 await br.close();srv.close();

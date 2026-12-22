@@ -45,7 +45,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `dnd.js` | Drag & Drop aus dem Baumenü |
 | `fly.js` | Vogelflug (dazu `public/bird.js`, `public/gyro.js`) |
 | `explain.js` | Rollen-Tipps (`suggest`), Erklärungen beim Gedrückthalten |
-| `gfxpanel.js` | ⚙️ Einstellungen |
+| `gfxpanel.js` | ⚙️ Einstellungen, Menüsteuerung (`C.steuer`: ☰, Karte oder beides) |
 | `szene.js` | `?szene=<name>`: Solo aus festem Spielstand, springt zum Feature (Szenen in `public/szenen/`) |
 | `main.js` | Hauptschleife und Start (läuft als Letztes) |
 
