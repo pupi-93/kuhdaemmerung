@@ -4,6 +4,7 @@ import {TS,DAUER,STERNE,FASS,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at
 import {karte,malen} from './kmalen.js';
 import {mountZapfen} from './zapfen.js';
 import {einfuehrung,ersterStart} from './einfuehrung.js';
+import {PC,LAUFEN,ZAPFEN,css as tcss} from './tasten.js';
 import {snd} from '../sfx.js';
 const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#f6ead2;display:flex;flex-direction:column;font:600 14px system-ui;user-select:none;-webkit-user-select:none;touch-action:none}
 #schicht .sc-h{display:flex;align-items:center;gap:10px;padding:8px 10px}#schicht .sc-h b{font-variant-numeric:tabular-nums}
@@ -32,12 +33,12 @@ const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#
 #schicht .sc-card big{font-size:34px}#schicht .sc-card button{background:#d8a838;border:0;border-radius:10px;padding:10px;font:700 16px system-ui;color:#2a1808}`;
 export function startSchicht(o={}){
  document.getElementById('schicht')?.remove();
- if(!document.getElementById('schicht-css')){const s=document.createElement('style');s.id='schicht-css';s.textContent=css;document.head.append(s)}
- const el=document.createElement('div');el.id='schicht';
+ if(!document.getElementById('schicht-css')){const s=document.createElement('style');s.id='schicht-css';s.textContent=css+tcss;document.head.append(s)}
+ const el=document.createElement('div');el.id='schicht';const pc=PC();el.classList.toggle('pc',pc);
  el.innerHTML=`<div class="sc-h"><button class="sc-x">✕</button><b class="sc-time">3:00</b><div class="sc-pk"><span><b class="sc-p">0</b> Punkte <span class="sc-st">☆☆☆</span></span><div class="sc-bar"><em></em>${STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('')}</div></div></div>
  <div class="sc-main"><canvas class="sc-cv"></canvas><div class="sc-fx"></div><div class="sc-tip"></div>
-  <div class="sc-zapf"><div class="sc-zh"><b>🍺 Zapfen <span class="sc-zw"></span></b><button class="sc-zx">Fäädig ⬇</button></div><div class="sc-zz"></div></div></div>
- <div class="sc-ctl"><div class="sc-joy"><i></i></div><div class="sc-btns"><button class="sc-grab">✋<small>Nehmen</small></button><button class="sc-use">🔨<small>Benutzen</small></button></div></div>
+  <div class="sc-zapf"><div class="sc-zh"><b>🍺 Zapfen <span class="sc-zw"></span></b><button class="sc-zx">Fäädig ⬇${pc?' <kbd>E</kbd>':''}</button></div><div class="sc-zz"></div>${pc?ZAPFEN:''}</div></div>
+ <div class="sc-ctl">${pc?LAUFEN:''}<div class="sc-joy"><i></i></div><div class="sc-btns"><button class="sc-grab">✋<small>Nehmen</small>${pc?'<kbd>E</kbd>':''}</button><button class="sc-use">🔨<small>Benutzen</small>${pc?'<kbd>Leertaste</kbd>':''}</button></div></div>
  <div class="sc-end"><div class="sc-card"><b>Feierabend!</b><big class="sc-es"></big><div class="sc-er"></div><button class="sc-ok">Fäädig</button></div></div>`;
  document.body.append(el);
  const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),bg=karte(),fx=$('.sc-fx');
@@ -59,11 +60,12 @@ export function startSchicht(o={}){
  const ub=$('.sc-use');ub.addEventListener('pointerdown',e=>{e.preventDefault();ub.setPointerCapture(e.pointerId);inp.use=true;inp.useP=true});
  for(const n of['pointerup','pointercancel'])ub.addEventListener(n,()=>{inp.use=false});
  const MV={KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
- const kdn=e=>{if(z){if(e.code==='Escape'||e.code==='KeyE')zapfZu();return}
-  if(MV[e.code]||['KeyE','KeyJ','Space','KeyF','KeyK'].includes(e.code))e.preventDefault();if(kd.has(e.code))return;kd.add(e.code);
+ const kdn=e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;if(z){if(!e.repeat&&(e.code==='Escape'||e.code==='KeyE')){kd.add(e.code);zapfZu()}return}
+  if(MV[e.code]||['KeyE','KeyJ','Space','KeyF','KeyK'].includes(e.code))e.preventDefault();if(e.repeat||kd.has(e.code))return;kd.add(e.code);
   if(e.code==='KeyE'||e.code==='KeyJ')inp.grab=true;if(['Space','KeyF','KeyK'].includes(e.code)){inp.use=true;inp.useP=true}};
  const kup=e=>{kd.delete(e.code);if(['Space','KeyF','KeyK'].includes(e.code))inp.use=false};
  addEventListener('keydown',kdn);addEventListener('keyup',kup);
+ const weg=()=>{kd.clear();inp.use=false};addEventListener('blur',weg); /* Fenster gewechselt: keine Taste bleibt hängen */
  const keyMove=()=>{let x=0,y=0;for(const c of kd)if(MV[c]){x+=MV[c][0];y+=MV[c][1]}return[x,y]};
  /* ---------- Zapfen ---------- */
  function zapfAuf(p){
@@ -100,7 +102,7 @@ export function startSchicht(o={}){
   $('.sc-end').style.display='flex';snd.play(r.sterne?'up':'fail');
   $('.sc-ok').onclick=()=>{close();o.ende?.(r)};
  }
- function close(){run=false;if(z){z.stop();z=null}removeEventListener('keydown',kdn);removeEventListener('keyup',kup);removeEventListener('resize',size);el.remove()}
+ function close(){run=false;if(z){z.stop();z=null}removeEventListener('keydown',kdn);removeEventListener('keyup',kup);removeEventListener('blur',weg);removeEventListener('resize',size);el.remove()}
  $('.sc-x').onclick=()=>{if(confirm('Schicht abbrechen? Dann zählt sie nicht.'))close()};
  requestAnimationFrame(frame);
  return{S,close,inp,zapfZu,zapf:()=>z,TS};

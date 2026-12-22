@@ -9,7 +9,7 @@ Overcooked-artig, stressig, Pixelart. Gut gespielte Schicht → Stimmung → Bel
 | Runde | Schicht 3 Min., danach 1–3 ⭐, neue Schicht frühestens nach 5 Min. |
 | Wirkung | 3 ⭐: Schänken-Stimmung ~90 %, +5 Beliebtheit, klingt in ~10 Min. ab |
 | Nachschub | 1 Fass = 1 Bier aus `G.st.beer`, Essen aus Brot (Halve Hahn) und Fisch (Bratfisch) |
-| Steuerung | Joystick links, rechts „Nehmen/Ablegen“ + „Benutzen“; PC: WASD/Pfeile |
+| Steuerung | Joystick links, rechts „Nehmen/Ablegen“ + „Benutzen“; PC: WASD/Pfeile, E, Leertaste (Hinweise am Computer: `tasten.js`) |
 | Stationen | Fass anstechen/wechseln, Spülbecken, Kranz & Tische, Küche (Halve Hahn, Bratfisch) |
 | Zapfen | Nahansicht am Hahn: halten = Hahn auf, Daumen seitlich = Glas kippen, aufrichten = Krönchen. 2 Hähne |
 | Tempo | Stange ~1,2 s, Kranz (11) Profi ~15 s, mit Doppelhahn ~8 s (echt: 40–60 s) |

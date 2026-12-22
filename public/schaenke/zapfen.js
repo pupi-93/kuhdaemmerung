@@ -42,9 +42,11 @@ export function mountZapfen(host,o={}){
  for(const n of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(n,up);
  /* Tasten: links S halten, A/D kippen · rechts ↓ halten, ←/→ kippen */
  const keys={KeyS:[0,'h'],Space:[0,'h'],KeyA:[0,1],KeyD:[0,-1],ArrowDown:[1,'h'],Enter:[1,'h'],ArrowLeft:[1,1],ArrowRight:[1,-1]},kd=new Set();
- const key=(e,on)=>{const k=keys[e.code];if(!k)return;e.preventDefault();if(on&&kd.has(e.code))return;on?kd.add(e.code):kd.delete(e.code);const t=T[k[0]];
-  if(k[1]==='h')press(t,on);else if(t.hold)t.ta=on?k[1]*MAXA*.85:0};
+ const key=(e,on)=>{const k=keys[e.code];if(!k||on&&(e.metaKey||e.ctrlKey||e.altKey))return;e.preventDefault();if(on&&(e.repeat||kd.has(e.code)))return;on?kd.add(e.code):kd.delete(e.code);const t=T[k[0]];
+  if(k[1]==='h')press(t,on);
+  if(t.hold){let r=0;for(const c of kd)if(keys[c][0]===k[0]&&keys[c][1]!=='h')r+=keys[c][1];t.ta=r*MAXA*.85}}; /* Kippen zählt auch, wenn A/D vor S gedrückt war */
  const kdn=e=>key(e,true),kup=e=>key(e,false);addEventListener('keydown',kdn);addEventListener('keyup',kup);
+ const weg=()=>{kd.clear();for(const t of T)if(t.hold)press(t,false)};addEventListener('blur',weg);
  /* ---------- Glas als gedrehte Pixelmaske ---------- */
  function mask(t){
   const ca=Math.cos(t.a),sa=Math.sin(t.a),px=t.x+t.pos[0],py=NOZ+6+PIV+t.pos[1],s=t.s,cells=[],inn=[];
@@ -146,7 +148,7 @@ export function mountZapfen(host,o={}){
  }
  for(const t of T)neu(t);requestAnimationFrame(frame);
  return{el:wrap,
-  stop(){run=false;removeEventListener('keydown',kdn);removeEventListener('keyup',kup);wrap.remove()},
+  stop(){run=false;removeEventListener('keydown',kdn);removeEventListener('keyup',kup);removeEventListener('blur',weg);wrap.remove()},
   reset(){kranz=[];time=0;started=false;T=[mk(0),mk(1)];for(const t of T)neu(t)},
   kranz:()=>kranz.slice(),time:()=>time,offen:()=>T.filter(t=>['in','ready','pour','settle'].includes(t.ph)).length,
   /* beim Schließen: nichts geht verloren. Fliegende Gläser kommen in den Kranz, angezapfte und verschüttete in die Spüle */
