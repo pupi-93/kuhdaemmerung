@@ -75,6 +75,8 @@ export function adaptRes(dt){
 }
 addEventListener('resize',resize);
 new ResizeObserver(resize).observe($('wrap'));
+/* --ph = echte Höhe des Menüs unten: ☰, 🏛️ und Hinweis liegen direkt darauf */
+new ResizeObserver(()=>document.body.style.setProperty('--ph',$('panel').offsetHeight+'px')).observe($('panel'));
 export function focus(x,y){[cam.x,cam.y]=iso(x,y)}
 /* Boden per WebGL2 auf eigener Leinwand unter #c (beim ersten Bild angelegt). ?gl=0 oder kein WebGL2: alter Canvas-Boden. */
 function initGL(){
