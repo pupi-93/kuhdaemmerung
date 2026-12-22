@@ -3,11 +3,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seed,loadSave} from './run.mjs';
 import * as SIM from '../public/sim.js';
-import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,grenzenVon,stufe,raus} from '../public/schaenke/kneipe.js';
+import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,grenzenVon,stufe,raus,richte,ORT,TISCHE,frei} from '../public/schaenke/kneipe.js';
 import {gastgeber,gast,packe} from '../public/schaenke/netz.js';
 import {stelleBrauhaus} from '../public/szenen/schicht.js';
 import {SPRUCH} from '../public/schaenke/sprueche.js';
 import {reihe} from '../tools/testspieler.mjs';
+import {PLAN} from '../public/schaenke/grundrisse.js';
 const dt=1/30;
 /* Gläser im Spiel: Regal, Spüle, Tische, Hände, Kränze, beim Gast */
 const glaeser=S=>S.R+S.spuele+S.tische.reduce((a,t)=>a+t.dreck,0)+S.gaeste.filter(g=>g.ph==='trinkt').length
@@ -31,9 +32,9 @@ test('Gast zapft über eine schlechte Leitung: kein Glas geht verloren, nichts z
  const G=neueSchicht({},2);J=gast(G,1,m=>ab(x=>H.von(3,x),m));
  const lauf=(sek,e={})=>{for(let k=0;k<sek/dt;k++){zeit.t+=dt;while(leitung.length&&leitung[0][0]<=zeit.t)leitung.shift()[1]();J.schritt(dt,{...e});e={...e,grab:false,useP:false};schritt(S,dt,H.eingaben({},dt));H.senden(dt,S.fx.splice(0))}};
  const vor=glaeser(S);
- lauf(1,{mx:-1});lauf(.3);lauf(2,{mx:1,my:-1});
+ lauf(.4,{my:1});lauf(.3);lauf(.4,{mx:1});
  /* zur Zapfstelle (7,1) */
- for(let k=0;k<200&&Math.abs(G.pl[1].x-7.5*TS)>2;k++)lauf(dt,{mx:Math.sign(7.5*TS-G.pl[1].x)*.5});lauf(.3,{my:-1});
+ for(let k=0;k<200&&Math.abs(G.pl[1].x-7.5*TS)>2;k++)lauf(dt,{mx:Math.sign(7.5*TS-G.pl[1].x)*.5});lauf(1.5,{my:-1});
  lauf(2,{useP:true});assert.ok(S.pl[1].zapf&&J.darfZapfen(),'Zapfstelle geht nicht auf');
  const z=J.zapf();for(let k=0;k<4;k++)assert.ok(z.glas());z.fluss(3);lauf(2);assert.equal(S.pl[1].zg,4);assert.equal(glaeser(S),vor);
  z.dreckig();z.zu([{q:1,L:.8,F:.15},{q:.9,L:.8,F:.15}],1,0);lauf(3);
@@ -89,4 +90,21 @@ test('Wiederkommen: alter Platz, Handlungen zählen wieder ab 1; freier Platz ge
  S.spawn=1e9;H.von(3,e(7,'g'));schritt(S,dt,H.eingaben({},dt));assert.equal(S.pl[1].op,7);const vor=glaeser(S);
  assert.equal(H.dazu(3),1);assert.equal(S.n,2);H.von(3,e(1,'u'));schritt(S,dt,H.eingaben({},dt));assert.equal(S.pl[1].op,1);assert.equal(glaeser(S),vor);
  H.von(3,{a:'weg'});assert.equal(H.frei(),3);assert.equal(H.dazu(4),1);assert.deepEqual(H.sitze(),[0,4]);assert.equal(S.n,2);
+});
+test('Grundrisse: jeder anders, vollständig, alles erreichbar',()=>{
+ assert.equal(new Set(PLAN.map(p=>p.k.join())).size,6);
+ PLAN.forEach((p,i)=>{const nr=i+1;assert.ok(p.k.length===15&&p.k.every(z=>z.length===20),`Maße ${nr}`);
+  for(const c of'ZYkqFDRK')assert.equal([...p.k.join('')].filter(x=>x===c).length,1,`${c} in ${nr}`);
+  for(const n of[1,4]){const S=neueSchicht({beer:9},n,nr);assert.equal(TISCHE.length,5);assert.equal(ORT.Z.length,n>2?2:1);assert.equal(S.pl.length,n);
+   /* alles von der Tür aus begehbar: Plätze, Startplätze und ein Feld neben jeder Station */
+   const da=new Set([ORT.D[0].join()]),q=[ORT.D[0]],nb=([x,y])=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]];while(q.length)for(const m of nb(q.pop()))if(!da.has(m.join())&&m[1]<15&&m[1]>=0&&frei(...m)){da.add(m.join());q.push(m)}
+   for(const t of TISCHE){for(const s of t.seats){assert.ok(p.k[s[1]][s[0]]==='h'&&da.has(s.join()),`Platz ${s} in ${nr}`)}}
+   for(const c of'ZSRTBCHFLWXK')for(const o of ORT[c])assert.ok(nb(o).some(m=>da.has(m.join())),`${c} ${o} in ${nr}`);
+   for(const l of S.pl)assert.ok(da.has([l.x/16|0,l.y/16|0].join()))}});
+ richte(1,1);
+});
+test('Einstieg geht in jedem Grundriss: Startplatz passt bei Köbes und Gast, zweite Zapfstelle am richtigen Ort',()=>{
+ for(let nr=1;nr<=6;nr++){const S=neueSchicht({beer:9},1,nr),H=gastgeber(S,[0],()=>{});
+  for(let i=1;i<4;i++){assert.equal(H.dazu(i),i);const p=S.pl[i],q=neueSchicht({},i+1,nr).pl[i];assert.deepEqual([p.x,p.y],[q.x,q.y]);assert.ok(frei(p.x/TS|0,p.y/TS|0))}
+  assert.deepEqual(Object.entries(S.st).filter(([,s])=>s.c==='Z').map(([k])=>k).sort(),ORT.Z.map(o=>o.join()).sort());assert.deepEqual(grenzenVon(S),grenzen(4,nr))}
 });

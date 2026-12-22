@@ -59,7 +59,7 @@ export function startSchicht(o={}){
   const k=Math.max(1,Math.min(m.width/vw,m.height/vh));cv.style.width=vw*k+'px';cv.style.height=vh*k+'px'};
  /* Kopfzeile und Karte passen zu den Spielern – neu, sobald sich die Besetzung ändert */
  let wer='';
- function besetzung(){const k=JSON.stringify([S.n,S.namen,S.stf]);if(k===wer)return;wer=k;richte(S.n);bg=karte();STERNE=grenzenVon(S);lastH='';
+ function besetzung(){const k=JSON.stringify([S.n,S.namen,S.gz]);if(k===wer)return;wer=k;richte(S.n,S.nr);bg=karte();STERNE=grenzenVon(S);lastH='';
   $('.sc-bar').innerHTML='<em></em>'+STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('');
   const w=$('.sc-wer');w.style.display=S.n>1?'':'none';w.innerHTML=S.n>1?(S.namen||[]).map((x,i)=>`<span data-i="${i}"><i style="background:${FARBE[i]}"></i>${esc(x)}</span>`).join(''):'';size()}
  besetzung();addEventListener('resize',size);

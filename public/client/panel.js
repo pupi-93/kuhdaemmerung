@@ -163,13 +163,16 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
  const radial=!C.mode&&!!(C.sel||C.spot)&&!C.menuOpen&&!C.cityOpen&&!C.menu;
  const showPanel=!!(C.menuOpen||C.cityOpen||C.menu||C.mode);
  const key=info+sh+(radial?'R'+C.radAt:'-')+showPanel+B.map(b=>b.hk+b.grp+b.label+b.sub+!!b.off+!!b.on).join('|');
- if(key===C.lastUI)return;C.lastUI=key;
+ if(key===C.lastUI)return;const neu=!C.lastUI;C.lastUI=key;
  $('info').textContent=info;
  $('menuBtn').textContent=C.menuOpen?'✕':'☰';$('cityBtn').textContent=C.cityOpen?'✕':'🏛️';
  $('stat').innerHTML=sh;$('stat').classList.toggle('big',big);
  $('panel').classList.toggle('on',showPanel);document.body.classList.toggle('pon',showPanel);
- const rad=$('rad');rad.textContent='';
- if(radial)placeRadial(rad,B);
+ /* Kreis nur neu aufbauen, wenn sich seine Knöpfe ändern – sonst geht ein Tipp verloren, während der Infotext weiterzählt. Die Aktionen bleiben frisch */
+ const rk=radial?JSON.stringify([C.radAt,C.sel,C.spot,B.map(b=>[b.label,!!b.off,!!b.on])]):'';
+ if(!neu&&rk&&rk===C.radKey)B.forEach((b,i)=>Object.assign(C.radB[i],b));
+ else{const rad=$('rad');rad.textContent='';C.radB=B;if(radial)placeRadial(rad,B)}
+ C.radKey=rk;
  const box=$('btns');box.textContent='';box.className=C.cityOpen&&!C.menuOpen&&!C.menu&&!C.mode&&!C.sel&&!C.spot?'strip':'';
  if(showPanel){let lg='';for(const b of B){if(b.grp&&b.grp!==lg){const h=document.createElement('div');h.className='gl';h.textContent=b.grp;box.appendChild(h)}lg=b.grp;box.appendChild(mkBtn(b,''))}}
 }
