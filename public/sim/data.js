@@ -54,7 +54,7 @@ export const BUILD={
  praet:{n:'Praetorium',i:'🏛️',s:3,hp:500,cost:{stone:250,wood:80,glass:20,roman:20},jobs:6,cov:'safety',r:16,ms:'praet',d:'Meilenstein. Palast des Statthalters am Rhein. Sicherheit im großen Umkreis'},
  nordtor:{n:'Nordtor',i:'🏰',s:2,hp:600,cost:{stone:150,wood:40},ms:'nordtor',d:'Meilenstein mit der Mauer. Steinernes Stadttor, ein Bogen steht heute am Dom'},
  roemerturm:{n:'Römerturm',i:'🗼',s:1,hp:400,cost:{stone:60,clay:20},ms:'roemerturm',d:'Meilenstein mit der Mauer. Runder Eckturm mit Steinmosaik, steht noch heute'},
- kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel'},
+ kapitol:{n:'Kapitol',i:'🛕',s:2,hp:400,cost:{stone:200,roman:30,wine:20,oil:20},ms:'kapitol',d:'Meilenstein mit Thermen. Tempel für Jupiter, Juno und Minerva auf dem Kapitolshügel. 🍇 Wein und 🫒 Öl liefern Weinkontor und Ölkontor (baut der ⚖️ Händler)'},
  /* Epoche 2: Transport (Straßen-Session). r = Reichweite für Träger, die dort losgehen */
  stall:{n:'Eselstall',i:'🫏',s:1,hp:60,cost:{wood:30,grain:10},jobs:1,r:12,d:'4 Esel: Träger im Umkreis laufen 1,6× so schnell. Frisst 1 🌾 alle 30 s'},
  wagner:{n:'Wagnerei',i:'🛒',s:1,hp:80,cost:{wood:40,stone:15},jobs:2,r:12,d:'3 Karren, nur auf Pflaster und Brücken: 2,5× so schnell. Braucht 1 🪵 alle 30 s'},

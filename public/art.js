@@ -107,11 +107,14 @@ const ICON={
  bread:['............','............','....KKKK....','...KBBBBK...','..KBbBBbBK..','.KBbBBBBbBK.','KBBbBBBbBBBK','KKKKKKKKKKKK'],
  pottery:['...KKKKKK...','..KAAAAAAK..','.KKAAAAAAKK.','KAKAaaaaAKAK','KAKAAAAAAKAK','.KKAaaaaAKK.','...KAAAAAK...','..KAAaAAAK...','..KAAAAAAK...','...KAAAAK....','....KKKK.....'],
  wine:['....KK......','....KK......','...KGGK.....','..KGGGGK....','..KGRRGK....','..KGRRGK....','..KGRRGK....','..KGGGGK....','..KGGGGK....','...KKKKK....'],
+ /* Wein (Trauben) und Öl (Olive mit Tropfen); „wine“ oben ist die Flasche der römischen Waren */
+ trauben:['.....KK.....','..KKKBKKK...','.KGGGBGGGK..','.KKKKKKKKKK.','KVvVKVvVKVvK','KVVVKVVVKVVK','.KKKKKKKKKK.','..KVvVKVvK..','..KVVVKVVK..','...KKKKKK...','....KVvK....','.....KK.....'],
+ olive:['......KKKK..','....KKGGGK..','...KBKGGK...','..KKBKKK....','.KOoOOOK....','KOooOOOOK...','KOoOOOOOK.K.','KOOOOOOOKKYK','KOOOOOgOKYWK','.KOOOgOKKYYK','..KKKKK..KK.'],
  beer:['..WWWWWW....','.WWWWWWWW...','.KKKKKKKKK..','.KAAAAAAAK..','.KAaAaAAAKK.','.KAaAAAAAK..','.KAaAAAAAK..','.KAAAAAAAK..','.KKKKKKKKK..'],
  people:['....BBBB....','...BBBBBB...','...pppppp...','...pKppKp...','...pppppp...','....pppp....','..RRRRRRRR..','.RRRRRRRRRR.','.RRRRRRRRRR.'],
  house:['....RR....','...RRRR...','..RRRRRR..','.RRRRRRRR.','WWWWWWWWWW','.WbbbbbbW.','.WbbLLbbW.','.WbbLLbbW.','.WWWWWWWW.'],
 };
-const IPAL={K:'#1a120c',Y:'#f2c038',y:'#c08a20',W:'#f4efe2',B:'#7a4a22',b:'#b98a4e',L:'#3a8ad0',l:'#8fd0f5',R:'#c0392b',r:'#8a2a1a',S:'#a9b2bb',s:'#6a747e',A:'#e0883a',a:'#a85a20',G:'#4aa03a',g:'#2f6e28',p:'#e8b890'};
+const IPAL={K:'#1a120c',Y:'#f2c038',y:'#c08a20',W:'#f4efe2',B:'#7a4a22',b:'#b98a4e',L:'#3a8ad0',l:'#8fd0f5',R:'#c0392b',r:'#8a2a1a',S:'#a9b2bb',s:'#6a747e',A:'#e0883a',a:'#a85a20',G:'#4aa03a',g:'#2f6e28',p:'#e8b890',V:'#7a3a9a',v:'#c08ae0',O:'#8a9a30',o:'#c8d468'};
 export function ico(n){
  const key='i'+n;if(MEMO.has(key))return MEMO.get(key);
  const [c,x]=mk(12,12);

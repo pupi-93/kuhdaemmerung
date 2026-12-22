@@ -64,7 +64,9 @@ export const GTIP={wood:'🪵 Holz – vom Holzfäller am Wald. Für fast alle G
  stone:'🪨 Tuffstein – aus dem Steinbruch. Für Brunnen, Backhaus, Hafen und den Altar.',grain:'🌾 Getreide – vom Gehöft. Wird zu Brot und Bier. Im Winter wächst nichts.',
  fish:'🐟 Fisch – vom Fischer am Rhein. Nahrung, auch für Regimenter.',bread:'🍞 Brot – aus dem Backhaus. Die beste Nahrung.',
  pottery:'🏺 Keramik – aus der Töpferei. Große Langhäuser brauchen sie; tauscht man beim Händler gegen römische Waren.',
- roman:'🍷 Römische Waren – nur vom römischen Händler. Für die Ara Ubiorum.',beer:'🍺 Bier (Cervesia) – aus der Schänke. Sorgt für Geselligkeit, für eine Runde braucht man 12.'};
+ roman:'🍷 Römische Waren – nur vom römischen Händler. Für die Ara Ubiorum.',beer:'🍺 Bier (Cervesia) – aus der Schänke. Sorgt für Geselligkeit, für eine Runde braucht man 12.',
+ wine:'🍇 Wein – kommt per Schiff ins Weinkontor am Rheinufer (baut der ⚖️ Händler), Reben pflanzt man nicht. Für Domus, Insula und das Kapitol.',
+ oil:'🫒 Olivenöl – kommt per Schiff ins Ölkontor am Rheinufer (baut der ⚖️ Händler), Olivenbäume braucht man nicht. Für Domus, Insula und das Kapitol.'};
 export const BARTIP='Obere Zeile: Jahr und Jahreszeit · 😊 Zufriedenheit · 🍞 💧 🛡️ 🍺 = wie viele Häuser mit Nahrung, Wasser, Sicherheit und Geselligkeit versorgt sind · 💼 Arbeiter/Arbeitsplätze · 🏠 ob Leute zuziehen.';
 export const TERN={[GRASS]:'🌿 Wiese – hier kann man alles bauen.',[AUE]:'🌱 Rheinaue – fruchtbar: Gehöfte bringen hier +50 %. Bei Hochwasser überflutet.',
  [WATER]:'🌊 Rhein – Fischer und Hafen müssen direkt ans Ufer.',[BACH]:'💧 Bach (Duffesbach) – ein Weg darüber wird zur Brücke.',
