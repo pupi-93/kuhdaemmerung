@@ -45,6 +45,7 @@ for(const n of only||[])if(!szenen.includes(n)&&!['rundgang','online'].includes(
 for(const sz of szenen){
  const p=await br.newPage({viewport:{width:400,height:800},deviceScaleFactor:dir||only?2:1,hasTouch:true});
  p.on('pageerror',e=>errs.push(`[${sz}] Seitenfehler: `+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(`[${sz}] Konsole: `+m.text())});
+ p.setDefaultTimeout(10000);
  await p.goto(`${srv.url}/?szene=${sz}`);
  try{await p.waitForSelector('body[data-szene=bereit]',{timeout:10000})}catch{errs.push(`[${sz}] wird nicht bereit`)}
  await p.waitForTimeout(800);
@@ -53,6 +54,23 @@ for(const sz of szenen){
  if(sz==='hier-bauen'){const rd=()=>p.locator('#rad .rd').count();
   await p.locator('#rad .cx').tap();await p.waitForTimeout(400);if(await rd())errs.push('[hier-bauen] ✕ schließt den Kreis nicht');
   await p.touchscreen.tap(200,400);await p.waitForTimeout(400);if(!await rd())errs.push('[hier-bauen] Antippen: Kreis bleibt nicht offen')}
+ /* Gebäude bleibt nach dem Bauen gewählt; ✓ Fertig führt in die Gebäude-Liste */
+ if(sz==='weiterbauen'){const n=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js');return{n:[...C.BL.values()].filter(b=>b.k==='lager').length,mode:C.mode,menu:C.menu}});
+  const baue=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js'),{placeErr}=await import('/client/view.js'),{placeGhost}=await import('/client/input.js'),l=[...C.BL.values()].find(b=>b.k==='lager');
+   for(let r=2;r<30;r++)for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++)if(!placeErr('lager',l.x+x,l.y+y)){C.gh={k:'lager',x:l.x+x,y:l.y+y};placeGhost();return}});
+  const a=await n();for(let i=0;i<2;i++){await baue();await p.waitForTimeout(1200)}const b=await n();
+  if(b.n!==a.n+2||b.mode!=='lager')errs.push('[weiterbauen] Gebäude bleibt nicht gewählt: '+JSON.stringify([a,b]));
+  await p.locator('#btns button:has-text("Fertig")').click();const c=await n();if(c.mode||c.menu!=='build')errs.push('[weiterbauen] Fertig führt nicht zur Liste')}
+ /* Menüsteuerung: nur ☰ = kein Kreis; nur Karte = kein ☰, dafür „Mehr“ im Kreis */
+ if(sz==='steuerung'){const rd=()=>p.locator('#rad .rd').count(),um=async k=>{await p.locator(`[data-steuer=${k}]`).click();await p.locator('#gfxX').click();await p.waitForTimeout(300);await p.touchscreen.tap(190,185);await p.waitForTimeout(400)};
+  await um('menu');if(await rd())errs.push('[steuerung] ☰: Kreis geht trotzdem auf');if(!await p.locator('#menuBtn').isVisible())errs.push('[steuerung] ☰ fehlt');
+  await p.evaluate(async()=>{const {C}=await import('/client/common.js');C.sel={t:'b',id:[...C.BL.values()].find(b=>b.k==='lager').id};C.lastUI=''});await p.waitForTimeout(400);
+  if(await rd()||!await p.locator('#btns button:has-text("Abreißen")').isVisible())errs.push('[steuerung] ☰: Gebäude-Aktionen nicht unten');
+  if(dir)await p.screenshot({path:`${dir}/${sz}-menu.png`});
+  await p.locator('#btns button:has-text("Abwählen")').click();await p.evaluate(()=>document.getElementById('gfxBtn').click());
+  await um('pin');if(await p.locator('#menuBtn').isVisible())errs.push('[steuerung] Karte: ☰ noch da');if(!await rd())errs.push('[steuerung] Karte: kein Kreis');
+  if(dir)await p.screenshot({path:`${dir}/${sz}-karte.png`});
+  await p.locator('#rad .rd:has-text("Mehr")').tap();await p.waitForTimeout(300);if(!await p.locator('#btns button:has-text("Gebäude")').isVisible())errs.push('[steuerung] Mehr öffnet das Menü nicht')}
  /* laufende Schicht: Baumeister steigt am Brauhaus ein und spielt mit */
  if(sz==='mitmachen'){const rein=async()=>{await p.locator('#rad button:has-text("Mitmachen")').click({timeout:4000});await p.waitForSelector('#schicht .sc-wer span[data-i="1"]',{timeout:4000});await p.waitForTimeout(1200)};
   try{await rein();if(dir)await p.screenshot({path:`${dir}/${sz}-drin.png`});

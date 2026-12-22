@@ -1,6 +1,6 @@
 /* Ewig Kölle – Client: Gebäude per Drag & Drop aus dem Baumenü. */
 import {$,C,say} from './common.js';
-import {BUILD,can,costStr} from '../sim.js';
+import {BUILD,costStr} from '../sim.js';
 import {LIFT,cam,cv,ghostAt,placeErr} from './view.js';
 import {placeGhost} from './input.js';
 import {ui} from './panel.js';
@@ -29,7 +29,7 @@ export const dndEnd=e=>{
  if(!C.dnd||e.pointerId!==C.dnd.id)return;
  const was=C.dnd;C.dnd=null;C.edge=null;
  if(was.on){C.dndDone=true;setTimeout(()=>C.dndDone=false,400);
-  if(C.gh&&e.type==='pointerup'){const k=C.gh.k;placeGhost();if(!C.mode)C.menu=can(C.S.st,BUILD[k].cost)?'build':null}
+  if(C.gh&&e.type==='pointerup')placeGhost(false);
   else{C.gh=null;C.finger=null;C.mode=null;say('Abgebrochen: zum Bauen auf der Karte loslassen.')}}
  else if(e.type==='pointerup'){
   /* Antippen: hier auswählen, den nachfolgenden Klick schlucken –

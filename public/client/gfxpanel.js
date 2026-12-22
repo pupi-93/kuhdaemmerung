@@ -1,15 +1,20 @@
 /* Ewig Kölle – Client: ⚙️ Grafik- und Ton-Einstellungen. */
-import {$,VIEW,groundDirty,toWorld} from './common.js';
+import {$,C,VIEW,groundDirty,toWorld} from './common.js';
 import {GFX,GFX_DEF,saveGfx} from '../gfx.js';
 import {cam,focus} from './view.js';
 import {music} from '../music.js';
 import {snd} from '../sfx.js';
+/* ---------- Menüsteuerung ---------- */
+const STEUER={menu:['☰ Menü','Alles über ☰ unten. Antippen der Karte öffnet keinen Bau-Kreis.'],pin:['📍 Karte','Boden oder Gebäude antippen: Kreis am Finger. Alles andere dort unter „☰ Mehr“.'],beide:['Beides','☰ unten und Kreis am Finger.']};
 /* ---------- Grafik-Einstellungen ---------- */
 export function gfxRow(id,label,min,max,step,val,fmt){return`<label class="gr"><span>${label} <b id="${id}v">${fmt(val)}</b></span><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${val}"></label>`}
 export const pctf=v=>Math.round(v*100)+' %';
 export function buildGfxPanel(){
  const p=$('gfxp');
- p.innerHTML=`<div class="gh2">⚙️ Grafik <button id="gfxX" class="mini alt">✕</button></div>
+ p.innerHTML=`<div class="gh2">⚙️ Einstellungen <button id="gfxX" class="mini alt">✕</button></div>
+ <div class="gr"><span>Menüsteuerung</span></div>
+ <div class="grow">${Object.entries(STEUER).map(([k,[n]])=>`<button class="mini alt${C.steuer===k?' on':''}" data-steuer="${k}">${n}</button>`).join('')}</div>
+ <div class="gr"><small>${STEUER[C.steuer][1]}</small></div>
  ${gfxRow('gTilt','Kamera-Neigung',.5,1.3,.02,GFX.tilt,pctf)}
  ${gfxRow('gZoom','Start-Zoom',.4,2,.05,cam.z,v=>v.toFixed(2)+'×')}
  ${gfxRow('gZmax','Max. Zoom',1,3,.1,GFX.zoomMax,v=>v.toFixed(1)+'×')}
@@ -22,6 +27,7 @@ export function buildGfxPanel(){
  ${gfxRow('gVol','🔊 Lautstärke',0,1,.05,snd.vol,pctf)}
  ${gfxRow('gMus','🎵 Musik',0,1,.05,music.vol,pctf)}
  <button id="gRes" class="mini alt">Standard wiederherstellen</button>`;
+ p.querySelectorAll('[data-steuer]').forEach(b=>b.onclick=()=>{C.steuer=localStorage.ek_steuer=b.dataset.steuer;C.spot=null;C.sel=null;C.menu=null;C.menuOpen=false;C.lastUI='';buildGfxPanel()});
  $('gDet').value=String(GFX.detail);
  const sl=(id,f,fn)=>{$(id).oninput=e=>{const v=+e.target.value;fn(v);$(id+'v').textContent=f(v);saveGfx()}};
  sl('gTilt',pctf,v=>{GFX.tilt=v;VIEW.k=v;groundDirty()});
