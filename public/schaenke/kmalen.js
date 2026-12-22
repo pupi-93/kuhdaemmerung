@@ -1,5 +1,5 @@
 /* Ewig Kölle – Schänke: Kneipe von oben malen (Pixelart, Kacheln 16 px, Kamera folgt dem Köbes). */
-import {TS,MW,MH,MAP,TISCHE,FASS,at,key,ziel} from './kneipe.js';
+import {TS,MW,MH,TISCHE,BODEN,ORT,FASS,at,roh,ziel} from './kneipe.js';
 import {spr,teller,kranz} from './sprites.js';
 const K={pl:'#8a5a30',plD:'#74482a',plL:'#9a6a3a',kA:'#d8d0c0',kB:'#b4aa96',wall:'#3b2412',wallT:'#5a3820',wallD:'#24150a',
  top:'#a8703a',topL:'#c48a4a',front:'#6e4020',frontD:'#4e2e14',tisch:'#5a3418',tischL:'#7a4a22',hocker:'#7a4a22',hockerL:'#9a6232',
@@ -13,9 +13,9 @@ const hash=(x,y)=>{let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177|0
 export function karte(){
  const cv=document.createElement('canvas');cv.width=MW*TS;cv.height=MH*TS;const g=cv.getContext('2d');
  const R=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
- for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){const c=at(tx,ty),x=tx*TS,y=ty*TS,kue=tx>=11&&ty<=5;
+ for(let ty=0;ty<MH;ty++)for(let tx=0;tx<MW;tx++){const c=at(tx,ty),x=tx*TS,y=ty*TS,o=roh(tx,ty),kue=[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([i,j])=>roh(tx+i,ty+j)===',')&&!'.htqD'.includes(o),[pl,plD,plL]=BODEN;
   if(kue){for(let j=0;j<4;j++)for(let i=0;i<4;i++)R(x+i*4,y+j*4,4,4,(i+j+tx+ty)%2?K.kA:K.kB)}
-  else{R(x,y,TS,TS,K.pl);for(let j=0;j<4;j++){R(x,y+j*4+3,TS,1,K.plD);const s=(hash(tx,ty*4+j)*TS)|0;R(x+s,y+j*4,1,3,K.plD);if(hash(tx+9,ty*4+j)<.3)R(x+2,y+j*4+1,5,1,K.plL)}}
+  else{R(x,y,TS,TS,pl);for(let j=0;j<4;j++){R(x,y+j*4+3,TS,1,plD);const s=(hash(tx,ty*4+j)*TS)|0;R(x+s,y+j*4,1,3,plD);if(hash(tx+9,ty*4+j)<.3)R(x+2,y+j*4+1,5,1,plL)}}
   if(c==='#'){R(x,y,TS,TS,K.wall);R(x,y,TS,3,K.wallT);for(let i=0;i<TS;i+=4)R(x+i,y+4,1,TS-4,K.wallD);if(ty===0){R(x,y+10,TS,6,K.front);R(x,y+10,TS,1,K.topL)}}
   else if('ZSTRBCHPFLWX'.includes(c)){R(x,y,TS,12,K.top);R(x,y,TS,1,K.topL);R(x,y+12,TS,4,K.front);R(x,y+15,TS,1,K.frontD)}
   if(c==='K'){R(x+1,y+1,14,14,K.frontD);R(x+2,y+2,12,12,'#1a0f07');for(let i=0;i<4;i++)R(x+4,y+3+i*3,8,1,K.tischL);R(x+3,y+2,1,12,K.tischL);R(x+12,y+2,1,12,K.tischL)}
@@ -32,8 +32,8 @@ export function karte(){
   if(c==='h'){R(x+4,y+4,8,8,K.hocker);R(x+5,y+4,6,2,K.hockerL)}
   if(c==='D'){R(x+2,y,12,TS,'#5a2010');R(x+3,y+2,10,1,'#7a3a20')}
  }
- /* Schild über dem Gang zur Küche */
- R(10*TS,TS+2,2*TS,8,K.wamsD);for(let i=0;i<3;i++)R(10*TS+5+i*8,TS+4,4,4,K.brass);
+ /* Schild an der Wand */
+ for(const[sx,sy]of ORT.s||[])if(roh(sx-1,sy)!=='s'){const x=sx*TS,y=sy*TS+2;R(x,y,2*TS,8,K.wamsD);for(let i=0;i<3;i++)R(x+5+i*8,y+2,4,4,K.brass)}
  return cv;
 }
 /* ---------- Kleine Dinge ---------- */
@@ -70,7 +70,7 @@ export function malen(g,bg,S,vw,vh,me,t){
   if(s.p>0)R(x+2,y+11,12*s.p,1,'#7ccf5a');
  }
  /* Gläserregal */
- {const x=6*TS,y=TS;for(let i=0;i<Math.min(S.R,6);i++)spr(R,'sauber',x+3+(i%3)*5,y+7+(i>=3?6:0));if(S.R>6)R(x+14,y+1,1,1,'#fff')}
+ {const x=ORT.R[0][0]*TS,y=ORT.R[0][1]*TS;for(let i=0;i<Math.min(S.R,6);i++)spr(R,'sauber',x+3+(i%3)*5,y+7+(i>=3?6:0));if(S.R>6)R(x+14,y+1,1,1,'#fff')}
  /* Tische: dreckige Gläser */
  TISCHE.forEach((tb,i)=>{const d=S.tische[i].dreck;for(let k=0;k<Math.min(d,7);k++)spr(R,'dreck',tb.x*TS+4+k*4,tb.y*TS+10+(k%2)*2)});
  /* Gäste und Spieler nach y sortiert */

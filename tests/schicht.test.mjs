@@ -3,11 +3,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seed,loadSave} from './run.mjs';
 import * as SIM from '../public/sim.js';
-import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,stufe,raus} from '../public/schaenke/kneipe.js';
+import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,stufe,raus,richte,ORT,TISCHE,frei} from '../public/schaenke/kneipe.js';
 import {gastgeber,gast,packe} from '../public/schaenke/netz.js';
 import {stelleBrauhaus} from '../public/szenen/schicht.js';
 import {SPRUCH} from '../public/schaenke/sprueche.js';
 import {reihe} from '../tools/testspieler.mjs';
+import {PLAN} from '../public/schaenke/grundrisse.js';
 const dt=1/30;
 /* Gläser im Spiel: Regal, Spüle, Tische, Hände, Kränze, beim Gast */
 const glaeser=S=>S.R+S.spuele+S.tische.reduce((a,t)=>a+t.dreck,0)+S.gaeste.filter(g=>g.ph==='trinkt').length
@@ -31,9 +32,9 @@ test('Gast zapft über eine schlechte Leitung: kein Glas geht verloren, nichts z
  const G=neueSchicht({},2);J=gast(G,1,m=>ab(x=>H.von(3,x),m));
  const lauf=(sek,e={})=>{for(let k=0;k<sek/dt;k++){zeit.t+=dt;while(leitung.length&&leitung[0][0]<=zeit.t)leitung.shift()[1]();J.schritt(dt,{...e});e={...e,grab:false,useP:false};schritt(S,dt,H.eingaben({},dt));H.senden(dt,S.fx.splice(0))}};
  const vor=glaeser(S);
- lauf(1,{mx:-1});lauf(.3);lauf(2,{mx:1,my:-1});
+ lauf(.4,{my:1});lauf(.3);lauf(.4,{mx:1});
  /* zur Zapfstelle (7,1) */
- for(let k=0;k<200&&Math.abs(G.pl[1].x-7.5*TS)>2;k++)lauf(dt,{mx:Math.sign(7.5*TS-G.pl[1].x)*.5});lauf(.3,{my:-1});
+ for(let k=0;k<200&&Math.abs(G.pl[1].x-7.5*TS)>2;k++)lauf(dt,{mx:Math.sign(7.5*TS-G.pl[1].x)*.5});lauf(1.5,{my:-1});
  lauf(2,{useP:true});assert.ok(S.pl[1].zapf&&J.darfZapfen(),'Zapfstelle geht nicht auf');
  const z=J.zapf();for(let k=0;k<4;k++)assert.ok(z.glas());z.fluss(3);lauf(2);assert.equal(S.pl[1].zg,4);assert.equal(glaeser(S),vor);
  z.dreckig();z.zu([{q:1,L:.8,F:.15},{q:.9,L:.8,F:.15}],1,0);lauf(3);
@@ -73,4 +74,16 @@ test('Sprüche kommen, aber nicht zu dicht, und passen in die Blase',()=>{
 test('Ziel der Balance: Haus 1 allein leicht, zu viert klar schwerer (Testspieler)',()=>{
  seed(21);const a=reihe(1,1,'Gelegentlich',12),v=reihe(4,1,'Gelegentlich',12),d=reihe(1,6,'Gelegentlich',12);
  assert.ok(a.st>=2.5&&a.sauer<2,`allein Haus 1: ${a.st} Sterne, ${a.sauer} sauer`);assert.ok(v.st<a.st-.4&&v.st>=1);assert.ok(d.st<a.st-.4&&d.st>=1);
+});
+test('Grundrisse: jeder anders, vollständig, alles erreichbar',()=>{
+ assert.equal(new Set(PLAN.map(p=>p.k.join())).size,6);
+ PLAN.forEach((p,i)=>{const nr=i+1;assert.ok(p.k.length===15&&p.k.every(z=>z.length===20),`Maße ${nr}`);
+  for(const c of'ZYkqFDRK')assert.equal([...p.k.join('')].filter(x=>x===c).length,1,`${c} in ${nr}`);
+  for(const n of[1,4]){const S=neueSchicht({beer:9},n,nr);assert.equal(TISCHE.length,5);assert.equal(ORT.Z.length,n>2?2:1);assert.equal(S.pl.length,n);
+   /* alles von der Tür aus begehbar: Plätze, Startplätze und ein Feld neben jeder Station */
+   const da=new Set([ORT.D[0].join()]),q=[ORT.D[0]],nb=([x,y])=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]];while(q.length)for(const m of nb(q.pop()))if(!da.has(m.join())&&m[1]<15&&m[1]>=0&&frei(...m)){da.add(m.join());q.push(m)}
+   for(const t of TISCHE){for(const s of t.seats){assert.ok(p.k[s[1]][s[0]]==='h'&&da.has(s.join()),`Platz ${s} in ${nr}`)}}
+   for(const c of'ZSRTBCHFLWXK')for(const o of ORT[c])assert.ok(nb(o).some(m=>da.has(m.join())),`${c} ${o} in ${nr}`);
+   for(const l of S.pl)assert.ok(da.has([l.x/16|0,l.y/16|0].join()))}});
+ richte(1,1);
 });
