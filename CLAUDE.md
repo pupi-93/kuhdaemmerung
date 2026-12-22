@@ -39,6 +39,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `panel.js` | Menü unten (`ui()`), obere Leiste |
 | `roles.js` | Rollen-Übersicht, Rollenleiste |
 | `screens.js` | Start, Lobby, Ziele, Geschichte |
+| `kampagne.js` | Seite „Ziele“: Meilensteine der laufenden Epoche, Etappen, Zuzug-Check, Rückblick |
 | `theke.js` | Theke des Köbes (Stimmung, Verzällche, Lied) |
 | `brauhaus.js` | Schicht im Brauhaus starten, Lobby für 1–4 Spieler (Minispiel: `public/schaenke/`, siehe `docs/SCHAENKE.md`) |
 | `input.js` | Antippen, Gesten, Hotkeys |

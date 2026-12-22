@@ -13,6 +13,7 @@ export function showStart(err){
  <h1>🏛️ Ewig Kölle</h1>
  <p>Ihr seid Köln. Führt die Stadt vom Dorf der Ubier am Rhein bis zu dem, was sie heute ist – und weiter.</p>
  <p><b>Epoche 1: Die Ubier</b> (38 v. Chr.). Baut Wege und Wohnzonen, versorgt eure Bewohner und trotzt Hochwasser und Germanen.</p>
+ <p><b>Epoche 2: Colonia</b> (ab 50 n. Chr.). Beginnt von selbst im selben Köln, sobald alle Meilensteine der Ubier erreicht sind.</p>
  ${err?`<p class="err">${esc(err)}</p>`:''}
  <input id="name" maxlength="16" placeholder="Dein Name" value="${esc(C.name)}">
  <button id="host">🌐 Neues Köln online gründen</button>
@@ -61,8 +62,9 @@ export function showGoals(tab){
 export function showHist(k){
  if(k==='kpend')return showGoals('rueck');
  if(/^kp\d$/.test(k)){ov.style.display='flex';ov.innerHTML=etappeHtml(k);$('histOk').onclick=hideOv;return}
- const h=HIST[k];if(!h)return;
+ const h=HIST[k],neu=k==='agrippina';if(!h)return; /* neue Epoche: danach gleich die neuen Ziele */
+ if(neu)localStorage.ek_ep2=1;
  ov.style.display='flex';
- ov.innerHTML=`<div class="hist"><h1>📜 ${esc(h[0])}</h1><p>${esc(h[1])}</p><button id="histOk">Weiter</button></div>`;
- $('histOk').onclick=hideOv;
+ ov.innerHTML=`<div class="hist"><h1>📜 ${esc(h[0])}</h1><p>${esc(h[1])}</p><button id="histOk">${neu?'🎯 Ziele von Epoche 2':'Weiter'}</button></div>`;
+ $('histOk').onclick=neu?()=>showGoals('ziele'):hideOv;
 }

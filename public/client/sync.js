@@ -48,6 +48,8 @@ export function onSnap(m){
   C.TB=new Int32Array(W*H);C.BL=new Map();for(const a of m.b)setBld(bObj(a));C.TRIPS=m.tr.map(tObj);
   C.snaps=[];C.rt=m.ts-DELAY;C.sel=null;C.mode=null;C.menu=null;hideOv();C.BORN.clear();
   if(m.ts<5&&!C.introShown){C.introShown=true;C.histQ.push('start')}
+  /* Epoche 2 hat begonnen, während man nicht da war: einmal je Gerät zeigen */
+  if(m.era&&!C.szene&&!localStorage.ek_ep2&&!C.histQ.includes('agrippina'))C.histQ.push('agrippina');
  }else{
   for(const [c,t,z] of m.tc){if(C.TT[c]!==t)groundDirty();C.TT[c]=t;C.ZN[c]=z}
   for(const a of m.b)setBld(bObj(a));

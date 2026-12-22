@@ -1,10 +1,11 @@
 /* Ewig Kölle – Client: Menü unten: Knöpfe je Lage (Bauen, Auswahl, Rollen-Aktionen) und obere Leiste. */
 import {$,C,OVL,OVN,RL,buildingAt,canCmdReg,fxAt,fxText,myRole,pct,say,selObj,ssn} from './common.js';
 import {BARTIP,GTIP,buildTip,suggest} from './explain.js';
-import {brau,kneipe,STANCE,BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,MSK,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,W,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
+import {brau,kneipe,STANCE,BK,BUILD,DK,DRINK,FEST,FORMS,GNAME,GOODS,ICON,LV,NEEDN,PAINT,REG,RK,ROLES,SEAS,STN,TRADES,W,broleOf,can,costStr,id,inb,yearOf,yearStr} from '../sim.js';
 import {Online,cmd} from './net.js';
 import {dndInfo,dndStart} from './dnd.js';
 import {esc,ov,showGoals,showHist} from './screens.js';
+import {msStand} from './kampagne.js';
 import {focus,paintOk,placeErr,planCells,planCost,scrToWorld} from './view.js';
 import {music} from '../music.js';
 import {netMsg,showTmp} from './sync.js';
@@ -138,7 +139,7 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   info='🏛️ Stadt: Ansicht, Ziele, Pause, Ton und Musik. Rollenbefehle unten rechts (☰).';
   grp='';
   add(`🗺️ ${C.overlay?OVN[C.overlay]:'Ansicht'}`,'Versorgung, Wasser …',()=>{C.overlay=OVL[(OVL.indexOf(C.overlay)+1)%OVL.length]},false,!!C.overlay);
-  add('🏛️ Ziele',`${MSK.filter(k=>C.S.ms[k]).length}/${MSK.length} Meilensteine`,showGoals);
+  add('🏛️ Ziele',`Epoche ${C.S.era?2:1} · ${msStand(C.S).join('/')}`,()=>showGoals());
   add(C.S.paused?'▶️ Weiter':'⏸️ Pause','',()=>cmd({c:'pause'}));
   add(snd.on?'🔊 Ton':'🔇 Ton aus',snd.on?'antippen = aus':'antippen = an',()=>{snd.on=!snd.on},false,false);
   add(music.on?'🎵 Musik':'🎵 Musik aus',music.on?'antippen = aus':'antippen = an',()=>{music.on=!music.on},false,false);
