@@ -34,11 +34,11 @@ export function drawRider(g,sx,sy,r,time,i,pcol,left){
 
 /* Stall: Holzbau mit Strohdach und offener Box, Heuballen davor. H = Hilfen aus render.js {P,prism,gable,faceY,line,poly,shade,TIMBER,THATCH} */
 export function drawStall(g,b,time,H){
- const {P,prism,gable,faceY,line,TIMBER,THATCH}=H,x=b.x,y=b.y;
+ const {P,prism,gable,faceY,line,TIMBER,THATCH,WALL='#a8784a'}=H,x=b.x,y=b.y;
  prism(x+.08,y+.12,x+1.92,y+1.88,0,3,'#9a8a70');
- prism(x+.12,y+.16,x+1.88,y+1.84,3,11,'#a8784a');
+ prism(x+.12,y+.16,x+1.88,y+1.84,3,11,WALL);
  for(const fx of [.12,.7,1.3,1.88])line(P(x+fx,y+1.84,3),P(x+fx,y+1.84,14),TIMBER,1.6);
- gable(x+.12,y+.16,x+1.88,y+1.84,14,13,THATCH,'#a8784a',true);
+ gable(x+.12,y+.16,x+1.88,y+1.84,14,13,THATCH,WALL,true);
  faceY(x+.5,x+1.5,y+1.84,3,11,'#2e1c10'); /* offene Box */
  const q=P(x+1,y+1.84,6),n=b.ho|0,s=Math.sin(time*2+b.id)*1.2;
  if(n>0){g.fillStyle='#6a4a30';g.beginPath();g.ellipse(q[0],q[1]-2,4.5,3.4,0,0,7);g.fill();g.fillStyle='#e8d8b0';g.beginPath();g.arc(q[0]+4,q[1]-6+s,2,0,7);g.fill()}

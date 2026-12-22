@@ -20,6 +20,7 @@ Eine Episode ist eine Epoche. Am Ende kommt ein Rückblick, danach geht es auf d
 |---|---|
 | Knöpfe | **alle** Knöpfe: großes Bild, kleine Schrift. Gebäude zeigen ihr echtes Spielbild, Wege/Zonen/Wall als Pixel Art, der Rest als großes Emoji |
 | Rolle antippen | öffnet erst die **Rollenübersicht**: großer Avatar, „Jetzt wichtig“, Aufgaben mit Fortschrittsbalken, was die Rolle bauen darf (als Bilder), Knopf „Rolle übernehmen“ |
+| Baustil | **je Epoche ein Thema** für alle Betriebe und Stadtgebäude, wechselt mit der Epoche von selbst: Ubier = Holz und Stroh, Colonia = Putz, Ziegel, Säulen (`public/draw/themen.js`). Wohnhäuser wandeln sich über ihre Stufe |
 | Avatare | Pixel Art, **historisch, je Epoche ein eigener Avatar** (Köbes bleibt Köbes) |
 | Strategie | **Etappen-Plan** (nur im Menü 🏛️ Kampagne, nicht dauerhaft auf der Karte) und **Zuzug-Check** (✅/❌ Nahrung, freie Wohnzone, Arbeit, Zufriedenheit, Beliebtheit) |
 | Etappen | geben eine **kleine Belohnung** (Waren + Geschichtstext) |

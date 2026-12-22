@@ -3,7 +3,7 @@ import {GFX} from '../gfx.js';
 import {H,W,genMap,roleLock,season} from '../sim.js';
 import * as ISO from '../render.js';
 export const C={}; /* alle veränderlichen Werte des Clients, damit jedes Modul sie lesen und setzen kann */
-export const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL,addArrows}=ISO;
+export const {VIEW,iso,toWorld,bounds,render,buildingAt,fxAt,fxText,fxStep,groundDirty,PCOL,THEMA,addArrows}=ISO;
 VIEW.k=GFX.tilt;
 
 export const DELAY=.2;

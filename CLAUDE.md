@@ -51,7 +51,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `main.js` | Hauptschleife und Start (läuft als Letztes) |
 
 Grafik: `public/gl/ground.js` (Boden in WebGL2: ganze Karte als ein Viereck, Feld-Daten als Textur, Muster-Atlas; `?gl=0` = alter Boden),
-`public/render.js` (Gebäude, Bäume, Figuren auf Canvas 2D darüber; Bäume und ferne Gebäude als vorgezeichnete Bildchen). Weitere: `sfx.js`, `music.js`, `gfx.js`. Server: `src/room.js` (Durable Object), `src/worker.js`.
+`public/render.js` (Gebäude, Bäume, Figuren auf Canvas 2D darüber; Bäume und ferne Gebäude als vorgezeichnete Bildchen). Baustil je Epoche: `public/draw/themen.js` (Epoche 2: `draw/ccaa.js`), Grundzeichnung (Ubier) in `render.js` und `draw/`. Weitere: `sfx.js`, `music.js`, `gfx.js`. Server: `src/room.js` (Durable Object), `src/worker.js`.
 
 Regeln: Eine Datei bleibt unter ~400 Zeilen, sonst teilen. Veränderliche Client-Werte gehören in `C`, nicht in `let` auf Modulebene
 (ES-Module können fremde `let` nicht setzen). Kein Code mit Nebenwirkung auf Modulebene, der Werte aus einem Modul im Kreis braucht – im Zweifel in `main.js`.

@@ -57,19 +57,19 @@ export function drawVehicle(t,c,time,gcol){
  g.restore();
 }
 
-/* Gebäude: Eselstall (Holzstall mit Koppel) und Wagnerei (Werkstatt mit Rad) */
+/* Gebäude: Eselstall (Holzstall mit Koppel) und Wagnerei (Werkstatt mit Rad). haus = anderes Haus im Thema einer späteren Epoche */
 export const BAU={
- stall(t,b,o){const x=b.x,y=b.y,THATCH='#c9a85a';
+ stall(t,b,o,haus){const x=b.x,y=b.y,THATCH='#c9a85a';
   t.fence(x+.06,y+.5,x+.94,y+.94);
-  t.prism(x+.1,y+.08,x+.9,y+.46,0,10,'#9a6a3a');t.gable(x+.1,y+.08,x+.9,y+.46,10,8,THATCH,'#9a6a3a',true);
-  t.faceY(x+.4,x+.6,y+.46,0,8,'#3b2414');
+  if(haus)haus();else{t.prism(x+.1,y+.08,x+.9,y+.46,0,10,'#9a6a3a');t.gable(x+.1,y+.08,x+.9,y+.46,10,8,THATCH,'#9a6a3a',true);
+  t.faceY(x+.4,x+.6,y+.46,0,8,'#3b2414')}
   if(b.wk){const p=t.P(x+.5,y+.72),k=Math.sin(o.time*1.5+b.id)*1.5;t.ell(p[0],p[1],8,3,'rgba(0,0,0,.2)');
    t.g.save();t.g.translate(p[0],p[1]);t.g.scale(.7,.7);
    for(const lx of [-6,-2,3,7])t.line([lx,-7],[lx,0],'#5a4f44',2);t.ell(0,-10,9,4.5,'#8a7f74');
    t.ell(11,-15+k,3.5,2.4,'#7a6f64');t.line([10,-17+k],[9,-23+k],'#5a4f44',1.8);t.line([12,-17+k],[13,-23+k],'#5a4f44',1.8);t.g.restore()}},
- wagner(t,b,o){const x=b.x,y=b.y;
-  t.prism(x+.12,y+.12,x+.88,y+.7,0,11,'#b08454');t.gable(x+.12,y+.12,x+.88,y+.7,11,9,'#b5533a','#b08454',false);
-  t.faceY(x+.3,x+.6,y+.7,0,9,'#3b2414');
+ wagner(t,b,o,haus){const x=b.x,y=b.y;
+  if(haus)haus();else{t.prism(x+.12,y+.12,x+.88,y+.7,0,11,'#b08454');t.gable(x+.12,y+.12,x+.88,y+.7,11,9,'#b5533a','#b08454',false);
+  t.faceY(x+.3,x+.6,y+.7,0,9,'#3b2414')}
   const p=t.P(x+.78,y+.86,7);t.circ(p[0],p[1],7,'#5e3b1f');t.circ(p[0],p[1],5,'#8a5d36');
   for(let i=0;i<4;i++){const a=i*Math.PI/4+(b.wk?o.time:0);t.line([p[0]-Math.cos(a)*5,p[1]-Math.sin(a)*5],[p[0]+Math.cos(a)*5,p[1]+Math.sin(a)*5],'#5e3b1f',1.2)}
   if(b.wk)t.smoke(x+.3,y+.3,28,o.time+b.id,2)}

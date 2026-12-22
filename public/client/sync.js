@@ -1,5 +1,5 @@
 /* Ewig Kölle – Client: Nachrichten vom Server: Schnappschüsse übernehmen, Gebäude/Felder nachführen, Sichtzustand interpolieren. */
-import {$,C,DELAY,addArrows,fxAt,fxText,groundDirty,iso,say} from './common.js';
+import {$,C,DELAY,THEMA,addArrows,fxAt,fxText,groundDirty,iso,say} from './common.js';
 import {BK,BUILD,DK,GOODS,H,LV,W,decT,id,season} from '../sim.js';
 import {OB} from './fly.js';
 import {focus} from './view.js';
@@ -68,6 +68,7 @@ export function onSnap(m){
  const last=C.snaps[C.snaps.length-1];
  if(last&&last.ts>=s.ts)C.snaps[C.snaps.length-1]=s;else C.snaps.push(s);
  if(C.snaps.length>30)C.snaps.shift();
+ if(THEMA.era!==(s.era||0)){THEMA.era=s.era||0;C.lastUI=''} /* neuer Baustil, auch auf den Knöpfen */
  C.S=s;if(C.kOpen)theke();if(C.jOpen)jagdUI();jagdSchmuck();music.set({evs:s.evs,era:s.era,paused:s.paused,season:season(s.ts)});
  if(!C.camSet){const c=[...C.BL.values()].find(b=>b.k==='lager');if(c){focus(c.x+1,c.y+1);C.camSet=true}}
  if(m.full)C.lastUI='';

@@ -1,16 +1,16 @@
-/* Ewig Kölle – Zeichnen: Brauhaus (2×2). Langes Fachwerkhaus mit Ziegeldach und Schornstein, davor Biergarten, Fässer und Köbes. h = Hilfen aus render.js */
+/* Ewig Kölle – Zeichnen: Brauhaus (2×2). Langes Fachwerkhaus mit Ziegeldach und Schornstein, davor Biergarten, Fässer und Köbes. h = Hilfen aus render.js, haus = anderes Haus im Thema einer späteren Epoche */
 export const DRAW_BRAU={
- brauhaus(b,o,h){
+ brauhaus(b,o,h,haus){
   const {x,y}=b,{P,g,rect,line,ell,circ}=h,t=o.time,W='#efe6d2',T='#5a3a22',D='#a8482e',v=b.id;
   h.poly([P(x+.04,y+.04),P(x+1.96,y+.04),P(x+1.96,y+1.96),P(x+.04,y+1.96)],'#b8a88a');
   /* Haus: Steinsockel, Putz mit Fachwerk, Ziegeldach */
-  h.prism(x+.12,y+.12,x+1.88,y+1.1,0,5,'#b0a58e');h.prism(x+.14,y+.14,x+1.86,y+1.08,5,17,W);
+  if(haus)haus();else{h.prism(x+.12,y+.12,x+1.88,y+1.1,0,5,'#b0a58e');h.prism(x+.14,y+.14,x+1.86,y+1.08,5,17,W);
   for(let i=0;i<=6;i++)line(P(x+.14+i*.286,y+1.08,5),P(x+.14+i*.286,y+1.08,22),T,1.6);
   line(P(x+.14,y+1.08,14),P(x+1.86,y+1.08,14),T,1.4);line(P(x+.14,y+1.08,5),P(x+.43,y+1.08,14),T,1.2);line(P(x+1.86,y+1.08,5),P(x+1.57,y+1.08,14),T,1.2);
   for(const i of [.5,1.35])h.faceY(x+i,x+i+.14,y+1.08,9,8,b.wk?'#ffd060':'#4a4038');
   h.faceY(x+.88,x+1.12,y+1.08,0,13,'#3b2414');
   h.gable(x+.1,y+.1,x+1.9,y+1.12,22,17,D,W,true);
-  h.prism(x+1.4,y+.45,x+1.58,y+.62,30,16,'#8a7a6a');if(b.wk)h.smoke(x+1.49,y+.53,48,t+v*3,4);
+  h.prism(x+1.4,y+.45,x+1.58,y+.62,30,16,'#8a7a6a');if(b.wk)h.smoke(x+1.49,y+.53,48,t+v*3,4)}
   /* Schild mit zwei Krügen */
   const s=P(x+1.25,y+1.2,24);line(P(x+1.25,y+1.08,24),s,T,1.6);rect(s[0]-6,s[1],13,9,'#2a4a9a');for(const i of [-4,2]){rect(s[0]+i,s[1]+3,3.5,5,'#f2c040');rect(s[0]+i,s[1]+1.5,3.5,2,'#fffaf0')}
   /* Fässer, gestapelt */

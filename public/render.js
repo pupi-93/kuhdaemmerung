@@ -10,6 +10,8 @@ import {DRAW_BRAU} from './draw/brauhaus.js';
 import {DRAW_VERT} from './draw/verteidigung.js';
 import {drawRider,drawStall} from './draw/reiter.js';
 import {drawPost} from './draw/posten.js';
+import {THEMA,themaBild} from './draw/themen.js';
+export {THEMA};
 import {STANCE} from './sim.js';
 import {drawArrows,stepArrows,addArrows} from './draw/pfeile.js';
 export {addArrows};
@@ -248,13 +250,21 @@ const THATCH='#c9a85a',WATTLE='#a8784a',TIMBER='#6a4a30';
 const PLASTER='#efe6d2',TILE='#b5533a',TUFF='#c8bca2';
 function column(x,y,z,h,c='#fbf7ee'){prism(x-.06,y-.06,x+.06,y+.06,z,h,c);prism(x-.09,y-.09,x+.09,y+.09,z+h,2,shade(c,-.08))}
 function amphora(x,y,z,col='#c8643a'){const p=P(x,y,z);ell(p[0],p[1]-5,3,5,col);rect(p[0]-1,p[1]-12,2,3,shade(col,-.2))}
+/* der Köbes mit blauer Schürze und Kranz vor der Schänke */
+function koebes(x,y,time,v){
+ const k=P(x,y),sw=Math.sin(time*2+v*5)*1.5;g.save();g.translate(k[0]+sw,k[1]);
+ ell(0,1,5,2,'rgba(0,0,0,.25)');rect(-2.5,-11,5,9,'#f4f0e6');rect(-2.5,-6,5,6,'#2a4a9a');circ(0,-13,2.6,'#f0c9a0');
+ rect(-2.5,-2,2,3,'#2a2a2a');rect(.5,-2,2,3,'#2a2a2a');
+ ell(6,-9,4.5,1.6,'#8a6a3a');for(const gx of [4,6,8])rect(gx-.8,-13,1.6,4,'#f2c040');g.restore();
+}
 /* Zeichnungen aus public/draw/<feature>.js: k → fn(b,o,h). Neue Features hier nur registrieren */
 const DRAW={...DRAW_WASSER,...DRAW_VERT,...DRAW_BRAU};
-const DH={get g(){return g},P,poly,line,circ,ell,rect,prism,gable,pyramid,faceX,faceY,smoke,shade,mix};
+const DH={get g(){return g},P,poly,line,circ,ell,rect,prism,gable,pyramid,faceX,faceY,smoke,shade,mix,hs,fence,flag,column,amphora,cowSprite,koebes};
 export function drawBuilding(b,o){
  const {time,season}=o,x=b.x,y=b.y,s=b.s,v=hs(b.id,3);
  if(b.k!=='farm'&&b.k!=='harbor'&&b.k!=='leitung')shadowB(x+.1,y+.1,x+s-.1,y+s-.1);
- switch(b.k){
+ const th=themaBild(b.k); /* Baustil der Epoche */
+ if(th)th(b,o,DH);else switch(b.k){
  case'hut':{
   const lv=b.lv||0;
   if(lv===0){prism(x+.22,y+.3,x+.78,y+.82,0,9,mix(WATTLE,'#8a6a45',v));pyramid(x+.18,y+.26,x+.82,y+.86,9,15,THATCH,.05);faceY(x+.42,x+.58,y+.82,0,7,'#3b2414')}
@@ -336,10 +346,7 @@ export function drawBuilding(b,o){
   faceY(x+.34,x+.48,y+.62,0,8,'#3b2414');smoke(x+.5,y+.3,26,time+v*3,2);
   const f=P(x+.82,y+.3);ell(f[0],f[1]+1,6,3,'rgba(0,0,0,.25)');rect(f[0]-5,f[1]-11,10,11,'#8a5a2a');line([f[0]-5,f[1]-8],[f[0]+5,f[1]-8],'#4a3020',1.2);line([f[0]-5,f[1]-3],[f[0]+5,f[1]-3],'#4a3020',1.2);
   const sg=P(x+.7,y+.66,14);line(P(x+.7,y+.62,8),sg,TIMBER,1.5);rect(sg[0]-1,sg[1]-1,9,7,'#e8d8b0');rect(sg[0]+2,sg[1]+.5,3,4,'#e8a33a');
-  if(b.wk){const k=P(x+.62,y+.88),sw=Math.sin(time*2+v*5)*1.5;g.save();g.translate(k[0]+sw,k[1]);
-   ell(0,1,5,2,'rgba(0,0,0,.25)');rect(-2.5,-11,5,9,'#f4f0e6');rect(-2.5,-6,5,6,'#2a4a9a');circ(0,-13,2.6,'#f0c9a0');
-   rect(-2.5,-2,2,3,'#2a2a2a');rect(.5,-2,2,3,'#2a2a2a');
-   ell(6,-9,4.5,1.6,'#8a6a3a');for(const gx of [4,6,8])rect(gx-.8,-13,1.6,4,'#f2c040');g.restore()}
+  if(b.wk)koebes(x+.62,y+.88,time,v);
   break}
  case'well':{
   const c=P(x+.5,y+.5);ell(c[0],c[1],13,6.5,'#8e877a');ell(c[0],c[1]-5,13,6.5,'#a8a090');ell(c[0],c[1]-5,9,4.5,'#1a3a5a');
@@ -604,7 +611,7 @@ export function render(ctx,st){
    if(be<1){g.save();g.translate(sx,sy);g.scale(be,be);g.translate(-sx,-sy);drawBuilding(b,o);g.restore()}
    else if(useSpr&&b.hp>=b.max){const s2=b.s*TW*.75+34,top=((BH[b.k]||20)+60+b.s*TH*.6)*Math.max(1,VIEW.k),bot=b.s*TH*.75*Math.max(1,VIEW.k)+16;
     const qa=Math.round(VIEW.a/.05)*.05,qk=Math.round(VIEW.k/.02)*.02; /* beim Drehen: Bild nur alle 3° neu */
-    blit(sprite(['b',b.id,b.k,b.lv,b.res<=1,b.wk,b.prog,b.st,b.ok,b.tx,season,qa,qk].join(),-s2,-top,2*s2,top+bot,()=>{const a0=VIEW.a,k0=VIEW.k;VIEW.a=qa;VIEW.k=qk;
+    blit(sprite(['b',b.id,b.k,b.lv,b.res<=1,b.wk,b.prog,b.st,b.ok,b.tx,season,THEMA.era,qa,qk].join(),-s2,-top,2*s2,top+bot,()=>{const a0=VIEW.a,k0=VIEW.k;VIEW.a=qa;VIEW.k=qk;
      try{const q=P(b.x+b.s/2,b.y+b.s/2);g.translate(-q[0],-q[1]);drawBuilding(b,o)}finally{VIEW.a=a0;VIEW.k=k0}}),sx,sy)}
    else drawBuilding(b,o)}]);
  }
@@ -658,7 +665,7 @@ function stadtbild(st){
    Wird einmal gezeichnet und als Bild-URL gemerkt. */
 const THUMB=new Map();
 export function thumb(k,lv=0){
- const key=k+lv;if(THUMB.has(key))return THUMB.get(key);
+ const key=k+lv+'|'+THEMA.era;if(THUMB.has(key))return THUMB.get(key);
  const d=BUILD[k];if(!d)return'';
  const s=d.s,C=s===1?84:150,Z=2,c=document.createElement('canvas');c.width=c.height=C*Z;
  const old=g,va=VIEW.a,vk=VIEW.k;VIEW.a=0;VIEW.k=1;
