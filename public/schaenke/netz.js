@@ -3,8 +3,8 @@
      ops = Handlungen {i,k,…} mit laufender Nummer; sie werden so lange mitgeschickt, bis der Köbes sie bestätigt (p.op). Nichts geht verloren, nichts zählt doppelt.
      k: 'g' nehmen · 'u' benutzen (beide mit Platz) · 'z' Zapfen {f Bier, g Gläser geholt, d dreckig} · 'zu' Zapfen fertig {kz,l,d}
    Köbes → Gäste: {a:'s',S,fx}, 10× je Sekunde. */
-import {laufen,zapfApi,raus} from './kneipe.js';
-export const TAKT=.1,WEG=8; /* Sekunden: Sendetakt, ohne Nachricht gilt ein Mitspieler als weg */
+import {laufen,zapfApi,raus,dazu} from './kneipe.js';
+export const MAX=4,TAKT=.1,WEG=8; /* Sekunden: Sendetakt, ohne Nachricht gilt ein Mitspieler als weg */
 const rund=o=>typeof o==='number'?Math.round(o*100)/100:Array.isArray(o)?o.map(rund):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,rund(v)])):o;
 /* Zustand für die Leitung: Wege der Gäste und Rechenwerte bleiben beim Köbes */
 export const packe=S=>rund({...S,fx:undefined,vorrat:undefined,zeig:undefined,gaeste:S.gaeste.map(({path,fix,...g})=>g)});
@@ -12,12 +12,16 @@ const zahl=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(+v)?+v:0));
 
 /* Köbes: sitze[i] = Platz (seat) des Spielers i, sitze[0] ist er selbst */
 export function gastgeber(S,sitze,send){
- const M=sitze.map(()=>({q:[],last:0,pos:null,use:false,still:0}));let acc=0,fx=[];
- const andere=sitze.slice(1);
+ sitze=[...sitze];const leer=()=>({q:[],last:0,pos:null,use:false,still:0}),M=sitze.map(leer);let acc=0,fx=[];
+ const andere=()=>sitze.slice(1);
  function op(i,o){const p=S.pl[i];p.op=o.i;
   if(o.k==='z'&&p.zapf){const a=zapfApi(S,i);a.fluss(zahl(o.f,0,5));const g=zahl(o.g,0,4)|0,d=zahl(o.d,0,4)|0;S.R-=g;p.zg+=g;for(let k=0;k<d;k++)a.dreckig()}
   if(o.k==='zu'&&p.zapf){const kz=(Array.isArray(o.kz)?o.kz:[]).slice(0,11).map(g=>({q:zahl(g.q,0,1),L:zahl(g.L,0,1),F:zahl(g.F,0,1)}));zapfApi(S,i).zu(kz,zahl(o.l,0,2)|0,zahl(o.d,0,2)|0)}}
  return{
+  sitze:()=>[...sitze],frei:()=>MAX-S.pl.filter(p=>!p.off).length,
+  /* Einstieg unterwegs: eigener alter Platz, sonst einer, der weg ist, sonst ein neuer. Gibt den Platz, -1 = voll */
+  dazu(seat){let i=sitze.indexOf(seat,1);if(i<0)i=S.pl.findIndex((p,k)=>k&&p.off);if(i<0)i=sitze.length;if(i>=MAX||seat===sitze[0])return-1;
+   dazu(S,i);sitze[i]=seat;M[i]=leer();return i},
   von(seat,m){const i=sitze.indexOf(seat,1);if(i<1)return;const p=S.pl[i],e=M[i];e.still=0;
    if(m.a==='weg'){raus(S,i);return}
    if(m.a!=='e')return;p.off=false;
@@ -28,8 +32,8 @@ export function gastgeber(S,sitze,send){
    while(e.q.length){const o=e.q.shift();op(i,o);if((o.k==='g'||o.k==='u')&&!p.zapf)return{pos:{...e.pos,x:zahl(o.x,0,400),y:zahl(o.y,0,400),dx:Math.sign(o.dx)||0,dy:Math.sign(o.dy)||0},grab:o.k==='g',useP:o.k==='u',use:e.use}}
    return e.pos?{pos:e.pos,use:e.use}:{}})},
   senden(dt,neu){fx.push(...neu.filter(f=>f.t==='say'||f.t==='sag'||f.t==='snd'));if((acc+=dt)<TAKT)return;acc=0;if(fx.length>24)fx.splice(0,fx.length-24);
-   send(andere,{a:'s',S:packe(S),fx});fx=[]},
-  stopp(){send(andere,{a:'stopp'})}};
+   if(sitze.length>1)send(andere(),{a:'s',S:packe(S),fx});fx=[]},
+  stopp(){if(sitze.length>1)send(andere(),{a:'stopp'})}};
 }
 
 /* Mitspieler i: eigener Platz sofort, alles andere aus dem letzten Bild des Köbes, weich nachgezogen */

@@ -14,6 +14,7 @@ const GI={wood:'wood',clay:'clay',stone:'stone',grain:'grain',fish:'fish',bread:
 import {thumb} from '../render.js';
 import {flying} from './fly.js';
 import {openTheke,tvOf} from './theke.js';
+import {mitmachen,offen} from './brauhaus.js';
 import {besteHuette,openJagd} from './jagd.js';
 import {pickRole,roleBar,showRoles,urgent} from './roles.js';
 import {snd} from '../sfx.js';
@@ -86,6 +87,8 @@ const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');
   if(kneipe(o.k)){
    const od=C.S.ord.get(o.id)||[];
    info=`${d.i} ${o.k==='brauhaus'?brau(tvOf(o.id).nr).n:d.n} · Stimmung ${C.S.km} % · `+(!o.wk?'keine Arbeiter, keine Gäste':od.length?'Gäste wollen: '+od.map(([d,t])=>`${DRINK[d][0]} ${t}s`).join(' · '):'gerade kein Gast');
+   /* Schicht läuft oder sammelt gerade: einsteigen darf jede Rolle */
+   const q=offen(o.id);if(q)add('🍻 Mitmachen',q.voll?'schon voll':q.lobby?`${q.koebes} sammelt gerade Köbesse`:`Schicht läuft · noch ${q.rest/60|0}:${String(q.rest%60).padStart(2,'0')}`,()=>mitmachen(o.id),q.voll,!q.voll);
    const LK=RL('koebes');if(LK)info+=` · ${LK}`;
    if(o.wk){add('🍺 An die Theke','Gäste bedienen',()=>openTheke(o.id),!!LK,!LK);for(const k of DK){const want=od.some(([d])=>d===k);add(`${DRINK[k][0]} ${DRINK[k][1]}`,`${st[k]} im Speicher${want?' · bestellt!':''}`,()=>cmd({c:'serve',b:o.id,d:k}),!!LK,want&&!LK)}}
    add('🍺 Runde schmeißen',C.S.evs.festCool?`wieder in ${C.S.evs.festCool}s`:`${costStr(FEST.cost)} · ${FEST.dur} s zufriedener`,()=>cmd({c:'runde'}),!!LK||!can(st,FEST.cost)||!!C.S.evs.festCool||!o.wk);

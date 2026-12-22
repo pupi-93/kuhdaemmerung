@@ -65,6 +65,7 @@ Gemessen mit Testspielern (`node tools/testspieler.mjs 40`): Durchschnitt Sterne
 
 - Das Handy des Köbes rechnet und schickt 10×/s ein Bild (≤ ~4 kB) an die Mitspieler. Mitspieler schicken ihren Platz (laufen ohne Verzögerung) und nummerierte Handlungen, bis sie bestätigt sind.
 - Mitspieler weg: nach 8 s ohne Nachricht frei gegeben (Zapfstelle, Gläser, Kranz), kommt er wieder, spielt er weiter. Köbes weg: nach 15 s Ende, die Schicht zählt nicht.
+- Einstieg unterwegs: Der Köbes meldet die laufende Schicht alle 3 s (`laeuft`). Brauhaus antippen → „🍻 Mitmachen“, jede Rolle, bis 4 Spieler (`dazu()` in `kneipe.js`). Der Andrang steigt sofort, die Sterne-Grenzen nur anteilig für die Restzeit. Wer rausfliegt, kommt so auf seinen alten Platz zurück. Nicht während der Einführung. Szene `?szene=mitmachen`.
 
 Einführung beim ersten Start: `einfuehrung.js` (Uhr steht, ein Gast, Pfeil; `localStorage.ek_schicht_tut`).
 

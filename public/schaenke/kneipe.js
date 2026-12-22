@@ -34,11 +34,12 @@ const key=(x,y)=>x+','+y;
 const TISCHE=[];for(let y=0;y<MH;y++)for(let x=0;x<MW;x++)if(at(x,y)==='t'&&at(x-1,y)!=='t')TISCHE.push({x,y,w:2,seats:[[x,y-1],[x+1,y-1],[x,y+1],[x+1,y+1]]});
 const tischAn=(x,y)=>TISCHE.findIndex(t=>y===t.y&&x>=t.x&&x<t.x+t.w);
 
+const neuerKoebes=i=>({x:(7.5+i*2)*TS,y:2.5*TS,dx:0,dy:1,item:null,zapf:false,bob:0});
 export function neueSchicht(v={},spieler=1,nr=1){
  richte(spieler);
  const S={n:spieler,nr,t:0,ende:false,pkt:0,koelsch:0,essen:0,sauer:0,fass:1,brot:0,fisch:0,gid:0,spawn:6,fx:[],
   vorrat:{beer:Math.max(0,(v.beer|0)-1),bread:(v.bread|0)*2,fisch:(v.fish|0)*2},
-  pl:[...Array(spieler)].map((_,i)=>({x:(7.5+i*2)*TS,y:2.5*TS,dx:0,dy:1,item:null,zapf:false,bob:0})),
+  pl:[...Array(spieler)].map((_,i)=>neuerKoebes(i)),
   st:{},gaeste:[],tische:TISCHE.map(()=>({dreck:0,teller:0})),R:10+spieler*4,spuele:0,wasch:0};
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const c=at(x,y);if('ZSTHPFK'.includes(c))S.st[key(x,y)]={c,item:null,p:0}}
  const z=zst(S);z.fass={rest:FASS,an:true,hit:4};z.kranz=[];S.st[key(8,1)].item={k:'kranz',g:[]};
@@ -47,6 +48,17 @@ export function neueSchicht(v={},spieler=1,nr=1){
  if(spieler>2){const y=S.st[key(9,1)];y.kranz=[];if(S.vorrat.beer>0){S.vorrat.beer--;S.fass++;y.fass={rest:FASS,an:true,hit:4}}}
  S.st[key(17,1)].brat=null;
  return S;
+}
+/* Einstieg in die laufende Schicht: Platz i neu besetzen, i = S.n hängt einen Platz an. Der Andrang steigt sofort, die Sterne-Grenzen nur für die Restzeit */
+export function dazu(S,i){
+ if(i<S.n){raus(S,i);S.pl[i]=neuerKoebes(i);return}
+ const st=n=>stufe(n,S.nr).st,vor=st(S.n);S.n=i+1;S.stf=Math.round(((S.stf??vor)+(st(S.n)-vor)*Math.max(0,1-S.t/DAUER))*100)/100;
+ const p=S.pl[i]=neuerKoebes(i);S.R+=4;richte(S.n);
+ const t=S.st[key(9,5)];if(S.n===2&&!t.item)t.item={k:'kranz',g:[]};
+ /* zu dritt: aus der Ablage bei 9,1 wird die zweite Zapfstelle. Was darauf stand, zieht um – notfalls in die Hand des Neuen */
+ if(S.n===3){const y=S.st[key(9,1)],it=y.item;y.c='Z';y.item=null;y.kranz=[];
+  if(it){const a=Object.values(S.st).find(s=>s.c==='T'&&!s.item);if(a)a.item=it;else p.item=it}
+  if(S.vorrat.beer>0){S.vorrat.beer--;S.fass++;y.fass={rest:FASS,an:true,hit:4}}}
 }
 const zst=S=>S.st[key(7,1)];
 const say=(S,text,x,y,c)=>S.fx.push({t:'say',text,x,y,c});
@@ -192,6 +204,8 @@ function kueche(S,dt){
  const f=S.st[key(17,1)];
  if(f.brat){const a=f.brat.t;f.brat.t+=dt;if(a<5&&f.brat.t>=5)snd(S,'tap');if(a<12&&f.brat.t>=12){say(S,'Aanjebrannt!',17.5*TS,TS,'#ffb0a0');snd(S,'fail')}}
 }
-export function sterne(S){return grenzen(S.n,S.nr).filter(s=>S.pkt>=s).length}
+/* Grenzen dieser Schicht (stf: Mischwert, wenn unterwegs jemand dazukam) */
+export const grenzenVon=S=>S.stf?STERNE.map(s=>Math.round(s*S.stf/10)*10):grenzen(S.n,S.nr);
+export function sterne(S){return grenzenVon(S).filter(s=>S.pkt>=s).length}
 export function ergebnis(S){return{spieler:S.n,sterne:sterne(S),pkt:S.pkt,koelsch:S.koelsch,essen:S.essen,sauer:S.sauer,fass:S.fass,brot:Math.ceil(S.brot/2),fisch:Math.ceil(S.fisch/2)}}
 export{TISCHE,at,key};

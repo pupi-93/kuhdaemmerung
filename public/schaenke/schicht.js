@@ -1,7 +1,7 @@
 /* Ewig Kölle – Brauhaus: eine Schicht spielen, 1–4 Spieler. o.n Spielerzahl, o.ich eigener Platz (0 = Köbes), o.namen,
-   o.sitze + o.send (nur zu mehreren, Protokoll in netz.js). Joystick + ✋ Nehmen/Ablegen + 🔨 Benutzen, am PC WASD/Pfeile, E, Leertaste.
+   o.sitze + o.send + o.heisst(seat) (online, Protokoll in netz.js; unterwegs können welche dazukommen). Joystick + ✋ Nehmen/Ablegen + 🔨 Benutzen, am PC WASD/Pfeile, E, Leertaste.
    An der Zapfstelle geht die Zapf-Nahansicht auf. Am Ende: Sterne → ende(ergebnis). */
-import {TS,DAUER,FASS,grenzen,neueSchicht,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
+import {TS,DAUER,FASS,grenzenVon,neueSchicht,richte,schritt,zapfApi,ergebnis,sterne,NAME,at,ziel} from './kneipe.js';
 import {karte,malen,FARBE} from './kmalen.js';
 import {gastgeber,gast} from './netz.js';
 import {mountZapfen} from './zapfen.js';
@@ -37,12 +37,12 @@ const css=`#schicht{position:fixed;inset:0;z-index:20;background:#1a0f07;color:#
 #schicht .sc-card big{font-size:34px}#schicht .sc-card button{background:#d8a838;border:0;border-radius:10px;padding:10px;font:700 16px system-ui;color:#2a1808}`;
 const esc=s=>String(s).replace(/[<>&"]/g,'');
 export function startSchicht(o={}){
- const n=o.n||1,ich=o.ich||0,STERNE=grenzen(n,o.nr);
+ const n=o.n||1,ich=o.ich||0;let STERNE;
  document.getElementById('schicht')?.remove();
  if(!document.getElementById('schicht-css')){const s=document.createElement('style');s.id='schicht-css';s.textContent=css+tcss;document.head.append(s)}
  const el=document.createElement('div');el.id='schicht';const pc=PC();el.classList.toggle('pc',pc);
- el.innerHTML=`<div class="sc-h"><button class="sc-x">✕</button><b class="sc-time">3:00</b><div class="sc-pk">${o.ort?`<small>${esc(o.ort)}</small>`:''}<span><b class="sc-p">0</b> Punkte <span class="sc-st">☆☆☆</span></span><div class="sc-bar"><em></em>${STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('')}</div></div></div>
- ${n>1?`<div class="sc-wer">${o.namen.map((x,i)=>`<span data-i="${i}"><i style="background:${FARBE[i]}"></i>${esc(x)}</span>`).join('')}</div>`:''}
+ el.innerHTML=`<div class="sc-h"><button class="sc-x">✕</button><b class="sc-time">3:00</b><div class="sc-pk">${o.ort?`<small>${esc(o.ort)}</small>`:''}<span><b class="sc-p">0</b> Punkte <span class="sc-st">☆☆☆</span></span><div class="sc-bar"></div></div></div>
+ <div class="sc-wer"></div>
  <div class="sc-main"><canvas class="sc-cv"></canvas><div class="sc-fx"></div><div class="sc-tip"></div>
   <div class="sc-zapf"><div class="sc-zh"><b>🍺 Zapfen <span class="sc-zw"></span></b><button class="sc-zx">Fäädig ⬇${pc?' <kbd>E</kbd>':''}</button></div><div class="sc-zz"></div>${pc?ZAPFEN:''}</div></div>
  <div class="sc-ctl">${pc?LAUFEN:''}<div class="sc-joy"><i></i></div><div class="sc-btns"><button class="sc-grab">✋<small>Nehmen</small>${pc?'<kbd>E</kbd>':''}</button><button class="sc-use">🔨<small>Benutzen</small>${pc?'<kbd>Leertaste</kbd>':''}</button></div></div>
@@ -50,13 +50,19 @@ export function startSchicht(o={}){
  document.body.append(el);
  const $=s=>el.querySelector(s),cv=$('.sc-cv'),g=cv.getContext('2d'),fx=$('.sc-fx');
  const S=neueSchicht(o.vorrat||{beer:5,bread:4,fish:3},n,o.nr);
- const H=n>1&&!ich?gastgeber(S,o.sitze,o.send):null,J=ich?gast(S,ich,o.send):null;
+ const H=o.send&&!ich?gastgeber(S,o.sitze,o.send):null,J=ich?gast(S,ich,o.send):null;
+ if(o.namen)S.namen=[...o.namen]; /* reist im Bild des Köbes mit */
  let lastH='';const ban=document.createElement('div');ban.className='sc-tu';$('.sc-main').append(ban);
- const bg=karte(),tut=n===1&&(o.tut??ersterStart())?einfuehrung(S,ban,()=>{lastH=''}):(ban.remove(),null);
+ let bg=karte();const tut=n===1&&(o.tut??ersterStart())?einfuehrung(S,ban,()=>{lastH=''}):(ban.remove(),null);
  let vw,vh,run=true,last=performance.now(),cam=[0,0],z=null,shown=false,t=0;
  const size=()=>{const m=$('.sc-main').getBoundingClientRect();vh=innerWidth>innerHeight?240:196;vw=Math.round(Math.max(140,Math.min(320,vh*m.width/Math.max(1,m.height))));cv.width=vw;cv.height=vh;
   const k=Math.max(1,Math.min(m.width/vw,m.height/vh));cv.style.width=vw*k+'px';cv.style.height=vh*k+'px'};
- size();addEventListener('resize',size);
+ /* Kopfzeile und Karte passen zu den Spielern – neu, sobald sich die Besetzung ändert */
+ let wer='';
+ function besetzung(){const k=JSON.stringify([S.n,S.namen,S.stf]);if(k===wer)return;wer=k;richte(S.n);bg=karte();STERNE=grenzenVon(S);lastH='';
+  $('.sc-bar').innerHTML='<em></em>'+STERNE.map(s=>`<i style="left:${s/STERNE[2]/1.15*100}%"></i>`).join('');
+  const w=$('.sc-wer');w.style.display=S.n>1?'':'none';w.innerHTML=S.n>1?(S.namen||[]).map((x,i)=>`<span data-i="${i}"><i style="background:${FARBE[i]}"></i>${esc(x)}</span>`).join(''):'';size()}
+ besetzung();addEventListener('resize',size);
  /* ---------- Eingabe ---------- */
  const inp={mx:0,my:0,grab:false,use:false,useP:false},kd=new Set();
  const joy=$('.sc-joy'),knob=joy.querySelector('i');let jid=null,j0=null;
@@ -101,15 +107,15 @@ export function startSchicht(o={}){
   else{if(!o.pause)schritt(S,dt,H?H.eingaben(e,dt):[e]);neu=S.fx.splice(0);if(H)H.senden(dt,neu)}
   if(tut){tut.tick({zapf:!!z});ban.style.display=z?'none':'flex'}
   for(const f of neu){if(f.t==='say')say(f.text,f.x,f.y,f.c);else if(f.t==='sag')sag(f.text,f.x,f.y,f.k);else if(f.t==='snd')snd.play(f.n);else if(f.t==='zapf'){if(f.p===ich)zapfAuf(f.p)}else if(f.t==='ende')ende()}
-  cam=malen(g,bg,S,vw,vh,ich,t);hud();requestAnimationFrame(frame);
+  besetzung();cam=malen(g,bg,S,vw,vh,ich,t);hud();requestAnimationFrame(frame);
  }
  function hud(){
   const r=Math.max(0,DAUER-S.t),st=sterne(S),p=S.pl[ich],[tx,ty]=ziel(p),c=at(tx,ty),wart=S.gaeste.filter(g=>g.ph==='wartet').length;
-  const zs=c==='Z'&&S.st[tx+','+ty],tip=J&&J.still()>2?'📡 Warte auf dä Köbes …':p.zapf?'':c==='Z'?(zs.wer!=null?'Hier zapft gerade '+(o.namen?.[zs.wer]||'jemand'):zs.fass?zs.fass.rest<.5?'Fass leer: ✋ nehmen, ab in den Keller':zs.fass.an?'🔨 Zapfen':'🔨 Anstechen! (4×)':'Kein Fass: ✋ im Keller (links) ein neues holen'):NAME[c]?NAME[c]+(c==='S'&&S.spuele?' · 🔨 halten = spülen':c==='H'?' · Käse drauf, 🔨 halten = schneiden':c==='F'?' · Fisch rein, goldbraun mit Teller abholen':c==='W'?' · ✋ Fisch nehmen, ab in die Pfanne':c==='t'?' · Kranz/Teller = bedienen, ✋ = Gläser abräumen':''):'';
+  const zs=c==='Z'&&S.st[tx+','+ty],tip=J&&J.still()>2?'📡 Warte auf dä Köbes …':p.zapf?'':c==='Z'?(zs.wer!=null?'Hier zapft gerade '+(S.namen?.[zs.wer]||'jemand'):zs.fass?zs.fass.rest<.5?'Fass leer: ✋ nehmen, ab in den Keller':zs.fass.an?'🔨 Zapfen':'🔨 Anstechen! (4×)':'Kein Fass: ✋ im Keller (links) ein neues holen'):NAME[c]?NAME[c]+(c==='S'&&S.spuele?' · 🔨 halten = spülen':c==='H'?' · Käse drauf, 🔨 halten = schneiden':c==='F'?' · Fisch rein, goldbraun mit Teller abholen':c==='W'?' · ✋ Fisch nehmen, ab in die Pfanne':c==='t'?' · Kranz/Teller = bedienen, ✋ = Gläser abräumen':''):'';
   const h=[r|0,S.pkt,st,tip,wart,S.tut,tut&&tut.zapfText(),S.pl.map(q=>q.off?1:0)].join();if(h===lastH)return;lastH=h;
   $('.sc-time').textContent=S.tut?'Übung':`${r/60|0}:${String(r%60|0).padStart(2,'0')}`;$('.sc-time').style.color=r<20?'#ff8070':'#fbe48a';
   $('.sc-p').textContent=S.pkt;$('.sc-st').textContent='⭐'.repeat(st)+'☆'.repeat(3-st);$('.sc-bar em').style.width=Math.min(100,S.pkt/STERNE[2]/1.15*100)+'%';
-  for(const s of el.querySelectorAll('.sc-wer span'))s.style.opacity=S.pl[s.dataset.i].off?.35:1;
+  for(const s of el.querySelectorAll('.sc-wer span'))s.style.opacity=S.pl[s.dataset.i]?.off?.35:1;
   $('.sc-tip').textContent=tip;$('.sc-zw').textContent=tut&&tut.zapfText()?'· '+tut.zapfText():wart?`· ${wart} Gäste warten!`:'';
  }
  function ende(){
@@ -122,9 +128,13 @@ export function startSchicht(o={}){
  /* Abbruch von außen (Köbes weg oder hat abgebrochen) */
  function schluss(text){if(shown)return;shown=true;run=false;if(z){z.stop();z=null}$('.sc-zapf').style.display='none';$('.sc-end').style.display='flex';$('.sc-card b').textContent=text;$('.sc-es').textContent='';$('.sc-er').textContent='Die Schicht zählt nicht.';$('.sc-ok').onclick=close}
  function close(){run=false;if(z){z.stop();z=null}removeEventListener('keydown',kdn);removeEventListener('keyup',kup);removeEventListener('blur',weg);removeEventListener('resize',size);el.remove();if(!shown){H?.stopp();J?.weg()}o.zu?.()}
- $('.sc-x').onclick=()=>{if(confirm(J?'Schicht verlassen? Die anderen spielen weiter.':n>1?'Schicht für alle abbrechen? Dann zählt sie nicht.':'Schicht abbrechen? Dann zählt sie nicht.'))close()};
+ $('.sc-x').onclick=()=>{if(confirm(J?'Schicht verlassen? Die anderen spielen weiter.':S.n>1?'Schicht für alle abbrechen? Dann zählt sie nicht.':'Schicht abbrechen? Dann zählt sie nicht.'))close()};
  requestAnimationFrame(frame);
+ /* jemand will in die laufende Schicht */
+ function rein(seat){const i=S.ende||S.tut||shown?-1:H.dazu(seat);if(i<0){o.send([seat],{a:'voll'});return}
+  S.namen[i]=o.heisst(seat);S.fx.push({t:'say',text:`${S.namen[i]} es do!`,x:S.pl[i].x,y:S.pl[i].y-20,c:'#fff6c8'},{t:'snd',n:'up'});
+  o.send([seat],{a:'drin',i,wer:H.sitze(),namen:S.namen,nr:S.nr})}
  /* Nachrichten der anderen Handys */
- const von=(seat,m)=>{if(H)H.von(seat,m);else if(J&&seat===o.sitze[0]){if(m.a==='stopp')schluss('Der Köbes hat abgebrochen.');else J.von(m)}};
- return{S,von,close,inp,zapfZu,zapf:()=>z,TS};
+ const von=(seat,m)=>{if(H&&m.a==='rein')rein(seat);else if(H)H.von(seat,m);else if(J&&seat===o.sitze[0]){if(m.a==='stopp')schluss('Der Köbes hat abgebrochen.');else J.von(m)}};
+ return{S,H,von,close,inp,zapfZu,zapf:()=>z,TS};
 }

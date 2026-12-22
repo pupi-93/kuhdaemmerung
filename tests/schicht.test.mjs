@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {seed,loadSave} from './run.mjs';
 import * as SIM from '../public/sim.js';
-import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,stufe,raus} from '../public/schaenke/kneipe.js';
+import {TS,DAUER,neueSchicht,schritt,zapfApi,grenzen,grenzenVon,stufe,raus} from '../public/schaenke/kneipe.js';
 import {gastgeber,gast,packe} from '../public/schaenke/netz.js';
 import {stelleBrauhaus} from '../public/szenen/schicht.js';
 import {SPRUCH} from '../public/schaenke/sprueche.js';
@@ -73,4 +73,20 @@ test('Sprüche kommen, aber nicht zu dicht, und passen in die Blase',()=>{
 test('Ziel der Balance: Haus 1 allein leicht, zu viert klar schwerer (Testspieler)',()=>{
  seed(21);const a=reihe(1,1,'Gelegentlich',12),v=reihe(4,1,'Gelegentlich',12),d=reihe(1,6,'Gelegentlich',12);
  assert.ok(a.st>=2.5&&a.sauer<2,`allein Haus 1: ${a.st} Sterne, ${a.sauer} sauer`);assert.ok(v.st<a.st-.4&&v.st>=1);assert.ok(d.st<a.st-.4&&d.st>=1);
+});
+test('Einstieg in die laufende Schicht: allein → zu viert, zweite Zapfstelle, nichts geht verloren',()=>{
+ seed(3);const S=neueSchicht({beer:9,bread:9,fish:9},1),H=gastgeber(S,[2],()=>assert.fail('allein wird nichts gesendet'));
+ while(S.t<DAUER/2)schritt(S,dt,H.eingaben({},dt));H.senden(1,[]);S.st['9,1'].item={k:'kaese'};let vor=glaeser(S);
+ assert.equal(H.dazu(2),-1,'Köbes selbst');assert.equal(H.dazu(0),1);assert.equal(H.dazu(4),2);assert.equal(H.dazu(1),3);assert.equal(H.dazu(3),-1,'voll');
+ assert.equal(S.n,4);assert.deepEqual(H.sitze(),[2,0,4,1]);assert.equal(glaeser(S),vor+12);assert.equal(S.st['9,1'].c,'Z');assert.ok(S.st['9,1'].fass.an);
+ assert.equal(Object.values(S.st).filter(s=>s.item?.k==='kaese').length+S.pl.filter(p=>p.item?.k==='kaese').length,1);
+ /* halbe Zeit um: Grenze liegt zwischen allein und zu viert */
+ const g=grenzenVon(S);for(let i=0;i<3;i++)assert.ok(g[i]>grenzen(1)[i]&&g[i]<grenzen(4)[i]);
+ while(!S.ende)schritt(S,dt,H.eingaben({},dt));
+});
+test('Wiederkommen: alter Platz, Handlungen zählen wieder ab 1; freier Platz geht an andere',()=>{
+ const S=neueSchicht({beer:9},2),H=gastgeber(S,[0,3],()=>{}),e=(i,k)=>({a:'e',x:120,y:40,dx:0,dy:-1,ops:[{i,k,x:120,y:40,dx:0,dy:-1}]});
+ S.spawn=1e9;H.von(3,e(7,'g'));schritt(S,dt,H.eingaben({},dt));assert.equal(S.pl[1].op,7);const vor=glaeser(S);
+ assert.equal(H.dazu(3),1);assert.equal(S.n,2);H.von(3,e(1,'u'));schritt(S,dt,H.eingaben({},dt));assert.equal(S.pl[1].op,1);assert.equal(glaeser(S),vor);
+ H.von(3,{a:'weg'});assert.equal(H.frei(),3);assert.equal(H.dazu(4),1);assert.deepEqual(H.sitze(),[0,4]);assert.equal(S.n,2);
 });
