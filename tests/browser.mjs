@@ -65,6 +65,16 @@ for(const sz of szenen){
   const a=await n();for(let i=0;i<2;i++){await baue();await p.waitForTimeout(1200)}const b=await n();
   if(b.n!==a.n+2||b.mode!=='lager')errs.push('[weiterbauen] Gebäude bleibt nicht gewählt: '+JSON.stringify([a,b]));
   await p.locator('#btns button:has-text("Fertig")').click();const c=await n();if(c.mode||c.menu!=='build')errs.push('[weiterbauen] Fertig führt nicht zur Liste')}
+ /* Weltkarte: Knopf in der Stadt, Ort antippen, Blatt schließen, zurück; Tasten K und Esc; die Stadt läuft weiter */
+ if(sz==='weltkarte'){const z=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js');return{o:C.wOpen,s:C.wSel,t:C.net.G.time,i:document.querySelector('#welt .w-info').innerText}});
+  const tipp=async k=>{const [x,y]=await p.evaluate(async k=>{const {ORTE}=await import('/sim.js'),W=await import('/client/weltkarte.js');return W.platz(ORTE[k].x,ORTE[k].y)},k);await p.touchscreen.tap(x,y);await p.waitForTimeout(250)};
+  const a=await z();if(!a.o||a.s!=='l_sieg'||!/Germanenlager/.test(a.i))errs.push('[weltkarte] Szene zeigt das Lager nicht: '+JSON.stringify(a));
+  await p.locator('#wStadt').tap();if((await z()).o)errs.push('[weltkarte] 🏛️ führt nicht zurück');
+  if(dir)await p.screenshot({path:`${dir}/${sz}-stadt.png`});
+  await p.locator('#weltBtn').tap();await p.waitForTimeout(250);await p.locator('#wMitte').tap();await tipp('neuss');const b=await z();if(b.s!=='neuss'||!/Novaesium/.test(b.i))errs.push('[weltkarte] Neuss antippen: '+JSON.stringify(b));
+  await p.locator('#welt .w-x').tap();if((await z()).s)errs.push('[weltkarte] ✕ schließt das Blatt nicht');
+  await tipp('koeln');await p.locator('#welt .w-go').tap();const c=await z();if(c.o||!(c.t>a.t))errs.push('[weltkarte] „In die Stadt“ oder Zeit falsch: '+JSON.stringify([a.t,c]));
+  await p.keyboard.press('KeyK');if(!(await z()).o)errs.push('[weltkarte] Taste K öffnet nicht');await p.keyboard.press('Escape');if((await z()).o)errs.push('[weltkarte] Esc schließt nicht')}
  /* Menüsteuerung: nur ☰ = kein Kreis; nur Karte = kein ☰, dafür „Mehr“ im Kreis */
  if(sz==='steuerung'){const rd=()=>p.locator('#rad .rd').count(),um=async k=>{await p.locator(`[data-steuer=${k}]`).click();await p.locator('#gfxX').click();await p.waitForTimeout(300);await p.touchscreen.tap(190,185);await p.waitForTimeout(400)};
   await um('menu');if(await rd())errs.push('[steuerung] ☰: Kreis geht trotzdem auf');if(!await p.locator('#menuBtn').isVisible())errs.push('[steuerung] ☰ fehlt');
@@ -102,6 +112,11 @@ if(teil('online')){
  try{
   const a=await handy(0);await a.evaluate(async id=>{(await import('/client/brauhaus.js')).schichtStart(id)},id);await a.waitForSelector('#schicht',{timeout:6000});await a.waitForTimeout(1000);
   const b=await handy(1);await bis(b,async id=>!!(await import('/client/brauhaus.js')).offen(id),id);
+  /* Weltkarte: nur der zweite sieht sie, Neues vom Server kommt dort trotzdem an */
+  await b.evaluate(async()=>(await import('/client/weltkarte.js')).openWelt('koeln'));an({...SIM.snapshot(G,true),pop:777});
+  await bis(b,()=>/777 Einwohner/.test(document.querySelector('#welt .w-info').innerText));
+  if(await a.evaluate(async()=>(await import('/client/common.js')).C.wOpen))errs.push('[online] Weltkarte öffnet sich auch beim Mitspieler');
+  await b.locator('#wStadt').tap();
   await b.evaluate(async id=>{(await import('/client/brauhaus.js')).mitmachen(id)},id);await b.waitForSelector('#schicht',{timeout:6000});await b.waitForTimeout(1500);
   for(const p of [a,b]){const r=await p.evaluate(async()=>{const S=(await import('/client/common.js')).C.schicht.S;return[S.n,S.namen,S.pl[1].off??false]});if(JSON.stringify(r)!=='[2,["Köbes","Später"],false]')errs.push('[online] Besetzung falsch: '+JSON.stringify(r))}
  }catch(e){errs.push('[online] '+e.message.split('\n')[0]);if(dir)for(const[i,p]of seiten.entries())await p?.screenshot({path:`${dir}/online-${i}.png`})}

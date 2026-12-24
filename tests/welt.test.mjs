@@ -59,3 +59,12 @@ test('Speichern und Laden: Züge und mehrere Städte bleiben erhalten',()=>{
  const b=SIM.weltUnpack(klar(a));assert.deepEqual(klar(SIM.weltPack(b)),a);
  assert.ok(b.staedte.bonn.time>2.9,'zweite Stadt läuft mit');
 });
+test('Rheinland: neutrale Orte links des Rheins, Lager rechts, keiner im Wasser',async()=>{
+ const {FLUESSE,RHEIN,STRASSEN,abstand,land,rechts}=await import('../public/draw/rheinland.js');
+ for(const p of Object.values(SIM.ORTE)){
+  assert.equal(rechts(p.x,p.y),p.art==='lager',p.n);assert.ok(abstand(RHEIN,p.x,p.y)>1,p.n+' liegt im Rhein');
+  assert.ok(p.art==='stadt'||p.d||SIM.STAMM[p.stamm],p.n+' ohne Text');}
+ for(const s of STRASSEN)for(const o of s)assert.ok(SIM.ORTE[o],o);
+ for(const o of land())if(o.a!=='acker')assert.ok(abstand(RHEIN,o.x,o.y)>.7,`${o.a} steht im Rhein (${o.x}|${o.y})`);
+ assert.ok(FLUESSE.length>5);
+});

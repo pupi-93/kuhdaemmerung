@@ -44,6 +44,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `kampagne.js` | Seite „Ziele“: Meilensteine der laufenden Epoche, Etappen, Zuzug-Check, Rückblick |
 | `theke.js` | Theke des Köbes (Stimmung, Verzällche, Lied) |
 | `brauhaus.js` | Schicht im Brauhaus starten, Lobby für 1–4 Spieler (Minispiel: `public/schaenke/`, siehe `docs/SCHAENKE.md`) |
+| `weltkarte.js` | Weltkarte (Knopf 🧭, Taste K): Ausschnitt, Orte antippen, Info-Blatt. Landschaft: `public/draw/rheinland.js` |
 | `input.js` | Antippen, Gesten, Hotkeys |
 | `dnd.js` | Drag & Drop aus dem Baumenü |
 | `fly.js` | Vogelflug (dazu `public/bird.js`, `public/gyro.js`) |

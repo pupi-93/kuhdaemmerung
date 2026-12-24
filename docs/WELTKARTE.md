@@ -23,7 +23,7 @@ Ziel: Die Spieler verlassen die Stadt und handeln auf einer Karte des Rheinlands
 | Etappe | Inhalt | Stand |
 |---|---|---|
 | 1 Fundament | Orte, Weltuhr, Züge, Speichern, Raum-Test mit mehreren Spielern | ✅ nichts sichtbar |
-| 2 Weltkarte | Rheinland mit Koordinaten, Ort antippen, Wechsel Stadt ↔ Karte | offen |
+| 2 Weltkarte | Rheinland mit Koordinaten, Ort antippen, Wechsel Stadt ↔ Karte | ✅ nur ansehen, Szene `weltkarte` |
 | 3 Bewegungen | Truppen, Handel, Germanenlager, Berichte. Dabei beheben: `combat.js` meldet seit der 192er-Karte immer die „südliche“ Furt | offen |
 | 4 Dörfer | gründen und erobern, Übersicht, Schnellwechsel, Vogt | offen |
 | später | eine Stadt pro Spieler (jeder Ort mit Stärke und Mangel, Rollensperre fällt weg, Aufstieg ab weniger Einwohnern, verlassene Städte schlafen), Angriffe aufeinander pro Spiel einstellbar | zurückgestellt |
@@ -38,6 +38,7 @@ Vor „eine Stadt pro Spieler“ beachten: Ist ein Raum voll, übernimmt ein Neu
 | Welt | `public/sim/welt.js`: `w={v,time,nid,zuege,staedte}`, jede Stadt ist ein eigenes `G` |
 | Weltuhr | läuft gleichmäßig; Zeitlupe bremst nur die Schlacht in der Stadt, Pause hält die ganze Welt an |
 | Züge | `losschicken`, `umkehren`, `wo` (Ort unterwegs, auch für den Client). Was am Ziel passiert, steht je Art in `ANKUNFT` |
+| Karte | `public/draw/rheinland.js`: Flüsse, Gegenden, Straßen (Ubier: Pfade, ab Colonia gepflastert), folgt der Jahreszeit. Der Rhein liegt neben den Orten etwas weiter östlich als in echt, damit das Ufer stimmt. `public/client/weltkarte.js`: Bedienung; die Landschaft ist ein vorgezeichnetes Bild. Solange die Karte offen ist, wird die Stadt nicht gezeichnet. In Etappe 2 gehen dafür keine Nachrichten übers Netz |
 | Speichern | Köln bleibt unter `G` bzw. `ek_solo` im alten Format, die Welt liegt daneben (`W` bzw. `ek_welt`), weitere Städte als `G:<ort>`. Alte Stände laden ohne Umzug, auch der alte Code findet sein Köln |
 | Ein Raum | eine Welt = ein Durable Object, weil die Wachzeit der Engpass ist (5 volle Städte: ca. 1,5 ms je 50-ms-Schritt) |
 | Neutrale Orte, Lager | nur kleine Datensätze, eine volle Stadt entsteht erst bei Übernahme |

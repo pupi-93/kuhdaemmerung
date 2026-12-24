@@ -11,6 +11,7 @@ import {snd} from '../sfx.js';
 import {ui} from './panel.js';
 import {startSzene} from './szene.js';
 import {view} from './sync.js';
+import {weltBild} from './weltkarte.js';
 /* ---------- Hauptschleife ---------- */
 C.last=0;C.last0=0;C.uiT=0;
 export function loop(t){
@@ -18,7 +19,7 @@ export function loop(t){
  {const f=(t-C.last0)/1000;if(f>0&&f<.5)C.fps+=(1/f-C.fps)*.05}
  adaptRes((t-C.last0)/1000);C.last0=t;
  if(C.sizeDirty)applySize();
- C.R=view(dt);fxStep(dt);flyStep(dt);edgePan(dt);draw();
+ C.R=view(dt);fxStep(dt);flyStep(dt);edgePan(dt);C.wOpen?weltBild():draw(); /* Weltkarte offen: die Stadt darunter muss nicht gezeichnet werden */
  if((C.uiT+=dt)>.25||!C.lastUI){C.uiT=0;ui()}
  requestAnimationFrame(loop);
 }
