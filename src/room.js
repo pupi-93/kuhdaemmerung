@@ -6,33 +6,35 @@
    Ping beantwortet Cloudflare selbst ('p' → 'q'), ohne das Objekt zu wecken. */
 import {DurableObject} from 'cloudflare:workers';
 import {BUILD} from './static.js';
-import {newGame,tick,command,snapshot,flush,pack,unpack,VERSION} from '../public/sim.js';
+import {HEIM,VERSION,command,flush,newGame,newWelt,snapshot,unpack,weltPack,weltTick,weltUnpack} from '../public/sim.js';
 
 const TICK_MS=50,SEND_EVERY=2,SAVE_EVERY=300,SAVE_DIRTY=100,MAX_SEATS=5,IDLE_MS=10*60e3;
 
 export class Room extends DurableObject{
  constructor(ctx,env){
   super(ctx,env);
-  this.meta={seats:[],started:false};this.G=null;this.iv=null;this.n=0;this.act=Date.now();
+  this.meta={seats:[],started:false};this.W=null;this.iv=null;this.n=0;this.act=Date.now();
   ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('p','q'));
   ctx.blockConcurrencyWhile(async()=>{
-   const m=await ctx.storage.get('meta');if(m)this.meta=m;
-   const g=await ctx.storage.get('G');if(g&&g.v>=5&&g.v<=VERSION){this.G=unpack(g);this.G.v=VERSION} /* Kölle-Stände werden übernommen; nur alte Frostnest-Stände (v<5) passen nicht mehr */
+   const o=Object.fromEntries(await ctx.storage.list());if(o.meta)this.meta=o.meta;
+   this.W=weltUnpack(o); /* alle Städte und die Welt drumherum, siehe public/sim/welt.js */
    if(this.meta.started&&!this.G)this.meta.started=false;
   });
  }
+ /* Köln: die Stadt, in der alle spielen */
+ get G(){return this.W&&this.W.staedte[HEIM]}
  async fetch(req){
   /* Umzug einer Stadt vom alten Worker (nur intern über worker.js): nie über ein schon gegründetes Köln schreiben */
   if(new URL(req.url).pathname==='/import'){
    if(this.meta.started&&this.G)return Response.json({ok:false,m:'Unter diesem Code gibt es hier schon ein Köln.'},{status:409});
    const d=await req.json(),g=d&&d.G;
    if(!g||!(g.v>=5&&g.v<=VERSION))return Response.json({ok:false,m:g?`Kein Ewig-Kölle-Stand (Version ${g.v}).`:'Kein Spielstand gefunden.'},{status:422});
-   g.roles=[];this.G=unpack(g);this.G.v=VERSION;this.meta={seats:[],started:true};this.save();
+   g.roles=[];this.W=newWelt(unpack(g));this.G.v=VERSION;this.meta={seats:[],started:true};this.save();
    return Response.json({ok:true,pop:this.G.blds.reduce((n,b)=>n+(b.k==='hut'?b.res:0),0),buildings:this.G.blds.length,time:Math.round(this.G.time)});
   }
   /* Sicherung: gespeicherten Stand als JSON herausgeben (nur lesen) */
-  if(new URL(req.url).pathname==='/export'){if(this.G)await this.ctx.storage.put('G',pack(this.G));const g=await this.ctx.storage.get('G');
-   return g?Response.json({G:g,meta:this.meta},{headers:{'cache-control':'no-store'}}):Response.json({ok:false,m:'Kein Spielstand.'},{status:404})}
+  if(new URL(req.url).pathname==='/export'){if(this.W)await this.save();const g=await this.ctx.storage.get('G'),W=await this.ctx.storage.get('W');
+   return g?Response.json({G:g,W,meta:this.meta},{headers:{'cache-control':'no-store'}}):Response.json({ok:false,m:'Kein Spielstand.'},{status:404})}
   /* nur lesen: ist die Stadt gespeichert? (tritt nicht als Spieler bei) */
   if(new URL(req.url).pathname==='/info'){const G=this.G;
    return Response.json({started:this.meta.started,players:this.meta.seats.map(s=>s.name),online:this.socks().length,
@@ -43,7 +45,7 @@ export class Room extends DurableObject{
   const wb=req.headers.get('x-build');
   if(wb&&wb!==BUILD){
    clearInterval(this.iv);this.iv=null;
-   if(this.G)await this.ctx.storage.put('G',pack(this.G));await this.ctx.storage.put('meta',this.meta);
+   await this.save();
    for(const w of this.socks()){try{w.close(1012,'update')}catch{}}
    this.ctx.abort('neue Version');
   }
@@ -90,7 +92,7 @@ export class Room extends DurableObject{
   const now=Date.now();this.acc+=Math.min(250,now-this.last);this.last=now;
   while(this.acc>=TICK_MS){
    this.acc-=TICK_MS;this.n++;
-   const run=this.running();if(run)tick(this.G);
+   const run=this.running();if(run)weltTick(this.W);
    if(this.G&&this.meta.started&&this.n%(run?SEND_EVERY:10)===0)this.send();
    if(this.n%SAVE_EVERY===0||(this.dirty&&this.n%SAVE_DIRTY===0)){this.dirty=false;this.save()}
   }
@@ -102,9 +104,9 @@ export class Room extends DurableObject{
   this.bcast({t:'sleep',m:'💤 Köln schläft, weil 10 Minuten niemand etwas getan hat. Antippen weckt es.'});
  }
  send(){this.bcast(snapshot(this.G,false));flush(this.G)}
- save(){if(this.G)this.ctx.storage.put('G',pack(this.G));this.ctx.storage.put('meta',this.meta)}
+ save(){return this.ctx.storage.put({...(this.W?weltPack(this.W):{}),meta:this.meta})} /* alles in einem Schritt, damit Stadt und Welt zusammenpassen */
  start(){
-  this.G=newGame();this.meta.started=true;this.save();
+  this.W=newWelt(newGame());this.meta.started=true;this.save();
   this.bcast(this.lobby());this.bcast(snapshot(this.G,true));
  }
  /* Hibernation: Cloudflare ruft diese Methoden, auch nach dem Aufwachen */
@@ -139,5 +141,5 @@ export class Room extends DurableObject{
    if(!this.meta.started)this.ctx.storage.setAlarm(Date.now()+3*864e5);
   }
  }
- async alarm(){if(!this.socks().length&&!this.meta.started){await this.ctx.storage.deleteAll();this.meta={seats:[],started:false};this.G=null}}
+ async alarm(){if(!this.socks().length&&!this.meta.started){await this.ctx.storage.deleteAll();this.meta={seats:[],started:false};this.W=null}}
 }

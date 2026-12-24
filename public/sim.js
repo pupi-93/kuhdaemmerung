@@ -13,3 +13,6 @@ export {decT,encT,flush,pack,snapshot,unpack} from './sim/net.js';
 /* Straßen, Brücken, Transport */
 export {PAVE,PFL,BRUECKE,RASTER,VEH} from './sim/data.js';
 export {gridBonus,onRaster} from './sim/path.js';
+/* Weltkarte: Städte, Weltuhr, Züge */
+export {HEIM,ORTE,TEMPO,WELT} from './sim/welt-data.js';
+export {ANKUNFT,laufzeit,losschicken,newWelt,umkehren,weit,weltPack,weltTick,weltUnpack,wo} from './sim/welt.js';

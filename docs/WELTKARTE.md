@@ -1,0 +1,44 @@
+# Weltkarte: das Rheinland um Köln – Entscheidungen
+
+Ziel: Die Spieler verlassen die Stadt und handeln auf einer Karte des Rheinlands. Vorbild sind Browserspiele mit Dörfern und Truppenzügen, übernommen wird nur die Mechanik.
+**Köln zuerst:** Alle bauen weiter gemeinsam an einem Köln, die Episoden laufen dort weiter.
+
+## Entscheidungen
+
+| Thema | Entscheidung |
+|---|---|
+| Kern | Die Stadt bleibt Kern, die Karte liefert Beute, Handel und Bedrohung |
+| Spielweise | gemeinsame Abende: Truppen brauchen Minuten (nahes Lager ca. 1, höchstens 8), die Welt pausiert ohne Spieler |
+| Bestehende Kölns | bekommen die volle Karte. Überfälle kommen dann von Lagern, gleich stark und gleich oft, solange niemand etwas dagegen tut |
+| Einstieg | Karte sofort offen: erst spähen und Waren schicken, mit dem Wachposten angreifen, ab der Colonia neue Dörfer |
+| Rollen | ⚔️ Feldherr: spähen, angreifen, plündern. ⚖️ Händler: Waren schicken und tauschen. Rollensperre bleibt |
+| Überfälle | hart, aber die ganze Anreise über sichtbar; eigene Truppen können umkehren |
+| Kämpfe | auf Köln live auf der Stadtkarte, gegen Lager und neutrale Orte vom Server berechnet, mit Bericht |
+| Weitere Dörfer | gehören Köln gemeinsam, voll baubar. Ein Vogt besetzt Betriebe, repariert, hält Regimenter auf Posten; er baut und rekrutiert nichts |
+| Ziel | ein Rheinland-Ziel je Epoche (Ubier: alle Lager am rechten Ufer besiegen), danach endlos |
+| Karte und Episoden | die Karte wächst mit, z. B. Kastell Deutz, Franken, Schlacht von Worringen 1288 |
+
+## Etappen
+
+| Etappe | Inhalt | Stand |
+|---|---|---|
+| 1 Fundament | Orte, Weltuhr, Züge, Speichern, Raum-Test mit mehreren Spielern | ✅ nichts sichtbar |
+| 2 Weltkarte | Rheinland mit Koordinaten, Ort antippen, Wechsel Stadt ↔ Karte | offen |
+| 3 Bewegungen | Truppen, Handel, Germanenlager, Berichte. Dabei beheben: `combat.js` meldet seit der 192er-Karte immer die „südliche“ Furt | offen |
+| 4 Dörfer | gründen und erobern, Übersicht, Schnellwechsel, Vogt | offen |
+| später | eine Stadt pro Spieler (jeder Ort mit Stärke und Mangel, Rollensperre fällt weg, Aufstieg ab weniger Einwohnern, verlassene Städte schlafen), Angriffe aufeinander pro Spiel einstellbar | zurückgestellt |
+
+Vor „eine Stadt pro Spieler“ beachten: Ist ein Raum voll, übernimmt ein Neuer heute den am längsten leeren Platz (`src/room.js`). Er würde dann eine fremde Stadt erben.
+
+## Technik
+
+| Thema | Umsetzung |
+|---|---|
+| Daten | `public/sim/welt-data.js`: Orte (Gitter 100×100, 1 Feld ≈ 2,5 km, Köln 50\|50) und alle Balancing-Werte |
+| Welt | `public/sim/welt.js`: `w={v,time,nid,zuege,staedte}`, jede Stadt ist ein eigenes `G` |
+| Weltuhr | läuft gleichmäßig; Zeitlupe bremst nur die Schlacht in der Stadt, Pause hält die ganze Welt an |
+| Züge | `losschicken`, `umkehren`, `wo` (Ort unterwegs, auch für den Client). Was am Ziel passiert, steht je Art in `ANKUNFT` |
+| Speichern | Köln bleibt unter `G` bzw. `ek_solo` im alten Format, die Welt liegt daneben (`W` bzw. `ek_welt`), weitere Städte als `G:<ort>`. Alte Stände laden ohne Umzug, auch der alte Code findet sein Köln |
+| Ein Raum | eine Welt = ein Durable Object, weil die Wachzeit der Engpass ist (5 volle Städte: ca. 1,5 ms je 50-ms-Schritt) |
+| Neutrale Orte, Lager | nur kleine Datensätze, eine volle Stadt entsteht erst bei Übernahme |
+| Netz | Weltdaten nur bei Änderung senden, die Bewegung zeichnet der Client aus `t0` und `dur` |

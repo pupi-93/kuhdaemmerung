@@ -1,6 +1,6 @@
 /* Ewig Kölle – Client: Verbindung: Online (WebSocket zum Durable Object) und Solo (Simulation im Browser, Speichern). */
 import {C,token} from './common.js';
-import {VERSION,command,flush,newGame,pack,snapshot,tick,unpack} from '../sim.js';
+import {HEIM,command,flush,newGame,newWelt,snapshot,weltPack,weltTick,weltUnpack} from '../sim.js';
 import {netMsg,onMsg} from './sync.js';
 /* ---------- Netz ---------- */
 export class Online{
@@ -24,23 +24,25 @@ export class Online{
  resume(){if(!this.sleep)return;this.sleep=0;this.open()}
 }
 /* Solo: läuft im Browser und speichert alle 10 s – Köln geht nie verloren */
-export const SAVE='ek_solo';
+export const SAVE='ek_solo',SAVEW='ek_welt'; /* Köln und die Welt drumherum */
+const lies=k=>{try{return JSON.parse(localStorage[k]||'null')}catch{return null}};
 export class Local{
  /* o.G: fertiger Spielstand (Szenen), o.nosave: nichts in localStorage schreiben */
  constructor(fresh,o={}){
-  let G=o.G||null;this.nosave=!!o.nosave;
-  if(!fresh&&!G)try{const s=JSON.parse(localStorage[SAVE]||'null');if(s&&s.v>=5&&s.v<=VERSION)G=unpack(s)}catch{}
-  this.G=G||newGame();this.acc=0;this.n=0;this.last=performance.now();
-  if(!G)this.G.roles[0]='bau';
+  let w=o.G?newWelt(o.G):null;this.nosave=!!o.nosave;
+  if(!fresh&&!w)try{w=weltUnpack({G:lies(SAVE),W:lies(SAVEW)})}catch{}
+  this.W=w||newWelt(newGame());this.acc=0;this.n=0;this.last=performance.now();
+  if(!w)this.G.roles[0]='bau';
   onMsg({t:'hello',seat:0});onMsg({t:'lobby',seats:[{name:C.name||'Du',on:true}],started:true});onMsg(snapshot(this.G,true));
   this.iv=setInterval(()=>this.frame(),50);
   if(location.hash==='#debug')window.__ek=this; /* nur zum Testen */
  }
+ get G(){return this.W.staedte[HEIM]}
  frame(){
   const now=performance.now();this.acc+=Math.min(250,now-this.last);this.last=now;
-  while(this.acc>=50){this.acc-=50;this.n++;tick(this.G);if(this.n%2===0){onMsg(snapshot(this.G,false));flush(this.G)}if(this.n%200===0)this.save()}
+  while(this.acc>=50){this.acc-=50;this.n++;weltTick(this.W);if(this.n%2===0){onMsg(snapshot(this.G,false));flush(this.G)}if(this.n%200===0)this.save()}
  }
- save(){if(this.nosave)return;try{localStorage[SAVE]=JSON.stringify(pack(this.G))}catch{}}
+ save(){if(this.nosave)return;try{const o=weltPack(this.W);localStorage[SAVE]=JSON.stringify(o.G);localStorage[SAVEW]=JSON.stringify(o.W)}catch{}}
  send(m){if(m.t==='cmd'){command(this.G,0,m,[true]);onMsg(snapshot(this.G,false));flush(this.G)}}
  suspend(){this.save()}
  resume(){}

@@ -37,6 +37,10 @@ const n=await page.locator('#menuBtn').count();if(!n)errs.push('kein Menü-Knopf
 const pop=await page.locator('#top').innerText();if(!/\d+/.test(pop))errs.push('keine Einwohnerzahl oben');
 if(!await page.evaluate(async()=>!!(await import('/client/common.js')).C.gl))errs.push('WebGL-Boden nicht aktiv');
 if(process.env.SHOT)await page.screenshot({path:process.env.SHOT});
+/* Solo speichert Köln und die Welt drumherum; nach dem Neuladen geht beides weiter */
+const zeit=()=>page.evaluate(async()=>{const n=(await import('/client/common.js')).C.net;n.save();return[n.W.time,n.G.time,localStorage.ek_solo.length>1000]});
+const z0=await zeit();await page.reload();await click('#cont','Weiterspielen nach Neuladen');const z1=await zeit();
+if(!(z0[0]>1&&z1[0]>=z0[0]&&z1[1]>=z0[1]&&z1[2]))errs.push('Solo-Stand nach Neuladen falsch: '+JSON.stringify([z0,z1]));
 }
 /* Szenen: jede startet, wird „bereit“, ohne Fehler */
 const dir=process.env.BILDER;if(dir)mkdirSync(dir,{recursive:true});

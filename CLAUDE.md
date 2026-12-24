@@ -24,6 +24,8 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `quests.js` | Aufgaben je Rolle |
 | `commands.js` | Befehle der Spieler (`command`) |
 | `net.js` | `snapshot`, `pack/unpack` (Speichern) |
+| `welt.js` | die Welt um Köln: Städte, Weltuhr, Züge, `weltPack/weltUnpack` (siehe `docs/WELTKARTE.md`) |
+| `welt-data.js` | Orte im Rheinland, Laufzeiten, alle Balancing-Werte der Weltkarte |
 
 `public/sim.js` sammelt nur die öffentlichen Exporte. Neue Exporte dort eintragen, wenn Client oder Server sie brauchen.
 `G` ist eine Live-Bindung aus `state.js`: lesen überall, setzen nur mit `setG()`.
@@ -60,7 +62,7 @@ Regeln: Eine Datei bleibt unter ~400 Zeilen, sonst teilen. Veränderliche Client
 
 | Befehl | Was |
 |---|---|
-| `npm test` | Simulation mit festem Zufall: neues Köln + Spielstand `saves/CCAA-2026-12-16.json` mit Befehlen, Fingerabdruck in `tests/golden.json` |
+| `npm test` | Simulation mit festem Zufall: neues Köln + Spielstand `saves/CCAA-2026-12-16.json` mit Befehlen, Fingerabdruck in `tests/golden.json`. Dazu der echte Online-Raum mit mehreren Spielern (`tests/raum.test.mjs`) |
 | `UPDATE=1 npm test` | Fingerabdruck neu schreiben – **nur** wenn sich der Spielablauf absichtlich ändert (Balance, Regeln). Im Commit sagen, warum |
 | `npm run test:browser` | Rauchtest in Chromium: Solo mit CCAA-Stand, Menüs, Theke, Vogelflug, keine Konsolenfehler. `SHOT=bild.png` speichert ein Bild. Schneller in Teilen gleichzeitig: `SZENE=rundgang`, `SZENE=online` (zwei Handys), `SZENE=theke,schicht,…` |
 | `npm run test:episode1` | Episode 1 bleibt spielbar: alter Code (Commit `c5d9543`) lädt den Endstand `saves/episode-1-ende.json` und startet neu. Spielen: `npm run episode1`, siehe `docs/EPISODE-1.md` |
