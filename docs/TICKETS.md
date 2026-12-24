@@ -1,6 +1,6 @@
 # 🎙️ Tickets aus dem Spiel
 
-Knopf links am Rand, liegt über allem (auch Schicht, Jagd, Startseite). Antippen = Foto + Aufnahme (höchstens 5 Min.), „Speichern“ legt ein Ticket ab. Tippen statt sprechen geht auch.
+Knopf rechts in der Mitte am Rand, liegt über allem (auch Schicht, Jagd, Startseite). Antippen = Foto + Aufnahme (höchstens 5 Min.), „Speichern“ legt ein Ticket ab. Tippen statt sprechen geht auch.
 Ziehen verschiebt den Knopf, ⚙️ blendet ihn aus.
 
 | Schritt | Wo |

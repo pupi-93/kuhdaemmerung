@@ -51,7 +51,7 @@ export function startTicket(){
  for(const e of['keydown','keyup','pointerdown','pointerup','pointermove','touchstart','touchmove','touchend','wheel'])el.addEventListener(e,x=>x.stopPropagation());
  /* Knopf: ziehen verschiebt ihn, antippen nimmt auf */
  const setz=([x,y])=>{kn.style.left=Math.max(2,Math.min(innerWidth-42,x*innerWidth-20))+'px';kn.style.top=Math.max(2,Math.min(innerHeight-42,y*innerHeight-20))+'px'};
- let pos;try{pos=JSON.parse(localStorage.ek_ticket_pos)}catch{}if(!Array.isArray(pos)||!pos.every(Number.isFinite))pos=[0,.32]; /* hier liegt auf keiner Seite ein Knopf darunter */ 
+ let pos;try{pos=JSON.parse(localStorage.ek_ticket_pos)}catch{}if(!Array.isArray(pos)||!pos.every(Number.isFinite))pos=[1,.5]; /* Standard: rechts Mitte */ 
  setz(pos);addEventListener('resize',()=>setz(pos));
  let z=null,gezogen=false;
  kn.addEventListener('pointerdown',e=>{z=[e.clientX,e.clientY];gezogen=false;kn.setPointerCapture(e.pointerId)});
