@@ -46,6 +46,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `dnd.js` | Drag & Drop aus dem Baumenü |
 | `fly.js` | Vogelflug (dazu `public/bird.js`, `public/gyro.js`) |
 | `explain.js` | Rollen-Tipps (`suggest`), Erklärungen beim Gedrückthalten |
+| `ticket.js`, `foto.js` | 🎙️ Ticket-Knopf über allem: Foto + Sprachnachricht + Spielkontext (siehe `docs/TICKETS.md`) |
 | `gfxpanel.js` | ⚙️ Einstellungen, Menüsteuerung (`C.steuer`: ☰, Karte oder beides) |
 | `szene.js` | `?szene=<name>`: Solo aus festem Spielstand, springt zum Feature (Szenen in `public/szenen/`) |
 | `main.js` | Hauptschleife und Start (läuft als Letztes) |
@@ -65,6 +66,7 @@ Regeln: Eine Datei bleibt unter ~400 Zeilen, sonst teilen. Veränderliche Client
 | `npm run test:browser` | Rauchtest in Chromium: Solo mit CCAA-Stand, Menüs, Theke, Vogelflug, keine Konsolenfehler. `SHOT=bild.png` speichert ein Bild. Schneller in Teilen gleichzeitig: `SZENE=rundgang`, `SZENE=online` (zwei Handys), `SZENE=theke,schicht,…` |
 | `npm run test:episode1` | Episode 1 bleibt spielbar: alter Code (Commit `c5d9543`) lädt den Endstand `saves/episode-1-ende.json` und startet neu. Spielen: `npm run episode1`, siehe `docs/EPISODE-1.md` |
 | `node tools/testspieler.mjs 12` | Balance der Schicht: Testspieler (Anfänger bis geübt) spielen alle Brauhäuser zu 1–4 |
+| `npm run tickets` | offene Tickets aus dem Spiel; `-- holen [id]` holt Foto, Text und Lage, `-- fertig <id>` schließt ab. Will der Nutzer „Tickets“ bearbeiten: `docs/TICKETS.md` |
 | `npm run serve` | lokal spielen (Solo) auf http://localhost:8787, Szenen mit `/?szene=<name>` |
 
 Reine Umbauten (Aufteilen, Aufräumen) dürfen den Fingerabdruck **nicht** ändern.

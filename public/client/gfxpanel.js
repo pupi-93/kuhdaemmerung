@@ -4,6 +4,7 @@ import {GFX,GFX_DEF,saveGfx} from '../gfx.js';
 import {cam,focus} from './view.js';
 import {music} from '../music.js';
 import {snd} from '../sfx.js';
+import {ticketAn,zeigTicket} from './ticket.js';
 /* ---------- Menüsteuerung ---------- */
 const STEUER={menu:['☰ Menü','Alles über ☰ unten. Antippen der Karte öffnet keinen Bau-Kreis.'],pin:['📍 Karte','Boden oder Gebäude antippen: Kreis am Finger. Alles andere dort unter „☰ Mehr“.'],beide:['Beides','☰ unten und Kreis am Finger.']};
 /* ---------- Grafik-Einstellungen ---------- */
@@ -26,6 +27,7 @@ export function buildGfxPanel(){
  <label class="gr"><span>Detail</span><select id="gDet"><option value="0.5">niedrig</option><option value="1">normal</option><option value="1.5">hoch</option></select></label>
  ${gfxRow('gVol','🔊 Lautstärke',0,1,.05,snd.vol,pctf)}
  ${gfxRow('gMus','🎵 Musik',0,1,.05,music.vol,pctf)}
+ <label class="gc"><input type="checkbox" id="gTick" ${ticketAn()?'checked':''}> 🎙️ Ticket-Knopf (Fehler und Ideen einsprechen)</label>
  <button id="gRes" class="mini alt">Standard wiederherstellen</button>`;
  p.querySelectorAll('[data-steuer]').forEach(b=>b.onclick=()=>{C.steuer=localStorage.ek_steuer=b.dataset.steuer;C.spot=null;C.sel=null;C.menu=null;C.menuOpen=false;C.lastUI='';buildGfxPanel()});
  $('gDet').value=String(GFX.detail);
@@ -36,6 +38,7 @@ export function buildGfxPanel(){
  sl('gVol',pctf,v=>{snd.vol=v;snd.play('tap')});
  sl('gMus',pctf,v=>{music.vol=v});
  sl('gPan',v=>v.toFixed(1)+'×',v=>{GFX.pan=v});
+ $('gTick').onchange=e=>{localStorage.ek_ticket=e.target.checked?'1':'0';zeigTicket()};
  $('gGrid').onchange=e=>{GFX.grid=e.target.checked;groundDirty();saveGfx()};
  $('gSh').onchange=e=>{GFX.shadows=e.target.checked;saveGfx()};
  $('gDet').onchange=e=>{GFX.detail=+e.target.value;groundDirty();saveGfx()};

@@ -4,6 +4,7 @@ export {Room} from './room.js';
 import FILES,{BUILD} from './static.js';
 const TYPES={html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json',webmanifest:'application/manifest+json',png:'image/png'};
 
+const TMAX=8e6; /* Ticket: 5 Min. Ton + Foto passen locker */
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export default{
@@ -12,6 +13,18 @@ export default{
   if(url.pathname==='/api/new'){
    let code='';for(const b of crypto.getRandomValues(new Uint8Array(5)))code+=ABC[b%ABC.length];
    return Response.json({code},{headers:{'cache-control':'no-store'}});
+  }
+  /* 🎙️ Ticket ablegen (public/client/ticket.js). Nur schreiben: gelesen wird allein über die Cloudflare-API (tools/tickets.mjs) */
+  const tk=url.pathname.match(/^\/api\/ticket\/(\d{14}-[a-z0-9]{4})$/);
+  if(tk&&req.method==='POST'){
+   const nein=(m,status)=>Response.json({ok:false,m},{status});
+   if(!env.TICKETS)return nein('Kein Ticket-Speicher.',503);
+   if(req.headers.get('origin')!==url.origin)return nein('Fremde Seite.',403);
+   if(+(req.headers.get('content-length')||0)>TMAX)return nein('Zu groß.',413);
+   const b=await req.arrayBuffer();if(!b.byteLength||b.byteLength>TMAX)return nein('Zu groß oder leer.',413);
+   let titel='';try{titel=[...decodeURIComponent(req.headers.get('x-titel')||'')].slice(0,80).join('')}catch{}
+   await env.TICKETS.put('offen/'+tk[1],b,{metadata:{titel}});
+   return Response.json({ok:true});
   }
   if(url.pathname==='/api/v')return Response.json({b:BUILD},{headers:{'cache-control':'no-store'}});
   /* Umzug: Stadt aus dem alten Worker kuhdaemmerung (Bindung OLD) hierher kopieren. Der alte Stand bleibt dort unverändert. */

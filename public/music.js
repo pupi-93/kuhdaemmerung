@@ -137,7 +137,8 @@ function tick(){
   if(step%(cur.beats*4)===0){bar++;step=0;if(bar%8===0){loops++;pat=compose(cur,cur.seed+(loops%3?loops*97:0))}}
  }
 }
-function fade(){if(!bus)return;const g=on?vol*(paused?.15:.32):0;bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setTargetAtTime(g,AC.currentTime,.6)}
+let still=false; /* während einer Sprachaufnahme */
+function fade(){if(!bus)return;const g=on&&!still?vol*(paused?.15:.32):0;bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setTargetAtTime(g,AC.currentTime,.6)}
 function start(){
  if(!on||timer||document.hidden||!init())return;
  cur=null;pickMood();nextT=AC.currentTime+.1;step=0;bar=0;timer=setInterval(tick,60);fade();
@@ -149,6 +150,7 @@ export const music={
  get on(){return on},get vol(){return vol},
  set on(v){on=!!v;localStorage.ek_mus=on?'1':'0';on?start():stop()},
  set vol(v){vol=v;localStorage.ek_mvol=v;fade()},
+ set still(v){still=!!v;fade()},
  start,
  /* Spielzustand → Stimmung; gewechselt wird am nächsten Taktanfang */
  set(S){

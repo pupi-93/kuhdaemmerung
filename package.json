@@ -13,6 +13,7 @@
     "preview": "node tools/preview.mjs deploy",
     "link": "NODE_USE_ENV_PROXY=1 node --no-warnings tools/preview.mjs link",
     "prune": "NODE_USE_ENV_PROXY=1 node --no-warnings tools/preview.mjs prune",
+    "tickets": "NODE_USE_ENV_PROXY=1 node --no-warnings tools/tickets.mjs",
     "episode1": "node tools/episode1.mjs",
     "test:episode1": "node tests/episode1.mjs"
   },

@@ -5,10 +5,10 @@
                        dazu die Teile „rundgang“ und „online“ (zwei Handys) – so laufen Teile gleichzeitig */
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'); /* vorinstalliert, sonst: npm i -D playwright */
-import {readFileSync,readdirSync,mkdirSync} from 'node:fs';
+import {readFileSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
 import {serve} from './serve.mjs';
 const save=JSON.parse(readFileSync(new URL('../saves/CCAA-2026-12-16.json',import.meta.url))).G;save.paused=0;
-const srv=await serve(),br=await chromium.launch({args:['--enable-unsafe-swiftshader']}) /* WebGL2 auch ohne Grafikkarte */,errs=[];
+const srv=await serve(),br=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',...(process.env.TON?['--use-file-for-fake-audio-capture='+process.env.TON]:[])]}) /* WebGL2 auch ohne Grafikkarte */,errs=[];
 const page=await br.newPage({viewport:{width:400,height:800},deviceScaleFactor:1,hasTouch:true});
 page.on('pageerror',e=>errs.push('Seitenfehler: '+e.message));
 page.on('console',m=>{if(m.type()==='error')errs.push('Konsole: '+m.text())});
@@ -16,7 +16,11 @@ await page.addInitScript(s=>{if(!sessionStorage.done){localStorage.ek_solo=s;loc
 const only=process.env.SZENE?.split(',').filter(Boolean),teil=t=>!only||only.includes(t);
 if(teil('rundgang')){
 await page.goto(srv.url);
-const click=async(sel,what)=>{try{await page.locator(sel).first().click({timeout:4000});await page.waitForTimeout(350)}catch(e){errs.push(`nicht klickbar: ${what||sel}`)}};
+/* Prüfen und Klicken in einem Zug: das Menü baut sich mehrmals pro Sekunde neu, dazwischen verschwand der Knopf. Verdeckte Knöpfe gelten weiter als Fehler */
+const click=async(sel,what)=>{let g='fehlt';for(let i=0;i<40;i++){
+ g=await page.locator(sel).evaluateAll(l=>{const e=l[0];if(!e)return'fehlt';e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect();if(!r.width||e.disabled)return'unsichtbar oder gesperrt';
+  const o=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(!o||!e.contains(o))return'verdeckt von '+(o?.closest('[id]')?.id||'?');o.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));(o.click?o:e).click();return''});
+ if(!g){await page.waitForTimeout(350);return}await page.waitForTimeout(100)}errs.push(`nicht klickbar: ${what||sel} (${g})`)};
 const btn=t=>`#btns button:has-text("${t}")`;
 await click('#cont','Allein weiterspielen');
 await page.waitForTimeout(1500);
@@ -71,6 +75,16 @@ for(const sz of szenen){
   await um('pin');if(await p.locator('#menuBtn').isVisible())errs.push('[steuerung] Karte: ☰ noch da');if(!await rd())errs.push('[steuerung] Karte: kein Kreis');
   if(dir)await p.screenshot({path:`${dir}/${sz}-karte.png`});
   await p.locator('#rad .rd:has-text("Mehr")').tap();await p.waitForTimeout(300);if(!await p.locator('#btns button:has-text("Gebäude")').isVisible())errs.push('[steuerung] Mehr öffnet das Menü nicht')}
+ /* Ticket: Foto + Ton; im Funkloch bleibt es auf dem Gerät und geht später raus. TON=datei.wav spricht, TICKET=datei.json speichert das Ergebnis */
+ if(sz==='ticket'){let netz=false,t=null;await p.route('**/api/ticket/*',r=>{if(!netz)return r.fulfill({status:503});t=r.request().postDataJSON();return r.fulfill({json:{ok:true}})});
+  p.removeAllListeners('console'); /* 503 ist hier Absicht */
+  try{await p.locator('#ticket .tk0').tap();await p.waitForFunction(()=>document.querySelector('#ticket .tkt').textContent.startsWith('🔴')&&document.querySelector('#ticket img').src);
+   await p.waitForTimeout(+(process.env.DAUER||1500));if(dir)await p.screenshot({path:`${dir}/${sz}-aufnahme.png`});
+   await p.locator('#ticket input').fill('Knopf klemmt Q');await p.locator('#ticket .ja').tap();await p.waitForSelector('#ticket .tkm:has-text("später gesendet")');
+   netz=true;await p.evaluate(()=>dispatchEvent(new Event('online')));for(let i=0;i<30&&!t;i++)await p.waitForTimeout(100);
+   if(!t||t.text!=='Knopf klemmt Q'||!(t.ton?.b64.length>1000)||!(t.bild?.length>20000)||!/^lager/.test(t.kontext.gewaehlt)||t.kontext.rolle!=='bau')errs.push('[ticket] Inhalt falsch: '+JSON.stringify({...t,ton:t?.ton?.b64.length,bild:t?.bild?.length}));
+   if(process.env.TICKET&&t)writeFileSync(process.env.TICKET,JSON.stringify(t));if(dir&&t)writeFileSync(`${dir}/ticket-foto.jpg`,Buffer.from(t.bild.split(',')[1],'base64'))}
+  catch(e){errs.push('[ticket] '+e.message.split('\n')[0])}}
  /* laufende Schicht: Baumeister steigt am Brauhaus ein und spielt mit */
  if(sz==='mitmachen'){const rein=async()=>{await p.locator('#rad button:has-text("Mitmachen")').click({timeout:4000});await p.waitForSelector('#schicht .sc-wer span[data-i="1"]',{timeout:4000});await p.waitForTimeout(1200)};
   try{await rein();if(dir)await p.screenshot({path:`${dir}/${sz}-drin.png`});

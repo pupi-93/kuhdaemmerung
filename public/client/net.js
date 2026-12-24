@@ -55,7 +55,7 @@ addEventListener('pagehide',()=>C.net instanceof Local&&C.net.save());
 export const cmd=o=>C.net.send({t:'cmd',...o});
 /* Neue Version deployed? Dann still neu laden – Karte und Fortschritt liegen auf dem Server.
    Sperre gegen Endlosschleifen: höchstens einmal pro Minute. */
-export function reloadNew(){const t=+sessionStorage.ek_rl||0;if(Date.now()-t<60000)return;sessionStorage.ek_rl=Date.now();sessionStorage.ek_up=1;location.reload()}
+export function reloadNew(){if(C.ticket)return; /* nicht mitten in eine Aufnahme */ const t=+sessionStorage.ek_rl||0;if(Date.now()-t<60000)return;sessionStorage.ek_rl=Date.now();sessionStorage.ek_up=1;location.reload()}
 export async function checkNew(){if(!window.__b||document.hidden)return;
  const r=await fetch('/api/v',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);
  if(r&&r.b&&r.b!==window.__b)reloadNew()}

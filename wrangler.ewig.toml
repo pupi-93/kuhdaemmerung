@@ -18,6 +18,11 @@ name = "OLD"
 class_name = "Room"
 script_name = "kuhdaemmerung"
 
+# 🎙️ Tickets aus dem Spiel. Live und alle Vorschauen teilen sich einen Speicher (docs/TICKETS.md)
+[[kv_namespaces]]
+binding = "TICKETS"
+id = "b96beeb8b5124a66af8b6eb1ae6d65f4"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Room"]

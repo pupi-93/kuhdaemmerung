@@ -3,3 +3,4 @@ node_modules/
 src/static.js
 wrangler.preview.toml
 .episode-1/
+tickets/
