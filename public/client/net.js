@@ -1,6 +1,6 @@
 /* Ewig Kölle – Client: Verbindung: Online (WebSocket zum Durable Object) und Solo (Simulation im Browser, Speichern). */
 import {C,token} from './common.js';
-import {HEIM,command,flush,newGame,newWelt,snapshot,weltPack,weltTick,weltUnpack} from '../sim.js';
+import {HEIM,flush,newGame,newWelt,snapshot,weltBefehl,weltPack,weltSnap,weltTick,weltUnpack} from '../sim.js';
 import {netMsg,onMsg} from './sync.js';
 /* ---------- Netz ---------- */
 export class Online{
@@ -33,7 +33,7 @@ export class Local{
   if(!fresh&&!w)try{w=weltUnpack({G:lies(SAVE),W:lies(SAVEW)})}catch{}
   this.W=w||newWelt(newGame());this.acc=0;this.n=0;this.last=performance.now();
   if(!w)this.G.roles[0]='bau';
-  onMsg({t:'hello',seat:0});onMsg({t:'lobby',seats:[{name:C.name||'Du',on:true}],started:true});onMsg(snapshot(this.G,true));
+  onMsg({t:'hello',seat:0});onMsg({t:'lobby',seats:[{name:C.name||'Du',on:true}],started:true});onMsg(snapshot(this.G,true));onMsg(weltSnap(this.W));
   this.iv=setInterval(()=>this.frame(),50);
   if(location.hash==='#debug')window.__ek=this; /* nur zum Testen */
  }
@@ -41,9 +41,11 @@ export class Local{
  frame(){
   const now=performance.now();this.acc+=Math.min(250,now-this.last);this.last=now;
   while(this.acc>=50){this.acc-=50;this.n++;weltTick(this.W);if(this.n%2===0){onMsg(snapshot(this.G,false));flush(this.G)}if(this.n%200===0)this.save()}
+  this.neu();
  }
+ neu(){if(this.W._neu){this.W._neu=0;onMsg(weltSnap(this.W))}} /* Weltkarte: nur wenn sich etwas ändert */
  save(){if(this.nosave)return;try{const o=weltPack(this.W);localStorage[SAVE]=JSON.stringify(o.G);localStorage[SAVEW]=JSON.stringify(o.W)}catch{}}
- send(m){if(m.t==='cmd'){command(this.G,0,m,[true]);onMsg(snapshot(this.G,false));flush(this.G)}}
+ send(m){if(m.t==='cmd'){weltBefehl(this.W,0,m,[true]);onMsg(snapshot(this.G,false));flush(this.G);this.neu()}}
  suspend(){this.save()}
  resume(){}
 }

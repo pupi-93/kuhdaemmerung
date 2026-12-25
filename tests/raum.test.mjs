@@ -60,6 +60,19 @@ test('drei Spieler: gründen, bauen, später dazukommen – alle sehen dasselbe 
  assert.equal(b2.letzte('hello').seat,1);assert.equal(b2.letzte('s').full,1);assert.ok(r2.G.blds.some(q=>q.k==='wood'));
  assert.equal(r2.W.time,t);assert.equal(r2.G.time,g);r2.drop(b2);
 });
+test('Weltkarte online: Handel und Späher, alle sehen dieselben Züge, Nachrichten nur bei Änderung',async()=>{
+ seed(11);const sp=new Speicher(),r=await raum(sp),a=await r.rein('anna'),b=await r.rein('ben');r.sagt(a,{t:'start'});
+ assert.deepEqual(b.letzte('w').zuege,[]);r.sagt(a,{t:'cmd',c:'role',r:'handel'});r.sagt(b,{t:'cmd',c:'role',r:'feld'});
+ r.sagt(b,{t:'cmd',c:'handel',o:'juelich',i:0,n:1});s(1);assert.equal(r.W.zuege.length,0,'Feldherr handelt nicht');
+ r.sagt(a,{t:'cmd',c:'handel',o:'juelich',i:0,n:2});r.sagt(b,{t:'cmd',c:'spaeh',o:'juelich'});s(1);
+ assert.equal(a.letzte('w').zuege.length,2);assert.deepEqual(a.letzte('w'),b.letzte('w'));
+ const n=a.got.filter(m=>m.t==='w').length;s(20);assert.equal(a.got.filter(m=>m.t==='w').length,n,'keine Nachricht, solange nichts passiert');
+ const c=await r.rein('cem');assert.equal(c.letzte('w').zuege.length,2,'wer später kommt, sieht die Züge');
+ s(35);assert.equal(b.letzte('w').ber.length,1);assert.ok(a.letzte('w').wissen.juelich.k);assert.equal(a.letzte('w').orte,undefined,'Kurse bleiben auf dem Server');
+ r.sagt(a,{t:'cmd',c:'pause'});s(1);assert.equal(b.letzte('w').paused,1);const t=r.W.time;s(5);assert.equal(r.W.time,t);r.sagt(a,{t:'cmd',c:'pause'});s(1);assert.equal(b.letzte('w').paused,0);
+ /* alle gehen, später geht es genau dort weiter */
+ for(const w of [a,b,c])r.drop(w);const z=r.W.zuege.length;const r2=await raum(sp),a2=await r2.rein('anna');assert.equal(a2.letzte('w').zuege.length,z);assert.equal(a2.letzte('w').ber.length,1);r2.drop(a2);
+});
 test('bestehendes Köln (nur G und meta gespeichert) läuft weiter',async()=>{
  seed(8);const G={...save('episode-1-ende'),paused:0},sp=new Speicher({G,meta:{seats:[{token:'anna',name:'Anna'}],started:true}});
  const r=await raum(sp),pop=popOf(r.G),a=await r.rein('anna');

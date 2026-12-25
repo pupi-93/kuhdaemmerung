@@ -6,7 +6,7 @@
    Ping beantwortet Cloudflare selbst ('p' → 'q'), ohne das Objekt zu wecken. */
 import {DurableObject} from 'cloudflare:workers';
 import {BUILD} from './static.js';
-import {HEIM,VERSION,command,flush,newGame,newWelt,snapshot,unpack,weltPack,weltTick,weltUnpack} from '../public/sim.js';
+import {HEIM,VERSION,flush,newGame,newWelt,snapshot,unpack,weltBefehl,weltPack,weltSnap,weltTick,weltUnpack} from '../public/sim.js';
 
 const TICK_MS=50,SEND_EVERY=2,SAVE_EVERY=300,SAVE_DIRTY=100,MAX_SEATS=5,IDLE_MS=10*60e3;
 
@@ -76,7 +76,7 @@ export class Room extends DurableObject{
   this.colo??=fetch('https://www.cloudflare.com/cdn-cgi/trace').then(r=>r.text()).then(t=>(t.match(/colo=(\w+)/)||[])[1]||'?').catch(()=>'?');
   this.colo.then(sc=>{try{ws.send(JSON.stringify({t:'where',sc,ec}))}catch{}});
   this.bcast(this.lobby());
-  if(this.meta.started&&this.G)ws.send(JSON.stringify(snapshot(this.G,true)));
+  if(this.meta.started&&this.G)this.voll(m=>ws.send(JSON.stringify(m)));
   this.loop();
   return new Response(null,{status:101,webSocket:client});
  }
@@ -96,6 +96,7 @@ export class Room extends DurableObject{
    if(this.G&&this.meta.started&&this.n%(run?SEND_EVERY:10)===0)this.send();
    if(this.n%SAVE_EVERY===0||(this.dirty&&this.n%SAVE_DIRTY===0)){this.dirty=false;this.save()}
   }
+  if(this.W&&this.W._neu){this.W._neu=0;this.bcast(weltSnap(this.W))}
   /* niemand tut etwas: schlafen, damit der Durable Object keine Laufzeit verbraucht */
   if(now-this.act>IDLE_MS&&this.meta.started)this.sleep();
  }
@@ -103,18 +104,20 @@ export class Room extends DurableObject{
   clearInterval(this.iv);this.iv=null;this.save();
   this.bcast({t:'sleep',m:'💤 Köln schläft, weil 10 Minuten niemand etwas getan hat. Antippen weckt es.'});
  }
+ /* voller Stand für Neue und nach dem Aufwachen: Stadt und Weltkarte */
+ voll(an=m=>this.bcast(m)){an(snapshot(this.G,true));an(weltSnap(this.W))}
  send(){this.bcast(snapshot(this.G,false));flush(this.G)}
  save(){return this.ctx.storage.put({...(this.W?weltPack(this.W):{}),meta:this.meta})} /* alles in einem Schritt, damit Stadt und Welt zusammenpassen */
  start(){
   this.W=newWelt(newGame());this.meta.started=true;this.save();
-  this.bcast(this.lobby());this.bcast(snapshot(this.G,true));
+  this.bcast(this.lobby());this.voll();
  }
  /* Hibernation: Cloudflare ruft diese Methoden, auch nach dem Aufwachen */
  webSocketMessage(ws,data){
   if(typeof data!=='string'||data.length>16000)return;
   let m;try{m=JSON.parse(data)}catch{return}
   const seat=this.seatOf(ws);if(seat<0)return;
-  this.act=Date.now();if(!this.iv&&this.meta.started){this.loop();if(this.G)this.bcast(snapshot(this.G,true))} /* aufgewacht: alle bekommen den vollen Stand */
+  this.act=Date.now();if(!this.iv&&this.meta.started){this.loop();if(this.G)this.voll()} /* aufgewacht: alle bekommen den vollen Stand */
   if(m.t==='act')return; /* nur „ich bin da“: hält wach bzw. weckt */
   /* Vögel der Mitspieler: nur weiterreichen, nicht speichern */
   if(m.t==='bird'&&Array.isArray(m.b)&&m.b.length===6&&m.b.every(Number.isFinite)){
@@ -125,7 +128,7 @@ export class Room extends DurableObject{
    return}
   if(m.t==='start'&&!this.meta.started)this.start();
   if(m.t==='cmd'&&this.G&&this.meta.started){
-   command(this.G,seat,m,this.meta.seats.map((_,i)=>this.online(i)));this.dirty=true; /* Bauten binnen 1 s sichern */
+   weltBefehl(this.W,seat,m,this.meta.seats.map((_,i)=>this.online(i)));this.dirty=true; /* Bauten binnen 1 s sichern */
    if(!this.running())this.send();
   }
  }

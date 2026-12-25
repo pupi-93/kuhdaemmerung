@@ -12,5 +12,6 @@ import './client/screens.js';
 import './client/roles.js';
 import './client/fly.js';
 import './client/dnd.js';
+import './client/reise.js';
 import './client/weltkarte.js';
 import './client/main.js';

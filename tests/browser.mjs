@@ -75,6 +75,16 @@ for(const sz of szenen){
   await p.locator('#welt .w-x').tap();if((await z()).s)errs.push('[weltkarte] ✕ schließt das Blatt nicht');
   await tipp('koeln');await p.locator('#welt .w-go').tap();const c=await z();if(c.o||!(c.t>a.t))errs.push('[weltkarte] „In die Stadt“ oder Zeit falsch: '+JSON.stringify([a.t,c]));
   await p.keyboard.press('KeyK');if(!(await z()).o)errs.push('[weltkarte] Taste K öffnet nicht');await p.keyboard.press('Escape');if((await z()).o)errs.push('[weltkarte] Esc schließt nicht')}
+ /* Handel mit dem Finger: zwei Karren schicken, in der Liste umkehren lassen, Rolle wechseln, Späher schicken */
+ if(sz==='handel'){const z=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js'),w=C.net.W;return{n:w.zuege.length,l:w.zuege.at(-1),st:w.staedte.koeln.st.grain,ber:w.ber.length,i:document.querySelector('#welt .w-info').innerText}});
+  const k=async s=>{await p.locator('#welt .w-info '+s).first().tap();await p.waitForTimeout(250)},a=await z();
+  if(!/2/.test(await p.locator('#wListe').getAttribute('data-n')))errs.push('[handel] keine Zahl für neue Berichte');
+  await k('[data-a="n:1"]');await k('[data-a="tausch:0"]');const b=await z();
+  if(b.n!==a.n+1||b.l.last.n!==2||b.l.nach!=='andernach'||b.l.last.g.grain!==40)errs.push('[handel] Karren fahren nicht los: '+JSON.stringify(b));
+  await p.locator('#wListe').tap();await p.waitForTimeout(250);if(await p.locator('#wListe').getAttribute('data-n'))errs.push('[handel] Berichte bleiben ungelesen');
+  await k(`[data-a="kehr:${b.l.id}"]`);const c=await p.evaluate(async i=>{const w=(await import('/client/common.js')).C.net.W;return w.zuege.some(z=>z.id===i&&!z.heim)},b.l.id);if(c)errs.push('[handel] Umkehren wirkt nicht');
+  await p.evaluate(async()=>{const w=(await import('/client/common.js')).C.net.W;w.zuege=w.zuege.filter(z=>z.art!=='spaeh');w._neu=1;(await import('/client/weltkarte.js')).waehle('l_sieg')});await k('[data-a="rolle:feld"]');await k('[data-a="spaeh"]');const d=await z();
+  if(d.l.art!=='spaeh'||d.l.nach!=='l_sieg')errs.push('[handel] Späher bricht nicht auf: '+JSON.stringify(d))}
  /* Menüsteuerung: nur ☰ = kein Kreis; nur Karte = kein ☰, dafür „Mehr“ im Kreis */
  if(sz==='steuerung'){const rd=()=>p.locator('#rad .rd').count(),um=async k=>{await p.locator(`[data-steuer=${k}]`).click();await p.locator('#gfxX').click();await p.waitForTimeout(300);await p.touchscreen.tap(190,185);await p.waitForTimeout(400)};
   await um('menu');if(await rd())errs.push('[steuerung] ☰: Kreis geht trotzdem auf');if(!await p.locator('#menuBtn').isVisible())errs.push('[steuerung] ☰ fehlt');
@@ -115,6 +125,10 @@ if(teil('online')){
   /* Weltkarte: nur der zweite sieht sie, Neues vom Server kommt dort trotzdem an */
   await b.evaluate(async()=>(await import('/client/weltkarte.js')).openWelt('koeln'));an({...SIM.snapshot(G,true),pop:777});
   await bis(b,()=>/777 Einwohner/.test(document.querySelector('#welt .w-info').innerText));
+  /* ein Zug läuft auf dem Handy von selbst weiter, ohne neue Nachrichten */
+  {const w=SIM.newWelt(G);G.roles=['handel','bau'];SIM.weltBefehl(w,0,{c:'handel',o:'bonn',i:0,n:1});an(SIM.weltSnap(w));G.roles=['koebes','bau'];
+   const wz=()=>b.evaluate(async()=>[(await import('/client/reise.js')).weltZeit(),(await import('/client/common.js')).C.W.zuege.length]);await b.waitForTimeout(300);const [t0,n]=await wz();await b.waitForTimeout(1000);const [t1]=await wz();
+   if(n!==1||t1-t0<.8||t1-t0>2.5)errs.push('[online] Zug steht: '+[n,t0,t1])}
   if(await a.evaluate(async()=>(await import('/client/common.js')).C.wOpen))errs.push('[online] Weltkarte öffnet sich auch beim Mitspieler');
   await b.locator('#wStadt').tap();
   await b.evaluate(async id=>{(await import('/client/brauhaus.js')).mitmachen(id)},id);await b.waitForSelector('#schicht',{timeout:6000});await b.waitForTimeout(1500);

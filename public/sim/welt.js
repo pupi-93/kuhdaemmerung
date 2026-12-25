@@ -1,5 +1,5 @@
 /* Ewig Kölle – Die Welt um Köln: Städte, Weltuhr und Züge (Truppen und Waren unterwegs).
-   w = {v,time,nid,zuege,staedte}. Jede Stadt ist ein eigenes G (state.js), Köln ist die erste.
+   w = {v,time,nid,zuege,staedte,orte,wissen,ber} (die letzten drei: reisen.js). Jede Stadt ist ein eigenes G (state.js), Köln ist die erste.
    Die Weltuhr läuft gleichmäßig: Zeitlupe (G.sp) bremst nur die Schlacht in der Stadt, Pause in Köln hält die ganze Welt an. */
 import {DT,VERSION} from './data.js';
 import {tick} from './core.js';
@@ -7,17 +7,17 @@ import {pack,unpack} from './net.js';
 import {HEIM,ORTE,TEMPO,ZUG_MIN} from './welt-data.js';
 
 export const WELTV=1;
-export const newWelt=G=>({v:WELTV,time:0,nid:1,zuege:[],staedte:{[HEIM]:G}});
+export const newWelt=G=>({v:WELTV,time:0,nid:1,zuege:[],orte:{},wissen:{},ber:[],staedte:{[HEIM]:G}});
 
 /* ---------- ein Schritt der Welt ---------- */
-/* Was am Ziel passiert, je Art des Zugs: ANKUNFT.<art>=(w,z)=>… (Angriff, Waren, Spähen: kommt mit Etappe 3) */
+/* Was am Ziel passiert, je Art des Zugs: ANKUNFT.<art>=(w,z)=>… (reisen.js) */
 export const ANKUNFT={};
 export function weltTick(w){
  if(w.staedte[HEIM].paused)return;
  for(const k in w.staedte)tick(w.staedte[k]);
  w.time+=DT;
  const da=w.zuege.filter(z=>w.time>=z.t0+z.dur);if(!da.length)return;
- w.zuege=w.zuege.filter(z=>!da.includes(z));
+ w._neu=1;w.zuege=w.zuege.filter(z=>!da.includes(z));
  for(const z of da.sort((a,b)=>a.t0+a.dur-b.t0-b.dur))ANKUNFT[z.art]?.(w,z); /* wer zuerst ankommt, zuerst */
 }
 
@@ -28,7 +28,7 @@ export const laufzeit=(von,nach,teile)=>Math.max(ZUG_MIN,Math.round(weit(von,nac
 /* last: was mitkommt (Männer, Waren …), nur für ANKUNFT von Bedeutung */
 export function losschicken(w,art,von,nach,teile,last={}){
  if(von===nach||!Object.hasOwn(ORTE,von)||!Object.hasOwn(ORTE,nach)||!teile.length||!teile.every(t=>Object.hasOwn(TEMPO,t)))return null;
- const z={id:w.nid++,art,von,nach,t0:w.time,dur:laufzeit(von,nach,teile),last};
+ const z={id:w.nid++,art,von,nach,teile,t0:w.time,dur:laufzeit(von,nach,teile),last};
  w.zuege.push(z);return z;
 }
 /* Umkehren: der Rückweg dauert so lange, wie der Zug schon unterwegs ist. p0 = Anteil der Strecke, der dabei schon hinter ihm liegt */
@@ -48,7 +48,7 @@ export function wo(z,time){
    So laden alte Stände ohne Umzug (es fehlt nur „W“), und auch älterer Code findet sein Köln noch. */
 const key=k=>k===HEIM?'G':'G:'+k;
 export function weltPack(w){
- const {staedte,...W}=w,o={W:JSON.parse(JSON.stringify(W))};
+ const {staedte,_neu,...W}=w,o={W:JSON.parse(JSON.stringify(W))};
  for(const k in staedte)o[key(k)]=pack(staedte[k]);
  return o;
 }

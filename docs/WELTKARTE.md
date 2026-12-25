@@ -18,13 +18,25 @@ Ziel: Die Spieler verlassen die Stadt und handeln auf einer Karte des Rheinlands
 | Ziel | ein Rheinland-Ziel je Epoche (Ubier: alle Lager am rechten Ufer besiegen), danach endlos |
 | Karte und Episoden | die Karte wächst mit, z. B. Kastell Deutz, Franken, Schlacht von Worringen 1288 |
 
+## Handel und Spähen (Etappe 3a)
+
+| Thema | Regel |
+|---|---|
+| Tauschen | Händler wählt Ort, Angebot und Zahl der Karren. Die Waren gehen sofort mit, getauscht wird bei der Ankunft, der Ertrag kommt mit den Karren zurück |
+| Karren | 2 von Anfang an, Marktplatz und Rheinhafen je +2 |
+| Kurs | je Ort 75–140 %, gilt 12–18 Min. Bekannt ist er erst, wenn ein Späher oder Karren dort war. So helfen sich Feldherr und Händler |
+| Spähen | Feldherr, 5 🐟 je Späher, höchstens 2 gleichzeitig. Orte: Kurs. Lager: Stärke des nächsten Überfalls |
+| Umkehren | auf dem Hinweg jederzeit, die Waren kommen zurück |
+| Berichte | 📜 auf der Karte, für alle, die letzten 20 |
+
 ## Etappen
 
 | Etappe | Inhalt | Stand |
 |---|---|---|
 | 1 Fundament | Orte, Weltuhr, Züge, Speichern, Raum-Test mit mehreren Spielern | ✅ nichts sichtbar |
 | 2 Weltkarte | Rheinland mit Koordinaten, Ort antippen, Wechsel Stadt ↔ Karte | ✅ nur ansehen, Szene `weltkarte` |
-| 3 Bewegungen | Truppen, Handel, Germanenlager, Berichte. Dabei beheben: `combat.js` meldet seit der 192er-Karte immer die „südliche“ Furt | offen |
+| 3a Handel, Spähen | Karren tauschen in 9 Orten, Späher, Umkehren, Berichte, Weltnachricht | ✅ Szene `handel` |
+| 3b Lager | Überfälle ziehen sichtbar von Lagern los, Lager angreifen und plündern, Rheinland-Ziel. Dabei beheben: `combat.js` meldet seit der 192er-Karte immer die „südliche“ Furt | offen |
 | 4 Dörfer | gründen und erobern, Übersicht, Schnellwechsel, Vogt | offen |
 | später | eine Stadt pro Spieler (jeder Ort mit Stärke und Mangel, Rollensperre fällt weg, Aufstieg ab weniger Einwohnern, verlassene Städte schlafen), Angriffe aufeinander pro Spiel einstellbar | zurückgestellt |
 
@@ -42,4 +54,5 @@ Vor „eine Stadt pro Spieler“ beachten: Ist ein Raum voll, übernimmt ein Neu
 | Speichern | Köln bleibt unter `G` bzw. `ek_solo` im alten Format, die Welt liegt daneben (`W` bzw. `ek_welt`), weitere Städte als `G:<ort>`. Alte Stände laden ohne Umzug, auch der alte Code findet sein Köln |
 | Ein Raum | eine Welt = ein Durable Object, weil die Wachzeit der Engpass ist (5 volle Städte: ca. 1,5 ms je 50-ms-Schritt) |
 | Neutrale Orte, Lager | nur kleine Datensätze, eine volle Stadt entsteht erst bei Übernahme |
-| Netz | Weltdaten nur bei Änderung senden, die Bewegung zeichnet der Client aus `t0` und `dur` |
+| Regeln der Reisen | `public/sim/reisen.js`: `weltBefehl` nimmt alle Befehle an (Stadtbefehle gehen weiter an `command`), `ANKUNFT.handel`, `ANKUNFT.spaeh`. Der Kurs liegt in `w.orte` nur auf dem Server, `w.wissen` ist das, was die Spieler davon erfahren haben |
+| Netz | Weltdaten (`t:'w'`, `weltSnap`) nur bei Änderung senden, die Bewegung zeichnet der Client aus `t0` und `dur` |

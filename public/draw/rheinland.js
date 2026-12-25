@@ -3,11 +3,13 @@
    neben den Orten ein Stück nach Osten gerückt, damit sie erkennbar am linken Ufer liegen. Ohne DOM beim Laden (Tests). */
 import {ORTE,WELT,hs} from '../sim.js';
 
+/* so viele Felder Landschaft gibt es noch südlich der Karte (sichtbar, wenn ein Info-Blatt offen ist) */
+export const RAND_S=38;
 export const RHEIN=[[101,87],[90,92],[77,92.5],[72.5,87],[69.3,81.5],[69.9,76],[67.4,72.2],[63.8,70.2],[61.2,67.8],[59.8,64.8],[57.4,61.6],[56,58.6],[54,55.5],[52.4,52.6],[51.9,50],[51.9,47.4],[50.4,44.8],[48,43.2],[47.2,41],[44.6,39.6],[45,36.4],[44,34.6],[44,32],[43.4,28.5],[43,24],[41.4,20.5],[39.4,18.2],[37.6,15.8],[33.6,13],[29.6,10.6],[24.5,8.4],[20.5,4.6],[12,3.6],[-1,3]];
 /* b = Breite in Feldern, n = Name mit Platz und Drehung */
 export const FLUESSE=[
  {n:'Waal',b:.9,p:[[24.5,8.4],[19.5,8.2],[12,9.5],[-1,11]]},
- {n:'Mosel',b:.75,p:[[69.7,76.8],[66.6,78],[63,81.5],[60.5,84],[57,86.5],[55.5,90.5],[52,94],[48,101]],t:[59.4,87.6,-.75]},
+ {n:'Mosel',b:.75,p:[[69.7,76.8],[66.6,78],[63,81.5],[60.5,84],[57,86.5],[55.5,90.5],[52,94],[48,101],[42,108],[38,118],[30,126],[27,141]],t:[59.4,87.6,-.75]},
  {n:'Lahn',b:.4,p:[[69.6,78.3],[73,77.5],[77,76.2],[82,74.8],[88,70],[93,68],[101,64]],t:[81,73.4,-.3]},
  {n:'Ahr',b:.3,p:[[60.6,66.6],[57,68.2],[53,68.6],[49.5,71.2],[46,72]],t:[52,70.6,0]},
  {n:'Sieg',b:.4,p:[[55.7,57.8],[58.5,55.2],[63,57.2],[67,56.4],[73,57],[79,53.2],[85,51]],t:[69.5,55.3,0]},
@@ -22,7 +24,7 @@ export const FLUESSE=[
 export const STRASSEN=[['xanten','gellep','neuss','koeln','bonn','remagen','andernach','koblenz'],['koeln','juelich'],['koeln','zuelpich']];
 /* Gegenden: Mitte, Halbmesser, Wald 0–1, Berge 0–1, Name */
 const GEGEND=[[42,83,27,17,.8,.8,'Eifel'],[23,72,10,12,.85,.5,'Hohes Venn'],[45.6,55,1.9,8,.8,.15],[50,63,4,3.4,.7,.1],[59.8,61.6,2,1.8,.6,1],[70,45,16,15,.8,.5,'Bergisches Land'],[86,40,16,16,.9,.9,'Sauerland'],
- [80,64,16,9,.75,.6,'Westerwald'],[62,96,18,6,.85,.7,'Hunsrück'],[92,82,12,8,.8,.6,'Taunus'],[33,16,2.6,2,.7,0],[62,22,20,7,.4,0],[29,27,3,9,.4,0]];
+ [80,64,16,9,.75,.6,'Westerwald'],[62,100,24,10,.85,.7,'Hunsrück'],[50,124,60,18,.6,.45],[92,82,12,8,.8,.6,'Taunus'],[33,16,2.6,2,.7,0],[62,22,20,7,.4,0],[29,27,3,9,.4,0]];
 const NAMEN=[...GEGEND.filter(q=>q[6]).map(q=>[q[6],q[0],q[1]]),['Niederrhein',30,36]];
 
 /* ---------- Rechnen ---------- */
@@ -37,7 +39,7 @@ let LAND=null;
 export function land(){
  if(LAND)return LAND;
  const o=[],orte=Object.values(ORTE);
- for(let y=0;y<WELT;y++)for(let x=0;x<WELT;x++){
+ for(let y=0;y<WELT+RAND_S;y++)for(let x=0;x<WELT;x++){
   const cx=x+.5,cy=y+.5,n=rausch(x/6,y/6,3);let w=rechts(cx,cy)?.24:.06,b=0;
   for(const [gx,gy,rx,ry,gw,gb] of GEGEND){const d=Math.hypot((cx-gx)/rx,(cy-gy)/ry);if(d<1){const f=Math.min(1,(1-d)*2.5);w=Math.max(w,gw*f);b=Math.max(b,gb*f)}}
   w*=.55+.9*n;
@@ -64,7 +66,7 @@ export function malLand(g,V,{pal,era=0}){
  g.lineCap=g.lineJoin='round';
  g.fillStyle=pal.gras;g.fillRect(0,0,V.w,V.h);
  /* leichte Flecken wie auf der Stadtkarte */
- for(let y=Math.max(0,y0|0);y<Math.min(WELT,y1);y++)for(let x=Math.max(0,x0|0);x<Math.min(WELT,x1);x++){const h=hs(x,y,5);if(h>.62)continue;const [a,b]=nachBild(V,x,y);g.fillStyle=h<.3?'#0000000a':'#ffffff0c';g.fillRect(a,b,k+.5,k+.5)}
+ for(let y=Math.max(0,y0|0);y<Math.min(WELT+RAND_S,y1);y++)for(let x=Math.max(0,x0|0);x<Math.min(WELT,x1);x++){const h=hs(x,y,5);if(h>.62)continue;const [a,b]=nachBild(V,x,y);g.fillStyle=h<.3?'#0000000a':'#ffffff0c';g.fillRect(a,b,k+.5,k+.5)}
  /* freies Germanien: etwas dunkler */
  g.beginPath();RECHTS.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](...nachBild(V,x,y)));g.closePath();g.fillStyle='#0a30182c';g.fill();
  const L=land().filter(sicht);

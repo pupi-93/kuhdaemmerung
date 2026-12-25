@@ -9,9 +9,10 @@ import {reloadNew} from './net.js';
 import {snd} from '../sfx.js';
 import {theke} from './theke.js';
 import {onKn} from './brauhaus.js';
+import {onWelt,weltHalt} from './reise.js';
 import {jagdUI,jagdSchmuck} from './jagd.js';
 export function onMsg(m){
- if(m.t==='sleep'){C.asleep=true;netMsg(m.m);return}
+ if(m.t==='sleep'){weltHalt();C.asleep=true;netMsg(m.m);return}
  if(m.t==='where'){C.where=m;return}
  if(m.t==='hello'){C.me=m.seat;
   /* nach einem Deploy: neue Version still nachladen – Karte und Fortschritt liegen auf dem Server */
@@ -20,6 +21,7 @@ export function onMsg(m){
  if(m.t==='lobby'){C.lobby=m;if(!m.started)showLobby();return}
  if(m.t==='bird'){const o=OB.get(m.s);OB.set(m.s,{a:o?o.b:m.b,b:m.b,t:performance.now()});return} /* a→b weich überblenden */
  if(m.t==='kn'){onKn(m);return}
+ if(m.t==='w'){onWelt(m);return}
  if(m.t==='s')onSnap(m);
 }
 export const bObj=a=>{const k=BK[a[1]];return{id:a[0],k,x:a[2],y:a[3],s:BUILD[k].s,hp:a[4],max:a[5],lv:a[6],res:a[7],wk:a[8],prog:a[9],st:a[10],ok:a[11]}};

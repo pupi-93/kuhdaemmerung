@@ -14,6 +14,7 @@ export {decT,encT,flush,pack,snapshot,unpack} from './sim/net.js';
 export {PAVE,PFL,BRUECKE,RASTER,VEH} from './sim/data.js';
 export {gridBonus,onRaster} from './sim/path.js';
 /* Weltkarte: Städte, Weltuhr, Züge */
-export {HEIM,ORTE,STAMM,TEMPO,WELT} from './sim/welt-data.js';
+export {HEIM,KARREN,ORTE,SPAEH,STAMM,TEMPO,WELT} from './sim/welt-data.js';
+export {karrenWeg,karrenZahl,kursText,mmss,spaeherWeg,tausch,weltBefehl,weltSnap} from './sim/reisen.js';
 export {hs} from './sim/data.js';
 export {ANKUNFT,laufzeit,losschicken,newWelt,umkehren,weit,weltPack,weltTick,weltUnpack,wo} from './sim/welt.js';

@@ -30,10 +30,11 @@ function startRaid2(k){
  G.evs.raid=G.time+(k==='batav'?200:170);G.evs.raidAt=0;
  say(`${K.i} ${K.n}: ${n} Haufen${riders?`, davon ${riders} Reiter,`:''} kommen über die ${fy<40?'nördliche':'südliche'} Furt!`,-1,k);
 }
+/* Stärke des nächsten Überfalls der Sugambrer (auch für die Späher): n Haufen zu je men Kriegern */
+export const raidStaerke=(welle=G.wave+1)=>({n:Math.min(6,1+Math.floor(pop()/150)+Math.floor(welle/2)),men:Math.min(16,8+welle)});
 export function startRaid(){
  if(G.evs.kind&&G.evs.kind!=='sug')return startRaid2(G.evs.kind);
- G.wave++;const P=pop(),n=Math.min(6,1+Math.floor(P/150)+Math.floor(G.wave/2)),fy=FORDS[Math.random()<.5?0:1];
- const men=Math.min(16,8+G.wave);
+ G.wave++;const {n,men}=raidStaerke(G.wave),fy=FORDS[Math.random()<.5?0:1];
  for(let i=0;i<n;i++)addReg(1,-1,Math.min(W-1.5,riverX(fy)+28),fy+rnd(-3,3),men,-1,0);
  G.evs.raid=G.time+160;G.evs.raidAt=0;
  say(`⚔️ ${n} Kriegerhaufen der Sugambrer kommen über die ${fy<40?'nördliche':'südliche'} Furt!`,-1,'raid');

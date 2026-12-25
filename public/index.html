@@ -239,21 +239,28 @@ body.pon #cityBtn{bottom:calc(var(--ph,44vh) + 4px)}
 /* Weltkarte: liegt über der Stadt, unter Fenstern (#ov, Theke, Jagd). Knöpfe an denselben Ecken wie in der Stadt */
 #weltBtn{position:absolute;left:8px;bottom:62px}
 body:not(.pon):not(.fly):not(.welt) #msg{left:64px}body.pon #weltBtn{display:none}body.fly #weltBtn{left:62px;bottom:8px}
-#weltBtn,#wStadt,#wMitte{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#0009;font-size:22px;text-align:center;z-index:4;border:1px solid #ffffff30;box-shadow:0 3px 8px #0006}
+#weltBtn,#wStadt,#wMitte,#wListe{width:48px;height:48px;min-height:0;padding:0;border-radius:50%;background:#0009;font-size:22px;text-align:center;z-index:4;border:1px solid #ffffff30;box-shadow:0 3px 8px #0006}
 #welt{display:none;position:absolute;inset:0;z-index:4;overflow:hidden;background:#7ccb55}
 #wc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
 #wStadt,#wMitte{position:absolute;bottom:8px}#wStadt{left:8px}#wMitte{right:8px}
 #welt .w-titel{position:absolute;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);background:#000a;border-radius:999px;padding:4px 14px;font:700 14px/20px system-ui;pointer-events:none}
-#welt .w-info{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:62px;width:min(420px,calc(100% - 16px));max-height:52%;overflow-y:auto;background:linear-gradient(#26392cf5,#14201af5);border:1px solid #ffffff26;border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008}
+#welt .w-info{display:none;position:absolute;left:50%;transform:translateX(-50%);bottom:62px;width:min(420px,calc(100% - 16px));max-height:62%;overflow-y:auto;background:linear-gradient(#26392cf5,#14201af5);border:1px solid #ffffff26;border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #0008}
 #welt .w-info h2{font-size:17px;margin:0 40px 0 0}#welt .w-info h2 i{font-weight:500;font-size:13px;color:#cfd8c4}
 #welt .w-info p{margin:7px 0 0;font-size:13px;line-height:1.35}
 #welt .w-art{color:#cfd8c4}#welt .w-art.lager{color:#ff9a80}#welt .w-art.stadt{color:#ffe066}
 #welt .w-x{position:absolute;right:6px;top:6px;width:38px;height:38px;min-height:0;padding:0;text-align:center;background:#0005;border-radius:10px}
-#welt .w-weg{color:#ffe9a8}#welt .w-rot{color:#ff9a80;font-weight:700}#welt .w-bald{color:#b9c4ad;font-size:12px}
-#welt .w-zeit{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px;text-align:center}
-#welt .w-zeit span{background:#0004;border-radius:8px;padding:5px 2px;font-size:18px}#welt .w-zeit b{display:block;font-size:13px;color:#ffe680}#welt .w-zeit small{font-size:10.5px;color:#cfd8c4}
+#welt .w-rot{color:#ff9a80;font-weight:700}#welt .w-bald{color:#b9c4ad;font-size:12px}
+#welt .w-info h3{font-size:13.5px;margin:11px 0 0;color:#ffe680}#welt .w-info h3 small{font-weight:500;color:#cfd8c4;margin-left:4px}
+#welt .w-info p.w-kurs{margin-top:3px;font-size:12.5px;color:#ffe9a8}
+#welt .w-karren{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:13.5px}#welt .w-karren span{flex:1;text-align:center}#welt .w-karren button{width:52px;min-height:40px;padding:0;text-align:center;font-size:20px}
+#welt .w-tausch{display:grid;gap:5px;margin-top:6px}#welt .w-tausch button,#welt .w-breit,#welt .w-rolle{width:100%;min-height:42px;text-align:center;font-size:14.5px;font-weight:600;padding:6px 8px}#welt .w-tausch i{color:#ffe680;font-style:normal;padding:0 6px}
+#welt .w-breit,#welt .w-rolle{margin-top:6px}#welt .w-breit small{color:#cfd8c4;font-weight:500;margin-left:5px}
+#welt .w-zug{display:flex;align-items:center;gap:9px;margin-top:6px;background:#0004;border-radius:10px;padding:6px 8px}#welt .w-zug>span{font-size:20px}#welt .w-zug>div{flex:1;font-size:13px}#welt .w-zug small{display:block;color:#cfd8c4}#welt .w-zug u{text-decoration:none;color:#ffe680;font-weight:700}#welt .w-zug button{width:auto;min-height:38px;padding:4px 9px;font-size:12.5px}
+#welt .w-info p.w-ber{border-left:3px solid #b9782a;padding-left:8px}#welt .w-ber small{color:#b9c4ad;white-space:nowrap}
+#wListe{position:absolute;right:8px;top:calc(6px + env(safe-area-inset-top))}
+#weltBtn:not([data-n=""])[data-n]::after,#wListe:not([data-n=""])[data-n]::after{content:attr(data-n);position:absolute;right:-3px;top:-3px;min-width:19px;height:19px;border-radius:10px;background:#c0392b;color:#fff;font:700 12px/19px system-ui;text-align:center}
 #welt .w-go{width:100%;margin-top:9px;text-align:center}
-body.welt #msg{z-index:5;bottom:auto;top:calc(44px + env(safe-area-inset-top))}
+body.welt #msg{z-index:5;right:64px;bottom:auto;top:calc(44px + env(safe-area-inset-top))}
 body.welt #net{z-index:5}
 #gfxp .grow button.mini.on{background:linear-gradient(#f0a447,#b9782a);color:#fff}
 #rad{position:absolute;inset:0;pointer-events:none;z-index:4}

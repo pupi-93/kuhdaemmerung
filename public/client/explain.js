@@ -26,6 +26,7 @@ export function suggest(){
    [!has('potter')&&C.S.pop>60,'Große Langhäuser brauchen 🏺 Keramik: Lehmgrube und Töpferei baut der 📐 Baumeister.'],
    [C.S.force-C.S.jobs>8,`${C.S.force-C.S.jobs} Arbeitslose: Neue Betriebe schaffen Arbeit.`],
    [C.S.jobs>C.S.force,'Zu wenige Arbeiter: Mehr Wohnzonen bringen Einwohner.'],
+   [C.S.pop>30&&C.W&&!C.W.zuege.some(z=>z.art==='handel'),'Deine Karren stehen still: Auf der 🧭 Weltkarte tauschen die Nachbarorte Waren.'],
    [true,'Halte die Warenketten am Laufen: Getreide → Brot, Lehm → Keramik.']],
   feld:[
    [C.S.evs.raid,'⚔️ Germanen greifen an! Wähle ein Regiment und greif sie von der Seite an.'],
