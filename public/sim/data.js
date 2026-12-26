@@ -212,6 +212,7 @@ export const FIRE={r:2.6,burn:1.6,well:.05,watch:.07,spread:.06,minLv:3};
 EVN.batav='🐎 Bataveraufstand';EVN.franken='🪓 Frankeneinfall';EVN.fire='🔥 Brand';
 HIST.batav=['69/70 n. Chr. – Bataveraufstand','Unter Iulius Civilis erheben sich die Bataver gegen Rom. Ihre Reiterei zieht den Rhein hinauf, auch die romtreuen Ubier werden bedrängt. Eine Mauer um die Stadt hält Reiter auf, in der offenen Ebene sind sie kaum zu stoppen.'];
 HIST.franken=['Frankeneinfälle','Ab dem 3. Jahrhundert setzen fränkische Verbände immer wieder über den Rhein. 259 n. Chr. fallen sie weit ins Reich ein. Die Colonia muss ihre Mauern halten und ihre Reserven vorhalten.'];
+HIST.rheinland=['8 v. Chr. – Das Ende der Sugambrer','Jahrzehntelang ziehen die Sugambrer über den Rhein und plündern. Dann unterwirft sie der Feldherr Tiberius und siedelt viele Tausend von ihnen auf das linke Ufer um. Danach verschwindet ihr Name fast aus den Berichten der Römer.'];
 HIST.fire=['Brand in der Colonia','Mehrstöckige Mietshäuser aus Holz und Lehmfachwerk brannten schnell. Die Römer hielten Löschtrupps (vigiles) und Wasservorräte bereit. In Köln fand man Brandschichten unter dem Straßenpflaster.'];
 
 /* ---------- Türme schießen, Regimenter halten ihren Posten ---------- */

@@ -176,7 +176,7 @@ function renderBlock(bi,TT,s,key,e){
 }
 
 /* ---------- Natur ---------- */
-const TREE={0:['#58b947','#2f8a3c'],1:['#4aa53c','#2a7d36'],2:['#e58a2c','#2f7a3c'],3:['#9bb08f','#2f6e45']};
+export const TREE={0:['#58b947','#2f8a3c'],1:['#4aa53c','#2a7d36'],2:['#e58a2c','#2f7a3c'],3:['#9bb08f','#2f6e45']};
 function conifer(fx,fy,sz,col,snowy){
  ell(fx+3,fy,10*sz,4*sz,'rgba(0,0,0,.22)');
  rect(fx-2*sz,fy-8*sz,2*sz,8*sz,'#7a5232');rect(fx,fy-8*sz,2*sz,8*sz,'#563820');
@@ -676,6 +676,16 @@ export function thumb(k,lv=0){
  try{drawBuilding({id:7,k,x,y,s,hp:1,max:1,lv,res:4,wk:1,prog:6},{time:1.3,season:1,pcol:'#c33'})}catch{}
  g=old;VIEW.a=va;VIEW.k=vk;
  const u=c.toDataURL();THUMB.set(key,u);return u;
+}
+/* Ortsbild für die Weltkarte: mehrere Gebäude [k,lv,dx,dy] auf n×n Feldern im Baustil der Epoche era, ohne Boden. Canvas mit der Bodenmitte in (w/2, h·.62) */
+const OBILD=new Map();
+export function ortsbild(name,liste,n,era){
+ const key=name+'|'+era;if(OBILD.has(key))return OBILD.get(key);
+ const c=document.createElement('canvas');c.width=n*TW;c.height=n*TW*.9;
+ const old=g,va=VIEW.a,vk=VIEW.k,ve=THEMA.era;VIEW.a=0;VIEW.k=1;THEMA.era=era;
+ g=c.getContext('2d');const x=W/2-n/2,y=H/2-n/2,m=P(W/2,H/2);g.translate(c.width/2-m[0],c.height*.62-m[1]);
+ liste.map(([k,lv,dx,dy],i)=>({id:7+i,k,lv,x:x+dx,y:y+dy,s:BUILD[k].s,hp:1,max:1,res:4,wk:1,prog:6,st:0})).sort((a,b)=>a.x+a.y+a.s-b.x-b.y-b.s).forEach(b=>{try{drawBuilding(b,{time:1.3,season:1,pcol:'#c33'})}catch{}});
+ g=old;VIEW.a=va;VIEW.k=vk;THEMA.era=ve;OBILD.set(key,c);return c;
 }
 /* ---------- Zusatz-Zeichnungen aus public/draw/: bekommen hier die Werkzeuge ---------- */
 const TL={get g(){return g},P,poly,line,circ,ell,rect,prism,gable,pyramid,faceY,faceX,fence,smoke,shade,mix,humanA,hs};

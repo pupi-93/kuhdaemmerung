@@ -13,6 +13,7 @@ import {music} from '../music.js';
 import {ov} from './screens.js';
 import {snd} from '../sfx.js';
 import {modeEnd,pressAt,ui} from './panel.js';
+import {closeWelt,openWelt} from './weltkarte.js';
 /* Antippen im Bildraum */
 export function regAt(px,py){let r=null,bd=26+14/cam.z;for(const u of C.R.regs){const [ux,uy]=iso(u.x,u.y),d=Math.hypot(px-ux,py-(uy-10));if(d<bd){bd=d;r=u}}return r}
 export function tap(px,py){
@@ -89,6 +90,8 @@ export function hotkey(e){
  if(C.jOpen)return !!k; /* Jagd offen: WASD gehören dem Minispiel */
  if(C.kOpen&&k){if(k==='Esc'){closeTheke();return true}const gs=[...document.querySelectorAll('#theke .tk-g:not(:disabled)')],a={K:'k',V:'v',L:'l'}[k];
   const pd=e=>e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));if(/\d/.test(k)&&gs[+k-1]){pd(gs[+k-1]);return true}if(a){const b=document.querySelector(`#theke button[data-a=${a}]:not(:disabled)`);if(b)pd(b);return true}}
+ if(k==='K'||C.wOpen&&k==='Esc'){C.wOpen?closeWelt():openWelt();return true} /* Weltkarte */
+ if(C.wOpen&&k!=='P'&&k!=='T'&&k!=='U')return !!k;
  if(k==='M'){$('flyBtn').click();return true}
  if(!document.querySelector('#btns button[data-hk="'+k+'"]:not(:disabled)')){if(k==='P'&&C.S){cmd({c:'pause'});return true}if(k==='T'){snd.on=!snd.on;C.lastUI='';return true}if(k==='U'){music.on=!music.on;C.lastUI='';return true}if(k==='Q'||k==='Esc'){C.menuOpen=k==='Q'&&!C.menuOpen;C.lastUI='';return true}}
  if(!k)return false;
