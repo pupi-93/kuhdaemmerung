@@ -1,6 +1,6 @@
 /* Ewig Kölle – Client: Kampagne (Etappen, Zuzug-Check, Rückblick mit Verlaufskurve). Gibt nur HTML zurück; screens.js verdrahtet. */
 import {C} from './common.js';
-import {BUILD,ETAPPEN,GATE,GOAL,HIST,MSK,MSK2,MSN,MSN2,POP2,RING2,ROLES,SITES,WALL,broleOf,costStr,ringCells,yearOf,yearStr,zuzug} from '../sim.js';
+import {BUILD,ETAPPEN,GATE,GOAL,HIST,LK,ORTE,ZIEL,MSK,MSK2,MSN,MSN2,POP2,RING2,ROLES,SITES,WALL,broleOf,costStr,ringCells,yearOf,yearStr,zuzug} from '../sim.js';
 
 /* „Ziele“ = Meilensteine der laufenden Epoche; „Epoche 1“ gibt es erst als Rückschau, wenn sie vollendet ist */
 const TABS=[['ziele','🎯 Ziele'],['etappen','⭐ Etappen'],['zuzug','🏠 Zuzug'],['rueck','📈 Rückblick'],['ms','📜 Epoche 1']];
@@ -63,13 +63,16 @@ function mauer(){
  const n=ring.filter(c=>C.TT[c]===WALL||C.TT[c]===GATE||C.TB[c]&&['nordtor','roemerturm'].includes(C.BL.get(C.TB[c])?.k)).length;
  return bar(n,need)+`${n>=need?'✅':'⬜'} 🧱 <b>Mauerlinie</b> · ${n} / ${need} Felder (orange auf der Karte, Wall oder Tor bauen)`;
 }
+/* gemeinsames Ziel auf der Weltkarte */
+const rheinland=()=>{const z=C.W&&C.W.ziel||{},n=LK.filter(k=>z[k]).length;
+ return`<h2>${n===LK.length?'✅':'🎯'} Rheinland: ${ZIEL.n} <small>${n}/${LK.length}</small></h2><p><small>${n===LK.length?HIST.rheinland[1]:`${LK.map(k=>`${z[k]?'✅':'⬜'} ${ORTE[k].kurz}`).join(' · ')}<br>⚔️ Feldherr: auf der 🧭 Weltkarte ein Lager antippen · Belohnung ${costStr(ZIEL.lohn)}`}</small></p>`};
 function ziele(){
- const S=C.S;if(!S.era)return ms();
+ const S=C.S;if(!S.era)return ms()+rheinland();
  const [n,m]=msStand(S),was={mauer:()=>[mauer(),bau('nordtor'),bau('roemerturm')],aqua:()=>[bau('aqua')],praet:()=>[bau('praet')],kapitol:()=>[bau('kapitol'),bau('thermen')],
   pop2:()=>[bar(S.pop,POP2)+`${num(S.pop)} / ${num(POP2)} Einwohner`]};
  let h=`<p>${S.era>1?'👑 <b>Die Colonia ist vollendet.</b> Epoche 3 gibt es noch nicht, ihr könnt weiterbauen.':'👑 Epoche 1 ist geschafft, <b>Epoche 2 läuft</b>. Ihr baut am selben Köln weiter.'} <b>${n}/${m}</b> Meilensteine.</p>`;
  for(const k of MSK2)h+=`<h2>${S.ms[k]?'✅':'⬜'} ${MSN2[k]}</h2><p><small>${S.ms[k]?HIST[k][1]:was[k]().join('<br>')}</small></p>`;
- return h;
+ return h+rheinland();
 }
 function ms(){
  const S=C.S;let h=`<p><small>${yearStr(yearOf(S.ts))}. Meilensteine der Ubier-Epoche.</small></p>`;

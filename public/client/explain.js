@@ -1,7 +1,8 @@
 /* Ewig Kölle – Client: Texte: Vorschläge je Rolle und Erklärungen beim Gedrückthalten. */
-import {AUE,BACH,BRIDGE,PAVE,BUILD,DIKE,FEST,GATE,GNAME,GRASS,ICON,LV,NEEDN,PAINT,ROAD,ROLES,WALL,WATER,costStr,id,inb} from '../sim.js';
+import {AUE,BACH,BRIDGE,PAVE,BUILD,DIKE,FEST,GATE,GNAME,GRASS,ICON,LK,LV,NEEDN,PAINT,ROAD,ROLES,WALL,WATER,costStr,id,inb} from '../sim.js';
 import {C,buildingAt,myRole,pct,toWorld} from './common.js';
 import {clamp,regAt} from './input.js';
+import {raidIn} from './reise.js';
 import {scr2iso} from './view.js';
 /* ---------- Vorschläge je Rolle (nächste sinnvolle Tätigkeit) ---------- */
 export function suggest(){
@@ -30,9 +31,11 @@ export function suggest(){
    [true,'Halte die Warenketten am Laufen: Getreide → Brot, Lehm → Keramik.']],
   feld:[
    [C.S.evs.raid,'⚔️ Germanen greifen an! Wähle ein Regiment und greif sie von der Seite an.'],
+   [raidIn(),`Germanen ziehen heran, noch ${raidIn()}! Stell deine Regimenter an die Furt.`],
    [!has('watch'),'Baue einen 🛡️ Wachposten – dort stellst du Regimenter auf.'],
    [has('watch')&&!C.S.regs.size&&C.S.pop>=32,'Stelle am Wachposten ein Regiment auf, bevor die Sugambrer kommen.'],
    [!C.S.ms.wall,`Ein Holz-Erd-Wall hält Angreifer auf (${C.S.wall}/40 Felder).`],
+   [C.W&&!C.W.zuege.some(z=>z.art==='angriff'||z.art==='pluendern')&&LK.some(k=>!C.W.ziel[k]),'Auf der 🧭 Weltkarte kannst du die Lager der Germanen angreifen, bevor sie kommen.'],
    [true,'Tipp: Keil-Formation stürmt stark, die Linie hält besser stand. Flanken treffen doppelt.']],
   priester:[
    [!C.S.ms.altar&&st.roman<20,`Für die Ara Ubiorum fehlen 🍷 römische Waren (${st.roman}/20). Handle mit Römern.`],

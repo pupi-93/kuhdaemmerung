@@ -1,5 +1,5 @@
 /* Ewig Kölle – Die Welt um Köln: Städte, Weltuhr und Züge (Truppen und Waren unterwegs).
-   w = {v,time,nid,zuege,staedte,orte,wissen,ber} (die letzten drei: reisen.js). Jede Stadt ist ein eigenes G (state.js), Köln ist die erste.
+   w = {v,time,nid,zuege,staedte,orte,wissen,ber,lager,ziel} (ab orte: reisen.js, lager.js). Jede Stadt ist ein eigenes G (state.js), Köln ist die erste.
    Die Weltuhr läuft gleichmäßig: Zeitlupe (G.sp) bremst nur die Schlacht in der Stadt, Pause in Köln hält die ganze Welt an. */
 import {DT,VERSION} from './data.js';
 import {tick} from './core.js';
@@ -7,15 +7,18 @@ import {pack,unpack} from './net.js';
 import {HEIM,ORTE,TEMPO,ZUG_MIN} from './welt-data.js';
 
 export const WELTV=1;
-export const newWelt=G=>({v:WELTV,time:0,nid:1,zuege:[],orte:{},wissen:{},ber:[],staedte:{[HEIM]:G}});
+export const newWelt=G=>({v:WELTV,time:0,nid:1,zuege:[],orte:{},wissen:{},ber:[],lager:{},ziel:{},staedte:{[HEIM]:G}});
 
 /* ---------- ein Schritt der Welt ---------- */
 /* Was am Ziel passiert, je Art des Zugs: ANKUNFT.<art>=(w,z)=>… (reisen.js) */
 export const ANKUNFT={};
+/* Was die Welt nach jedem Schritt der Städte tut: fn(w) (Überfälle: lager.js) */
+export const SCHRITT=[];
 export function weltTick(w){
  if(w.staedte[HEIM].paused)return;
+ w.staedte[HEIM]._w=1; /* Überfälle melden sich erst bei der Welt an, siehe nextEvent() */
  for(const k in w.staedte)tick(w.staedte[k]);
- w.time+=DT;
+ w.time+=DT;for(const f of SCHRITT)f(w);
  const da=w.zuege.filter(z=>w.time>=z.t0+z.dur);if(!da.length)return;
  w._neu=1;w.zuege=w.zuege.filter(z=>!da.includes(z));
  for(const z of da.sort((a,b)=>a.t0+a.dur-b.t0-b.dur))ANKUNFT[z.art]?.(w,z); /* wer zuerst ankommt, zuerst */

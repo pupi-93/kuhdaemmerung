@@ -26,6 +26,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `net.js` | `snapshot`, `pack/unpack` (Speichern) |
 | `welt.js` | die Welt um Köln: Städte, Weltuhr, Züge, `weltPack/weltUnpack` (siehe `docs/WELTKARTE.md`) |
 | `reisen.js` | Weltkarte: Befehle `weltBefehl` (Handel, Spähen, Umkehren), Ankunft, Berichte, `weltSnap` fürs Netz |
+| `lager.js` | Germanenlager: Überfälle losschicken, angreifen und plündern, Rheinland-Ziel |
 | `welt-data.js` | Orte im Rheinland, Laufzeiten, Angebote, alle Balancing-Werte der Weltkarte |
 
 `public/sim.js` sammelt nur die öffentlichen Exporte. Neue Exporte dort eintragen, wenn Client oder Server sie brauchen.
@@ -46,7 +47,7 @@ Nicht ganze Ordner lesen. Finde das Modul in der Tabelle, lies nur das. Dateien 
 | `theke.js` | Theke des Köbes (Stimmung, Verzällche, Lied) |
 | `brauhaus.js` | Schicht im Brauhaus starten, Lobby für 1–4 Spieler (Minispiel: `public/schaenke/`, siehe `docs/SCHAENKE.md`) |
 | `weltkarte.js` | Weltkarte (Knopf 🧭, Taste K): Ausschnitt, Orte antippen, Info-Blatt. Landschaft: `public/draw/rheinland.js` |
-| `reise.js` | Züge auf der Weltkarte zeichnen, Handel und Spähen im Info-Blatt, Liste 📜 mit Berichten, Weltuhr |
+| `reise.js` | Züge auf der Weltkarte zeichnen, Handel, Spähen und Feldzug im Info-Blatt, Liste 📜 mit Berichten, Weltuhr |
 | `input.js` | Antippen, Gesten, Hotkeys |
 | `dnd.js` | Drag & Drop aus dem Baumenü |
 | `fly.js` | Vogelflug (dazu `public/bird.js`, `public/gyro.js`) |

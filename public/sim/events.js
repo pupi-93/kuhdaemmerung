@@ -14,7 +14,8 @@ export function nextEvent(){
  if(k==='trader')startTrader();
  if(k==='flood')startFlood(rnd(3,8)|0);
  if(k==='blight'){G.evs.blight=G.time+120;say('🥀 Missernte! Die Gehöfte bringen 2 Minuten lang kaum Getreide.',-1,'blight')}
- if(k==='raid'){G.evs.raidAt=G.time+30;say('👀 Späher melden: Sugambrer sammeln sich am anderen Rheinufer! In 30 Sekunden greifen sie an.',-1);if(G.blds.some(b=>kneipe(b.k)))say('🍺 Köbes: „Sugambrer? Die kriejen hee hüchstens e Wasser.“')}
+ if(k==='raid'){G.evs.raidAt=G.time+30;if(G._w){G.evs.zieht=1;G.evs.raidAt=G.time+600} /* Weltkarte: lager.js schickt sie sichtbar los */
+  else say('👀 Späher melden: Sugambrer sammeln sich am anderen Rheinufer! In 30 Sekunden greifen sie an.',-1);if(G.blds.some(b=>kneipe(b.k)))say('🍺 Köbes: „Sugambrer? Die kriejen hee hüchstens e Wasser.“')}
 }
 export function startTrader(){
  const at=G.blds.find(b=>b.k==='harbor')||G.blds.find(b=>b.k==='market');

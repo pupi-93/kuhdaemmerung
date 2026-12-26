@@ -85,6 +85,13 @@ for(const sz of szenen){
   await k(`[data-a="kehr:${b.l.id}"]`);const c=await p.evaluate(async i=>{const w=(await import('/client/common.js')).C.net.W;return w.zuege.some(z=>z.id===i&&!z.heim)},b.l.id);if(c)errs.push('[handel] Umkehren wirkt nicht');
   await p.evaluate(async()=>{const w=(await import('/client/common.js')).C.net.W;w.zuege=w.zuege.filter(z=>z.art!=='spaeh');w._neu=1;(await import('/client/weltkarte.js')).waehle('l_sieg')});await k('[data-a="rolle:feld"]');await k('[data-a="spaeh"]');const d=await z();
   if(d.l.art!=='spaeh'||d.l.nach!=='l_sieg')errs.push('[handel] Späher bricht nicht auf: '+JSON.stringify(d))}
+ /* Lager: Überfall ist angekündigt, Regimenter wählen und losschicken, in der Stadt fehlen sie */
+ if(sz==='lager'){const z=()=>p.evaluate(async()=>{const {C}=await import('/client/common.js'),w=C.net.W;return{n:w.staedte.koeln.regs.filter(r=>r.side===0).length,l:w.zuege.filter(z=>z.art==='angriff'&&!z.heim).at(-1),raid:w.zuege.some(z=>z.art==='raid'),i:document.querySelector('#welt .w-info').innerText,t:document.getElementById('app').innerText}});
+  const k=async s=>{await p.locator('#welt .w-info '+s).first().tap();await p.waitForTimeout(250)},a=await z();
+  if(!a.raid||!/Germanen in \d:\d\d/.test(a.t))errs.push('[lager] Überfall nicht angekündigt');if(!/Aussicht/.test(a.i))errs.push('[lager] keine Aussicht: '+a.i);
+  await k('[data-a="f:0"]');await k('[data-a="f:0"]');await k('[data-a="f:1"]');await k('[data-a="f:1"]'); /* alle, keins, zwei */ await k('[data-a="angriff"]');const b=await z();
+  if(!b.l||b.l.last.regs.length!==2||b.n!==a.n-2)errs.push('[lager] Heer zieht nicht los: '+JSON.stringify([a.n,b.n,b.l]));
+  await p.locator('#wListe').tap();await k(`[data-a="kehr:${b.l&&b.l.id}"]`);await p.waitForTimeout(1500);const c=await z();if(c.n!==a.n)errs.push('[lager] Heer kommt nach dem Umkehren nicht zurück: '+[a.n,c.n])}
  /* Menüsteuerung: nur ☰ = kein Kreis; nur Karte = kein ☰, dafür „Mehr“ im Kreis */
  if(sz==='steuerung'){const rd=()=>p.locator('#rad .rd').count(),um=async k=>{await p.locator(`[data-steuer=${k}]`).click();await p.locator('#gfxX').click();await p.waitForTimeout(300);await p.touchscreen.tap(190,185);await p.waitForTimeout(400)};
   await um('menu');if(await rd())errs.push('[steuerung] ☰: Kreis geht trotzdem auf');if(!await p.locator('#menuBtn').isVisible())errs.push('[steuerung] ☰ fehlt');

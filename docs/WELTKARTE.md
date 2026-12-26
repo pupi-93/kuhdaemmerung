@@ -29,6 +29,19 @@ Ziel: Die Spieler verlassen die Stadt und handeln auf einer Karte des Rheinlands
 | Umkehren | auf dem Hinweg jederzeit, die Waren kommen zurück |
 | Berichte | 📜 auf der Karte, für alle, die letzten 20 |
 
+## Lager und Überfälle (Etappe 3b)
+
+| Thema | Regel |
+|---|---|
+| Überfall der Sugambrer | Zufall und Stärke wie bisher. Er zieht jetzt sichtbar von einem der 4 Lager los (1–4 Min.) und trifft an der Furt ein, die dem Lager näher liegt: Sieg = südlich, sonst nördlich |
+| Geschwächtes Lager | schickt weniger Haufen, unter 35 % Stärke gar keine. Trifft der Zufall so ein Lager, fällt der Überfall aus. Erholt sich in 30 Min. von selbst |
+| Bataver, Franken | Zeitplan der Epoche 2 bleibt, der Zug zeigt ihn nur an |
+| Feldzug | Feldherr mit Wachposten wählt Regimenter. Sie fehlen in Köln, bis sie zurück sind, und können auf dem Hinweg umkehren |
+| Angreifen | zerstört das Lager bei Sieg, volle Beute. Bei Niederlage kommen nur wenige heim |
+| Plündern | halbe Beute, wenig Verluste, schwächt das Lager. Reiter zählen 1,4-fach |
+| Aussicht | wird angezeigt, sobald ein Späher oder Heer dort war, und kann veraltet sein. ±10 % Glück |
+| Rheinland-Ziel | jedes Lager einmal besiegt: Belohnung und Geschichtstext, danach endlos |
+
 ## Etappen
 
 | Etappe | Inhalt | Stand |
@@ -36,7 +49,7 @@ Ziel: Die Spieler verlassen die Stadt und handeln auf einer Karte des Rheinlands
 | 1 Fundament | Orte, Weltuhr, Züge, Speichern, Raum-Test mit mehreren Spielern | ✅ nichts sichtbar |
 | 2 Weltkarte | Rheinland mit Koordinaten, Ort antippen, Wechsel Stadt ↔ Karte | ✅ nur ansehen, Szene `weltkarte` |
 | 3a Handel, Spähen | Karren tauschen in 9 Orten, Späher, Umkehren, Berichte, Weltnachricht | ✅ Szene `handel` |
-| 3b Lager | Überfälle ziehen sichtbar von Lagern los, Lager angreifen und plündern, Rheinland-Ziel. Dabei beheben: `combat.js` meldet seit der 192er-Karte immer die „südliche“ Furt | offen |
+| 3b Lager | Überfälle ziehen sichtbar von Lagern los, Lager angreifen und plündern, Rheinland-Ziel | ✅ Szene `lager` |
 | 4 Dörfer | gründen und erobern, Übersicht, Schnellwechsel, Vogt | offen |
 | später | eine Stadt pro Spieler (jeder Ort mit Stärke und Mangel, Rollensperre fällt weg, Aufstieg ab weniger Einwohnern, verlassene Städte schlafen), Angriffe aufeinander pro Spiel einstellbar | zurückgestellt |
 
@@ -55,4 +68,5 @@ Vor „eine Stadt pro Spieler“ beachten: Ist ein Raum voll, übernimmt ein Neu
 | Ein Raum | eine Welt = ein Durable Object, weil die Wachzeit der Engpass ist (5 volle Städte: ca. 1,5 ms je 50-ms-Schritt) |
 | Neutrale Orte, Lager | nur kleine Datensätze, eine volle Stadt entsteht erst bei Übernahme |
 | Regeln der Reisen | `public/sim/reisen.js`: `weltBefehl` nimmt alle Befehle an (Stadtbefehle gehen weiter an `command`), `ANKUNFT.handel`, `ANKUNFT.spaeh`. Der Kurs liegt in `w.orte` nur auf dem Server, `w.wissen` ist das, was die Spieler davon erfahren haben |
+| Lager | `public/sim/lager.js`: `w.lager[k]={s,b,t}` (fehlt = unberührt). `nextEvent()` setzt `evs.zieht=1`, wenn eine Welt da ist (`G._w`), der Zug ersetzt die 30 s Vorwarnung, `startRaid()` nutzt `evs.furt` und `evs.rs`. Die Stadt allein (Tests) läuft wie früher |
 | Netz | Weltdaten (`t:'w'`, `weltSnap`) nur bei Änderung senden, die Bewegung zeichnet der Client aus `t0` und `dur` |

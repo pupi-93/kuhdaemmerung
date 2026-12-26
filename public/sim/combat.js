@@ -28,16 +28,18 @@ function startRaid2(k){
  else{G.frank=(G.frank|0)+1;n=Math.min(8,2+Math.floor(G.frank*.8)+Math.floor(P/4000));riders=G.frank>=3?Math.floor(n/3):0;men=Math.min(22,10+Math.floor(G.frank*1.5))}
  for(let i=0;i<n;i++){const rd=i<riders;addReg(1,-1,Math.min(W-1.5,riverX(fy)+28),fy+rnd(-3,3),rd?REITER.men:men,-1,0,rd)}
  G.evs.raid=G.time+(k==='batav'?200:170);G.evs.raidAt=0;
- say(`${K.i} ${K.n}: ${n} Haufen${riders?`, davon ${riders} Reiter,`:''} kommen über die ${fy<40?'nördliche':'südliche'} Furt!`,-1,k);
+ say(`${K.i} ${K.n}: ${n} Haufen${riders?`, davon ${riders} Reiter,`:''} kommen über die ${fy===FORDS[0]?'nördliche':'südliche'} Furt!`,-1,k);
 }
 /* Stärke des nächsten Überfalls der Sugambrer (auch für die Späher): n Haufen zu je men Kriegern */
 export const raidStaerke=(welle=G.wave+1)=>({n:Math.min(6,1+Math.floor(pop()/150)+Math.floor(welle/2)),men:Math.min(16,8+welle)});
 export function startRaid(){
  if(G.evs.kind&&G.evs.kind!=='sug')return startRaid2(G.evs.kind);
- G.wave++;const {n,men}=raidStaerke(G.wave),fy=FORDS[Math.random()<.5?0:1];
+ G.wave++;let {n,men}=raidStaerke(G.wave),fy=FORDS[Math.random()<.5?0:1];
+ /* von einem Lager der Weltkarte (lager.js): dessen Furt, geschwächte Lager schicken weniger Haufen */
+ if(G.evs.zieht){if(G.evs.furt)fy=FORDS[G.evs.furt-1];if(G.evs.rs)n=Math.max(1,Math.round(n*G.evs.rs));delete G.evs.zieht;delete G.evs.furt;delete G.evs.rs}
  for(let i=0;i<n;i++)addReg(1,-1,Math.min(W-1.5,riverX(fy)+28),fy+rnd(-3,3),men,-1,0);
  G.evs.raid=G.time+160;G.evs.raidAt=0;
- say(`⚔️ ${n} Kriegerhaufen der Sugambrer kommen über die ${fy<40?'nördliche':'südliche'} Furt!`,-1,'raid');
+ say(`⚔️ ${n} Kriegerhaufen der Sugambrer kommen über die ${fy===FORDS[0]?'nördliche':'südliche'} Furt!`,-1,'raid');
 }
 export function regTarget(r){
  if(r.side===0){const f=r.at&&IDX.get(r.at);return f&&f.men>0?[f.x,f.y]:[r.tx,r.ty]}

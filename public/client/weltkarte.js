@@ -1,13 +1,13 @@
 /* Ewig Kölle – Client: Weltkarte des Rheinlands. Knopf 🧭 in der Stadt, 🏛️ zurück. Gezeichnet wird nur, wenn sich etwas ändert.
    Orte und Laufzeiten: sim/welt-data.js, Landschaft: draw/rheinland.js, Entscheidungen: docs/WELTKARTE.md */
 import {$,C,ssn} from './common.js';
-import {HEIM,ORTE,STAMM,WELT,weit,yearOf,yearStr} from '../sim.js';
+import {HEIM,LK,ORTE,STAMM,WELT,weit,yearOf,yearStr} from '../sim.js';
 import {GRASSC,TREE,ortsbild} from '../render.js';
 import {RAND_S,malGitter,malLand,malNamen,nachBild,nachFeld} from '../draw/rheinland.js';
 import {snd} from '../sfx.js';
 import {cmd} from './net.js';
 import {pickRole} from './roles.js';
-import {aktionen,gelesen,liste,listeKey,malZuege,marke,reiseKey,uhren,zugAt} from './reise.js';
+import {aktionen,gelesen,heerIds,heerPlus,leer,liste,listeKey,malZuege,marke,reiseKey,uhren,zugAt} from './reise.js';
 const LISTE='liste'; /* C.wSel: Ort oder die Liste mit Zügen und Berichten */
 C.wOpen=false;C.wSel=null;C.wNeu=true;C.wKey='';
 /* Ausschnitt: x|y = Feld in der Bildmitte, k = Pixel je Feld */
@@ -47,7 +47,7 @@ function info(){
  else{
   const oben=kopf(`${p.n}${p.rom?` <i>${p.rom}</i>`:''}`,`<small class="w-art ${p.art}">${ART[p.art]} · ${p.x}|${p.y}${k===HEIM?'':` · ${Math.round(weit(HEIM,k))} Felder von Köln`}</small>`);
   blatt.innerHTML=k===HEIM?`${oben}<p>${S.pop} Einwohner · ${own.length} ${own.length===1?'Regiment':'Regimenter'} · ${yearStr(yearOf(S.ts))}</p>${S.evs.raid?'<p class="w-rot">⚔️ Germanen sind in der Stadt!</p>':''}<button class="w-go">🏛️ In die Stadt</button>`
-  :`${oben}<p>${p.d||STAMM[p.stamm]}</p>${aktionen(k)}`;
+  :`${oben}${p.d||!(C.W&&C.W.wissen[k])?`<p>${p.d||STAMM[p.stamm]}</p>`:''}${aktionen(k)}`;
  }
  uhren(blatt);
 }
@@ -55,6 +55,7 @@ blatt.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;sn
  if(b.className==='w-go'){closeWelt();return}if(b.className==='w-x'){waehle(null);return}
  const [a,v]=b.dataset.a.split(':'),o=C.wSel;
  if(a==='n')C.wN+=+v;if(a==='rolle')pickRole(v);
+ if(a==='f'||a==='r')heerPlus(a,+v);if(a==='angriff'||a==='pluendern'){cmd({c:a,o,r:heerIds()});C.wF=null;C.wR=0}
  if(a==='tausch')cmd({c:'handel',o,i:+v,n:C.wN});if(a==='spaeh')cmd({c:'spaeh',o});if(a==='kehr')cmd({c:'umkehr',z:+v})};
 
 /* ---------- Zeichnen ---------- */
@@ -80,6 +81,9 @@ function ort(k,p,era,puls){
  if(p.art==='lager'){ /* Palisade und rotes Banner */
   const pf=i=>{const a=i/22*Math.PI*2,px=x+Math.cos(a)*r*.98,py=y+Math.sin(a)*r*.52;g.fillStyle=i%2?'#8a5a2c':'#6e4520';g.fillRect(px-r*.06,py-r*.26,r*.12,r*.28)};
   for(let i=11;i<=22;i++)pf(i);g.drawImage(b,x-w/2,y-h*.62,w,h);for(let i=0;i<=11;i++)if(i<5||i>6)pf(i);
+  if(leer(k)){ /* zerstört: Rauch statt Banner */
+   for(let i=0;i<4;i++){g.fillStyle=`rgba(60,55,50,${.55-i*.12})`;g.beginPath();g.arc(x+Math.sin(i*1.7)*r*.16,y-r*(.35+i*.32),r*(.2+i*.07),0,7);g.fill()}
+   return[x,y,r,f,k,p]}
   g.fillStyle='#4a2a12';g.fillRect(x+r*.62,y-r*1.15,r*.07,r*1.1);g.fillStyle='#c0392b';g.beginPath();g.moveTo(x+r*.68,y-r*1.15);g.lineTo(x+r*1.2,y-r*.98);g.lineTo(x+r*.68,y-r*.78);g.fill();
  }else g.drawImage(b,x-w/2,y-h*.62,w,h);
  if(puls){g.strokeStyle='#ff4a30';g.lineWidth=3;g.globalAlpha=1-puls;g.beginPath();g.ellipse(x,y,r*(1+puls*.7),r*(.6+puls*.4),0,0,7);g.stroke();g.globalAlpha=1;g.font=`${Math.round(18*f)}px system-ui`;g.textAlign='center';g.fillText('⚔️',x,y-h*.5)}
@@ -103,7 +107,7 @@ function boden(pal,era,art){
 }
 export function weltBild(){
  const S=C.S;if(!S)return;
- const s=ssn(),era=S.era?1:0,raid=!!S.evs.raid,zeit=[s,era,raid].join();
+ const s=ssn(),era=S.era?1:0,raid=!!S.evs.raid,zeit=[s,era,raid,LK.map(leer)].join();
  if(zeit!==C.wZeit){C.wZeit=zeit;C.wNeu=true}
  info();
  if(!C.wNeu&&!((raid||C.W&&C.W.zuege.length)&&performance.now()-C.wT>(raid?60:120))||!V.k)return;C.wNeu=false;C.wT=performance.now();

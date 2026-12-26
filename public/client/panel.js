@@ -19,6 +19,7 @@ import {mitmachen,offen} from './brauhaus.js';
 import {besteHuette,openJagd} from './jagd.js';
 import {pickRole,roleBar,showRoles,urgent} from './roles.js';
 import {snd} from '../sfx.js';
+import {raidIn} from './reise.js';
 /* Gebäude-Gruppen im Baumenü */
 export const BGRP=['🍞 Essen & Trinken','🪵 Rohstoffe','🏘️ Versorgung','🛡️ Schutz & Kult'];
 export const BGR={fisher:BGRP[0],farm:BGRP[0],bakery:BGRP[0],tavern:BGRP[0],brauhaus:BGRP[0],wood:BGRP[1],clay:BGRP[1],quarry:BGRP[1],potter:BGRP[1],lager:BGRP[2],market:BGRP[2],well:BGRP[2],watch:BGRP[3],harbor:BGRP[3],altar:BGRP[3],jaeger:BGRP[0],schneider:BGRP[1],leitung:BGRP[2]};
@@ -33,7 +34,7 @@ export function ui(){
  if(!C.S)return;
  if(C.dnd&&C.dnd.on){$('info').textContent=dndInfo();return}
  const st=C.S.st,v=C.S.val;
- const yr=yearStr(yearOf(C.S.ts)),evs=[C.S.evs.flood&&'🌊 Hochwasser',C.S.evs.raid&&'⚔️ Überfall',C.S.evs.blight&&`🥀 Missernte ${C.S.evs.blight}s`,C.S.evs.trader&&`🍷 Händler ${C.S.evs.trader}s`,C.S.evs.fest&&`🍺 Fest ${C.S.evs.fest}s`].filter(Boolean).join(' · ');
+ const yr=yearStr(yearOf(C.S.ts)),evs=[C.S.evs.flood&&'🌊 Hochwasser',C.S.evs.raid&&'⚔️ Überfall',!C.S.evs.raid&&raidIn()&&`⚔️ Germanen in ${raidIn()}`,C.S.evs.blight&&`🥀 Missernte ${C.S.evs.blight}s`,C.S.evs.trader&&`🍷 Händler ${C.S.evs.trader}s`,C.S.evs.fest&&`🍺 Fest ${C.S.evs.fest}s`].filter(Boolean).join(' · ');
  const others=C.lobby?C.lobby.seats.filter((s,i)=>i!==C.me&&s.on).map(s=>s.name):[];
  $('top').innerHTML=`<span class="role" data-act="roles"><img class="av" src="${avatar(myRole()||'bau',C.S.era)}" alt="${ROLES[myRole()||'bau'].n}">▾${(n=>n?`<i>${n}</i>`:'')(RK.filter(r=>r!==(myRole()||'bau')).reduce((a,r)=>a+urgent(r),0))}</span>`+GOODS.map(k=>`<span data-tip="${esc(GTIP[k]||GNAME[k])}"><img class="gi" src="${ico(GI[k])}" alt=""> ${st[k]}</span>`).join('')+`<span data-tip="👥 Einwohner. Sie ziehen in Wohnzonen an Wegen, wenn Nahrung da ist und die Leute zufrieden sind."><img class="gi" src="${ico('people')}" alt=""> ${C.S.pop}</span>`;
 const evsS=evs.split(' · ').filter(x=>!x.includes('Missernte')).join(' · ');

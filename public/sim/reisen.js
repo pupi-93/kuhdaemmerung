@@ -1,13 +1,13 @@
-/* Ewig Kölle – Weltkarte: was die Spieler auf der Karte befehlen (spähen, handeln, umkehren) und was am Ziel passiert.
+/* Ewig Kölle – Weltkarte: was die Spieler auf der Karte befehlen (spähen, handeln, umkehren; angreifen: lager.js) und was am Ziel passiert.
    Züge selbst: welt.js. Preise, Karren, Kosten: welt-data.js.
    w.orte = Kurs je Ort (kennt nur der Server), w.wissen = was die Spieler davon wissen, w.ber = Berichte für alle.
    w._neu = es gibt Neues für die Handys (wird nicht gespeichert). */
 import {ICON,can,costStr,roleLock} from './data.js';
-import {G,pay,pop,qadd,rnd,say,use} from './state.js';
-import {raidStaerke} from './combat.js';
+import {G,pay,qadd,rnd,say,use} from './state.js';
 import {command} from './commands.js';
-import {ANKUNFT,laufzeit,losschicken,umkehren} from './welt.js';
-import {BERICHTE,HEIM,KARREN,KURS,ORTE,SPAEH,STAMMN} from './welt-data.js';
+import {ANKUNFT,losschicken,umkehren} from './welt.js';
+import {lagerBefehl,lagerWissen} from './lager.js';
+import {BERICHTE,HEIM,KARREN,KURS,ORTE,SPAEH} from './welt-data.js';
 
 export const mmss=s=>{s=Math.max(0,Math.ceil(s-.01));return`${s/60|0}:${String(s%60).padStart(2,'0')}`};
 /* Karren: wie viele Köln hat (blds: Gebäude, auch vom Client) und wie viele davon gerade fahren */
@@ -24,17 +24,17 @@ function kurs(w,o){
 }
 export const kursText=k=>`${k>=1.1?'📈 zahlt gut':k<=.9?'📉 zahlt schlecht':'zahlt normal'} (${Math.round(k*100)} %)`;
 /* Bericht für alle; text erscheint auch kurz als Meldung */
-function bericht(w,art,ort,text){
+export function bericht(w,art,ort,text){
  w.ber.unshift({i:w.nid++,t:Math.round(w.time),art,ort,text});w.ber.length=Math.min(w.ber.length,BERICHTE);say(text);
 }
-const heimwaerts=(w,z,last)=>{const r=losschicken(w,z.art,z.nach,z.von,z.teile,last);r.heim=1};
+export const heimwaerts=(w,z,last)=>{const r=losschicken(w,z.art,z.nach,z.von,z.teile,last);r.heim=1};
 
 /* ---------- Ankunft ---------- */
 ANKUNFT.spaeh=(w,z)=>{
  if(z.heim)return;use(w.staedte[HEIM]);const o=ORTE[z.nach];
  if(o.art==='lager'){
-  const {n,men}=raidStaerke(),still=pop()<40||G.time<600;w.wissen[z.nach]={t:Math.round(w.time),...(still?{still:1}:{n,men})};
-  bericht(w,'spaeh',z.nach,`👁️ ${o.n}: ${still?`Hier lagern nur wenige ${STAMMN[o.stamm]}. Noch droht keine Gefahr.`:`Käme der Überfall jetzt, wären es ${n} Haufen mit zusammen ${n*men} Kriegern. Ihr habt ${G.regs.reduce((a,r)=>a+(r.side===0?r.men:0),0)} Soldaten.`}`);
+  const q=lagerWissen(w,z.nach);
+  bericht(w,'spaeh',z.nach,`👁️ ${o.n}: ${q.m} Krieger. ${q.leer?'Das Lager erholt sich noch, von hier droht vorerst kein Überfall.':q.still?'Noch droht kein Überfall.':`Ein Überfall von hier käme mit ${q.n} Haufen zu ${q.men} Mann.`}`);
  }else{const k=kurs(w,z.nach);bericht(w,'spaeh',z.nach,`👁️ ${o.n} ${kursText(k)}. Das gilt noch ${mmss(w.orte[z.nach].bis-w.time)} Min.`)}
  heimwaerts(w,z,{p:z.last.p});
 };
@@ -50,12 +50,12 @@ ANKUNFT.handel=(w,z)=>{
 /* ---------- Befehle: Weltkarte hier, alles andere wie bisher in commands.js ---------- */
 export function weltBefehl(w,p,m,online=[]){
  const H=w.staedte[HEIM];
- if(!['spaeh','handel','umkehr'].includes(m.c)){const v=H.paused;command(H,p,m,online);if(H.paused!==v)w._neu=1;return}
+ if(!['spaeh','handel','umkehr','angriff','pluendern'].includes(m.c)){const v=H.paused;command(H,p,m,online);if(H.paused!==v)w._neu=1;return}
  use(H);
  const zu=r=>{const e=roleLock(G.roles,p,r);if(e)say(e,p);return!!e},o=Object.hasOwn(ORTE,String(m.o))?ORTE[m.o]:null;
  if(m.c==='umkehr'){
   const z=w.zuege.find(z=>z.id===m.z);if(!z||z.heim||zu(z.art==='handel'?'handel':'feld'))return;
-  if(umkehren(w,z.id)){w._neu=1;say(`↩️ ${z.art==='handel'?'Die Karren kehren':'Der Späher kehrt'} um, zurück in ${mmss(z.dur)} Min.`,p)}return;
+  if(umkehren(w,z.id)){w._neu=1;say(`↩️ ${z.art==='handel'?'Die Karren kehren':z.art==='spaeh'?'Der Späher kehrt':'Das Heer kehrt'} um, zurück in ${mmss(z.dur)} Min.`,p)}return;
  }
  if(!o||m.o===HEIM)return;
  const los=(art,teil,last)=>{const z=losschicken(w,art,HEIM,m.o,[teil],last);w._neu=1;return z};
@@ -65,6 +65,7 @@ export function weltBefehl(w,p,m,online=[]){
   if(!can(G.st,SPAEH.cost)){say(`👁️ Dem Späher fehlt Proviant: ${costStr(SPAEH.cost)}.`,p);return}
   pay(SPAEH.cost);const z=los('spaeh','spaeher',{p});say(`👁️ Ein Späher bricht auf: ${o.n}, Ankunft in ${mmss(z.dur)} Min.`,p);return;
  }
+ if(m.c!=='handel'){if(!zu('feld'))lagerBefehl(w,p,m,online);return}
  const t=o.tausch&&o.tausch[m.i],n=m.n;if(!t||!Number.isInteger(m.i)||!Number.isInteger(n)||n<1)return;
  if(zu('handel'))return;if(t.era&&!G.era)return;
  const frei=karrenZahl(G.blds)-karrenWeg(w.zuege);
@@ -74,4 +75,4 @@ export function weltBefehl(w,p,m,online=[]){
  say(`🛒 ${n===1?'Ein Karren fährt':n+' Karren fahren'} nach ${o.n}, Ankunft in ${mmss(z.dur)} Min.`,p);
 }
 /* ---------- Netz: nur bei Änderungen senden, die Bewegung rechnet das Handy selbst (wo) ---------- */
-export const weltSnap=w=>({t:'w',time:Math.round(w.time*100)/100,paused:w.staedte[HEIM].paused?1:0,zuege:w.zuege,ber:w.ber,wissen:w.wissen});
+export const weltSnap=w=>({t:'w',time:Math.round(w.time*100)/100,paused:w.staedte[HEIM].paused?1:0,zuege:w.zuege,ber:w.ber,wissen:w.wissen,ziel:w.ziel});

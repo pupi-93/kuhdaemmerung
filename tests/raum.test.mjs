@@ -73,6 +73,15 @@ test('Weltkarte online: Handel und Späher, alle sehen dieselben Züge, Nachrich
  /* alle gehen, später geht es genau dort weiter */
  for(const w of [a,b,c])r.drop(w);const z=r.W.zuege.length;const r2=await raum(sp),a2=await r2.rein('anna');assert.equal(a2.letzte('w').zuege.length,z);assert.equal(a2.letzte('w').ber.length,1);r2.drop(a2);
 });
+test('Feldzug online: nur der Feldherr, nicht mit fremden Regimentern, Überfall sehen alle',async()=>{
+ seed(12);const G={...save('episode-1-ende'),paused:0,evT:1e9},sp=new Speicher({G,meta:{seats:[{token:'anna',name:'Anna'},{token:'ben',name:'Ben'}],started:true}});
+ const r=await raum(sp),a=await r.rein('anna'),b=await r.rein('ben');r.G.roles=['feld','bau'];const L=r.G.regs.filter(q=>q.side===0);L.forEach((q,i)=>q.owner=i%2);const n=L.length,ids=L.map(q=>q.id);
+ r.sagt(b,{t:'cmd',c:'angriff',o:'l_sieg',r:ids});s(1);assert.equal(r.W.zuege.length,0,'der Baumeister nicht');
+ r.sagt(a,{t:'cmd',c:'angriff',o:'l_sieg',r:ids});s(1);const z=a.letzte('w').zuege[0];assert.equal(z.last.regs.length,L.filter(q=>q.owner===0).length);assert.deepEqual(a.letzte('w'),b.letzte('w'));
+ assert.equal(b.letzte('s').u.filter(q=>q[1]===0).length,n-z.last.regs.length,'fehlen in der Stadt');
+ r.G.evT=r.G.time;r.G.evs.kind=0;r.G.evs.zieht=1;r.G.evs.raidAt=r.G.time+600;s(1);for(const w of [a,b])assert.ok(w.letzte('w').zuege.some(q=>q.art==='raid'));
+ r.drop(a);r.drop(b);const r2=await raum(sp);assert.equal(r2.W.zuege.length,2,'nach dem Laden noch unterwegs');
+});
 test('bestehendes Köln (nur G und meta gespeichert) läuft weiter',async()=>{
  seed(8);const G={...save('episode-1-ende'),paused:0},sp=new Speicher({G,meta:{seats:[{token:'anna',name:'Anna'}],started:true}});
  const r=await raum(sp),pop=popOf(r.G),a=await r.rein('anna');

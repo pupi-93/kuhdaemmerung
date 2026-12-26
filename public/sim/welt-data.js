@@ -38,6 +38,12 @@ export const KARREN={basis:2,plus:{market:2,harbor:2}};
 export const KURS={min:.75,max:1.4,dauer:[720,1080]};
 /* Spähen: Proviant je Späher, höchstens so viele gleichzeitig */
 export const SPAEH={cost:{fish:5},max:2};
+/* Germanenlager. groesse × Stärke eines Überfalls = Besatzung (mindestens min), ab der Colonia × era. erholung = s von leer bis voll,
+   ab dieser Stärke (0–1) kommen wieder Überfälle. beute je Krieger */
+export const LAGER={groesse:{l_sieg:1,l_wupper:1.1,l_ruhr:1.5,l_lippe:2.2},min:{l_sieg:18,l_wupper:22,l_ruhr:36,l_lippe:60},era:2,erholung:1800,ab:.35,beute:{wood:1,grain:1.2,fell:.2,roman:.25}};
+/* Kampf um ein Lager: palisade stärkt die Verteidiger, pluendern = so viel ihrer Kraft genügt zum Plündern, last = Beute je Mann, glueck ±10 % */
+export const KAMPF={palisade:1.15,pluendern:.6,glueck:.1,reiter:{angriff:1,pluendern:1.4},last:{fuss:2,reiter:3}};
+export const ZIEL={n:'Alle Lager am rechten Ufer besiegen',lohn:{roman:20,stone:100,wood:100}};
 export const BERICHTE=20; /* so viele Berichte bleiben */
 export const STAMMN={sug:'Sugambrer'};
 /* Text für alle Lager eines Stammes (die genauen Plätze sind erfunden) */
